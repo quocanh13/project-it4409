@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { TERRAIN_SPRITESHEETS } from "../configs/spritesheet/terrains/terrains";
 import { WATER_FOAM_ANIMATIONS } from "../configs/animations/terrains/water_foam";
-import { WATER_FOAM_SPRITESHEET } from "../configs/spritesheet/terrains/water_foam";
+import { WATER_BACKGROUND_SPRITESHEET, WATER_FOAM_SPRITESHEET } from "../configs/spritesheet/terrains/water_foam";
 
 export class TerrainLoader {
     static loadTilemapSpritesheets(
@@ -24,6 +24,11 @@ export class TerrainLoader {
             WATER_FOAM_SPRITESHEET.path,
             WATER_FOAM_SPRITESHEET.spriteSize
         )
+        scene.load.spritesheet(
+            WATER_BACKGROUND_SPRITESHEET.key,
+            WATER_BACKGROUND_SPRITESHEET.path,
+            WATER_BACKGROUND_SPRITESHEET.spriteSize
+        )
     }
 
     static loadSpritesheets(scene: Phaser.Scene){
@@ -32,7 +37,7 @@ export class TerrainLoader {
     }
 
     static loadAnimation(scene: Phaser.Scene){
-        for(const [edge, animation] of Object.entries(WATER_FOAM_ANIMATIONS)){
+        for(const [_edge, animation] of Object.entries(WATER_FOAM_ANIMATIONS)){
             scene.anims.create({
                 frames: scene.anims.generateFrameNumbers(
                     animation.spritesheetKey,

@@ -16,16 +16,16 @@ const FRAMES = {
     MIDDLE: [49, 52, 55, 58, 61, 64, 67, 70, 73, 76, 79, 82, 85, 88, 91, 94]
 }
 
-function getAnimtations(){
-    const animtaions: Partial<Record<WaterFoamAnimationEdge, AnimationConfig>> = {}
+function getAnimations(){
+    const animaions: Partial<Record<WaterFoamAnimationEdge, AnimationConfig>> = {}
     for(const edge of WATER_FOAM_ANIMATION_EDGE){
-        animtaions[edge] = {
+        animaions[edge] = {
             ...BASE_CONFIG,
             key: `${edge.toLowerCase()}-water-foam`,
             framesConfigArray: FRAMES[edge] 
         }
     }
-    return animtaions as Record<WaterFoamAnimationEdge, AnimationConfig>
+    return animaions as Record<WaterFoamAnimationEdge, AnimationConfig>
 }
 
-export const WATER_FOAM_ANIMATIONS = getAnimtations()
+export const WATER_FOAM_ANIMATIONS = getAnimations()

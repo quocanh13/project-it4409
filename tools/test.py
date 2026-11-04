@@ -88,9 +88,9 @@ def show_numbered_grid(
     plt.tight_layout()
     plt.show()
 
-# show_numbered_grid(
-#     "./public/assets/terrain/tileset/water_foam.png",
-#     64, 64
-# )
+show_numbered_grid(
+    "./public/assets/terrain/tileset/water_foam.png",
+    64, 64
+)
 
-lowercase_names("./public/assets")
+# lowercase_names("./public/assets")

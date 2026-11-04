@@ -17,7 +17,7 @@ export const BASE_SPRITESHEET = {
 function getColoredTilemapSpritesheet(color: TilemapColor): SpritesheetConfig{
     return {
         key: `tilemap-${color}`,
-        path: `/public/assets/terrain/Tileset/Tilemap_${color.toLowerCase()}.png`,
+        path: `/assets/terrain/tileset/tilemap_${color.toLowerCase()}.png`,
         ...BASE_SPRITESHEET
     }
 }
@@ -31,7 +31,7 @@ function getSpritesheets(): Record<TilemapColor, SpritesheetConfig>{
 }
 
 export const TILEMAP_SPRITESHEETS = getSpritesheets()
-
+console.log(TILEMAP_SPRITESHEETS)
 export const TILEMAP_FRAMES = {
     MULTIPLE: {
         WATER: [
