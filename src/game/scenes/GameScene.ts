@@ -8,6 +8,7 @@ import { PawnAction, PawnColor, PAWN_ACTION, PAWN_COLOR } from '../types/units';
 import { UNITS_ANIMATIONS } from '../configs/animations/units/unit';
 import { PAWN_ANIMATIONS } from '../configs/animations/units/pawn';
 import { InputController } from '../controllers/InputController';
+import { Monk } from '../entities/units/Monk';
 
 const PREVIEW_COLUMNS = 5
 const PREVIEW_HEADER_HEIGHT = 44
@@ -44,7 +45,7 @@ export class GameScene extends Scene {
         TerrainLoader.createAnimation(this)
         UnitLoader.createAnimations(this)
         this.inputController = new InputController(this)
-        const pawn = new Pawn(this, 100, 100, 'BLACK')
-        pawn.play(PAWN_ANIMATIONS.BLACK.RUN_WOOD)
+        const monk = new Monk(this, 200, 200, "BLACK")
+        monk.play(UNITS_ANIMATIONS.MONK.BLACK.HEAL)
     }
 }

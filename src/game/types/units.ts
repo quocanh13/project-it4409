@@ -29,5 +29,12 @@ export const PAWN_ACTION = [
 export type PawnColor = typeof PAWN_COLOR[number]
 export type PawnAction = typeof PAWN_ACTION[number];
 
-export const UNIT_TYPE = ["PAWN", "WARRIOR"] as const
+export const MONK_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
+export const MONK_ACTION = ["IDLE", "RUN", "HEAL"] as const
+export type MonkColor = typeof MONK_COLOR[number]
+export type MonkAction = typeof MONK_ACTION[number]
+
+export const UNIT_TYPE = ["PAWN", "WARRIOR", "MONK"] as const
 export type UnitType = typeof UNIT_TYPE[number]
+export const UNIT_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
+export type UnitColor = typeof UNIT_COLOR[number]
