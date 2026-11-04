@@ -1,6 +1,6 @@
 import { SCALE } from "../../../constants/game"
 import { SpritesheetConfig } from "../../../types/configs"
-import { WarriorColor, WarriorAction } from "../../../types/units"
+import { WarriorColor, WarriorAction, WARRIOR_ACTION, WARRIOR_COLOR } from "../../../types/units"
 
 const BASE_SPRITESHEET = {
     spriteSize: {
@@ -27,17 +27,17 @@ function getSpritesheet(
 }
 
 function getColoredSpritesheet(color: WarriorColor){
-    return {
-        IDLE : getSpritesheet(color, "IDLE"),
-        RUN : getSpritesheet(color, "RUN"),
-        ATTACK1 : getSpritesheet(color, "ATTACK1")
-    }
+    return Object.fromEntries(
+        WARRIOR_ACTION.map(action => [
+            action,
+            getSpritesheet(color, action)
+        ])
+    ) as Record<WarriorAction, SpritesheetConfig>;
 }
 
-export const WARRIOR_SPRITESHEETS = {
-    BLUE : getColoredSpritesheet("BLUE"),
-    RED : getColoredSpritesheet("RED"),
-    BLACK : getColoredSpritesheet("BLACK"),
-    YELLOW : getColoredSpritesheet("YELLOW"),
-    PURPLE : getColoredSpritesheet("PURPLE")
-}
+export const WARRIOR_SPRITESHEETS = Object.fromEntries(
+    WARRIOR_COLOR.map(color => [
+        color,
+        getColoredSpritesheet(color)
+    ])
+) as Record<WarriorColor, Record<WarriorAction, SpritesheetConfig>>;
