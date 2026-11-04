@@ -1,7 +1,7 @@
 import { Physics, Scene } from 'phaser';
 import { PawnColor } from '../../types/units';
 import { PAWN_ANIMATION } from '../../configs/animations/units/pawn';
-import { PAWN_SPRITESHEETS } from '../../configs/spritesheet/units/pawn';
+import { PAWN_SPRITESHEETS } from '../../configs/spritesheets/units/pawn';
 
 export class Pawn extends Physics.Arcade.Sprite {
     private speed: number = 200

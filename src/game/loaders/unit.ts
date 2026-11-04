@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { UNITS_SPRITESHEETS } from "../configs/spritesheet/units/units";
+import { UNITS_SPRITESHEETS } from "../configs/spritesheets/units/units";
 import { UnitType, UNIT_TYPE } from "../types/units";
 import { UNITS_ANIMATIONS } from "../configs/animations/units/unit";
 

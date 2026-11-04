@@ -1,7 +1,7 @@
 import Phaser from "phaser";
-import { TERRAIN_SPRITESHEETS } from "../configs/spritesheet/terrains/terrains";
+import { TERRAIN_SPRITESHEETS } from "../configs/spritesheets/terrains/terrains";
 import { WATER_FOAM_ANIMATIONS } from "../configs/animations/terrains/water_foam";
-import { WATER_BACKGROUND_SPRITESHEET, WATER_FOAM_SPRITESHEET } from "../configs/spritesheet/terrains/water_foam";
+import { WATER_BACKGROUND_SPRITESHEET, WATER_FOAM_SPRITESHEET } from "../configs/spritesheets/terrains/water_foam";
 
 export class TerrainLoader {
     static loadTilemapSpritesheets(

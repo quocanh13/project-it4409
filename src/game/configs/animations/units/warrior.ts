@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs";
 import { PawnColor, WARRIOR_ACTION, WARRIOR_COLOR, WarriorAction, WarriorColor } from "../../../types/units";
-import { WARRIOR_SPRITESHEETS } from "../../spritesheet/units/warrior";
+import { WARRIOR_SPRITESHEETS } from "../../spritesheets/units/warrior";
 
 
 const BASE_ANIMATION_CONFIG = {

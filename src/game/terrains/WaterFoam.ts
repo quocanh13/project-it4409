@@ -1,6 +1,6 @@
 import { Scene } from "phaser";
 import { CreateWaterFoamConfig } from "../types/terrains";
-import { WATER_FOAM_SPRITESHEET, WATER_BACKGROUND_SPRITESHEET } from "../configs/spritesheet/terrains/water_foam";
+import { WATER_FOAM_SPRITESHEET, WATER_BACKGROUND_SPRITESHEET } from "../configs/spritesheets/terrains/water_foam";
 import { WATER_FOAM_ANIMATIONS } from "../configs/animations/terrains/water_foam";
 
 export class WaterFoam {

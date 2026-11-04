@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { WARRIOR_SPRITESHEETS } from '../../configs/spritesheet/units/warrior';
+import { WARRIOR_SPRITESHEETS } from '../../configs/spritesheets/units/warrior';
 import { WarriorColor } from '../../types/units';
 import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
 

@@ -1,6 +1,6 @@
 import { Scene } from "phaser";
 import { CreateTilemapConfig, TilemapColor } from "../types/terrains";
-import { TILEMAP_FRAMES, TILEMAP_SPRITESHEETS } from "../configs/spritesheet/terrains/tilemap";
+import { TILEMAP_FRAMES, TILEMAP_SPRITESHEETS } from "../configs/spritesheets/terrains/tilemap";
 
 export class Tilemap {
     static create(

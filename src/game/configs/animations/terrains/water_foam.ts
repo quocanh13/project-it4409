@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { WATER_FOAM_ANIMATION_EDGE, WaterFoamAnimationEdge } from "../../../types/terrains"
-import { WATER_FOAM_SPRITESHEET } from "../../spritesheet/terrains/water_foam"
+import { WATER_FOAM_SPRITESHEET } from "../../spritesheets/terrains/water_foam"
 
 export const BASE_CONFIG = {
     frameRate: 10,

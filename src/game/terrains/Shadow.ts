@@ -1,5 +1,5 @@
 import { Scene } from "phaser";;
-import { SHADOW_FRAMES, SHADOW_SPRITESHEET } from "../configs/spritesheet/terrains/shadow";
+import { SHADOW_FRAMES, SHADOW_SPRITESHEET } from "../configs/spritesheets/terrains/shadow";
 import { CreateTerrainShadowConfig } from "../types/terrains";
 
 export class Shadow {

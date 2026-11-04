@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs";
 import { PawnAction, PawnColor, PAWN_ACTION, PAWN_COLOR } from "../../../types/units";
-import { PAWN_SPRITESHEETS } from "../../spritesheet/units/pawn";
+import { PAWN_SPRITESHEETS } from "../../spritesheets/units/pawn";
 
 const BASE_ANIMATION_CONFIG = {
     repeat: -1,
