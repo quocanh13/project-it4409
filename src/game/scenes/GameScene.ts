@@ -6,7 +6,7 @@ import { BuildingLoader } from '../loaders/building';
 import { Pawn } from '../entities/units/Pawn';
 import { PawnAction, PawnColor, PAWN_ACTION, PAWN_COLOR } from '../types/units';
 import { UNITS_ANIMATIONS } from '../configs/animations/units/unit';
-import { PAWN_ANIMATION } from '../configs/animations/units/pawn';
+import { PAWN_ANIMATIONS } from '../configs/animations/units/pawn';
 import { InputController } from '../controllers/InputController';
 
 const PREVIEW_COLUMNS = 5
@@ -45,6 +45,6 @@ export class GameScene extends Scene {
         UnitLoader.createAnimations(this)
         this.inputController = new InputController(this)
         const pawn = new Pawn(this, 100, 100, 'BLACK')
-        pawn.play(PAWN_ANIMATION.BLACK.RUN_WOOD)
+        pawn.play(PAWN_ANIMATIONS.BLACK.RUN_WOOD)
     }
 }

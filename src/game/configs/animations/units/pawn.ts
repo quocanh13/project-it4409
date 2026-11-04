@@ -33,7 +33,7 @@ function getColoredAnimation(
     ) as Record<PawnAction, AnimationConfig>;
 }
 
-export const PAWN_ANIMATION = Object.fromEntries(
+export const PAWN_ANIMATIONS = Object.fromEntries(
     PAWN_COLOR.map(color => [
         color,
         getColoredAnimation(color)
