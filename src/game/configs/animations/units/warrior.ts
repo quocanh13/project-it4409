@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs";
-import { PawnColor, WARRIOR_ACTION, WARRIOR_COLOR, WarriorAction, WarriorColor } from "../../../types/units";
+import { WARRIOR_ACTION, WARRIOR_COLOR, WarriorAction, WarriorColor } from "../../../types/units";
 import { WARRIOR_SPRITESHEETS } from "../../spritesheets/units/warrior";
 
 
@@ -18,7 +18,7 @@ function getAnimation(
         spritesheetKey: spritesheet.key,
         ...BASE_ANIMATION_CONFIG
     }
-    if(action == "ATTACK1")
+    if(action.startsWith("ATTACK"))
         animation.repeat = 0
     return animation
 }
@@ -39,4 +39,4 @@ export const WARRIOR_ANIMATION = Object.fromEntries(
         color,
         getColoredAnimation(color)
     ])
-) as Record<PawnColor, Record<WarriorAction, AnimationConfig>>;
+) as Record<WarriorColor, Record<WarriorAction, AnimationConfig>>;

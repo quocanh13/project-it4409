@@ -17,7 +17,7 @@ function getAnimation(
         spritesheetKey: spritesheet.key,
         ...BASE_ANIMATION_CONFIG
     }
-    if(action == "INTERACT_KNIFE")
+    if(action.startsWith("INTERACT_"))
         animation.repeat = 0
     return animation
 }
