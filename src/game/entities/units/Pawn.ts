@@ -1,6 +1,6 @@
 import { Physics, Scene } from 'phaser';
 import { PawnColor } from '../../types/units';
-import { PAWN_ANIMATION } from '../../configs/animations/units/pawn';
+import { PAWN_ANIMATIONS } from '../../configs/animations/units/pawn';
 import { PAWN_SPRITESHEETS } from '../../configs/spritesheets/units/pawn';
 
 export class Pawn extends Physics.Arcade.Sprite {
@@ -26,7 +26,7 @@ export class Pawn extends Physics.Arcade.Sprite {
     }
 
     idle(){
-        this.play(PAWN_ANIMATION[this.color]["IDLE"].key, true)
+        this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
         this.setVelocityX(0)
     }
 
@@ -34,14 +34,14 @@ export class Pawn extends Physics.Arcade.Sprite {
         this.direction = false
         this.setFlipX(this.direction)
         this.setVelocityX(this.speed)
-        this.play(PAWN_ANIMATION[this.color]["RUN"].key, true)
+        this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
     }
 
     moveLeft(){
         this.direction = true
         this.setFlipX(this.direction)
         this.setVelocityX(-this.speed)
-        this.play(PAWN_ANIMATION[this.color]["RUN"].key, true)
+        this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
     }
 
     moveUp(){
@@ -55,6 +55,7 @@ export class Pawn extends Physics.Arcade.Sprite {
     }
 
     attack(){
-        this.play(PAWN_ANIMATION[this.color]["INTERACT_KNIFE"].key, true)
+        this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
     }
 }
+

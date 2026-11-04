@@ -34,7 +34,32 @@ export const MONK_ACTION = ["IDLE", "RUN", "HEAL"] as const
 export type MonkColor = typeof MONK_COLOR[number]
 export type MonkAction = typeof MONK_ACTION[number]
 
-export const UNIT_TYPE = ["PAWN", "WARRIOR", "MONK"] as const
+export const ARCHER_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
+export const ARCHER_ACTION = ["IDLE", "RUN", "SHOOT"] as const
+export type ArcherColor = typeof ARCHER_COLOR[number]
+export type ArcherAction = typeof ARCHER_ACTION[number]
+
+export const LANCER_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
+export const LANCER_DIRECTION = ["DOWN", "DOWNRIGHT", "RIGHT", "UPRIGHT", "UP"] as const
+export const LANCER_ACTION = [
+    "IDLE",
+    "RUN",
+    "DOWN_ATTACK",
+    "DOWNRIGHT_ATTACK",
+    "RIGHT_ATTACK",
+    "UPRIGHT_ATTACK",
+    "UP_ATTACK",
+    "DOWN_DEFENCE",
+    "DOWNRIGHT_DEFENCE",
+    "RIGHT_DEFENCE",
+    "UPRIGHT_DEFENCE",
+    "UP_DEFENCE"
+] as const
+export type LancerColor = typeof LANCER_COLOR[number]
+export type LancerDirection = typeof LANCER_DIRECTION[number]
+export type LancerAction = typeof LANCER_ACTION[number]
+
+export const UNIT_TYPE = ["PAWN", "WARRIOR", "MONK", "ARCHER", "LANCER"] as const
 export type UnitType = typeof UNIT_TYPE[number]
 export const UNIT_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
 export type UnitColor = typeof UNIT_COLOR[number]
