@@ -36,7 +36,7 @@ export class TerrainLoader {
         this.loadWaterFoamSpritesheets(scene)
     }
 
-    static loadAnimation(scene: Phaser.Scene){
+    static createAnimation(scene: Phaser.Scene){
         for(const [_edge, animation] of Object.entries(WATER_FOAM_ANIMATIONS)){
             scene.anims.create({
                 frames: scene.anims.generateFrameNumbers(

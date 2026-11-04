@@ -1,5 +1,4 @@
 import * as Phaser from "phaser";
-import { WARRIOR_ANIMATION } from "../configs/animations/units/warrior";
 import { Warrior } from "../entities/units/Warrior";
 
 export class InputController {

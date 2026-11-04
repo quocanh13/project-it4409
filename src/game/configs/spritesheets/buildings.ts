@@ -1,0 +1,48 @@
+import { SCALE } from "../../constants/game"
+import { SpritesheetConfig } from "../../types/configs"
+import { BuildingColor, BuildingType, BUILDING_COLOR, BUILDING_TYPE } from "../../types/buildings"
+
+const BUILDING_SIZE: Record<BuildingType, {width: number, height: number}> = {
+    ARCHERY: {width: 192, height: 256},
+    BARRACKS: {width: 192, height: 256},
+    CASTLE: {width: 320, height: 256},
+    HOUSE1: {width: 128, height: 192},
+    HOUSE2: {width: 128, height: 192},
+    HOUSE3: {width: 128, height: 192},
+    MONASTERY: {width: 192, height: 320},
+    TOWER: {width: 128, height: 256}
+}
+
+function getSpritesheet(
+    color: BuildingColor,
+    type: BuildingType
+){
+    const size = BUILDING_SIZE[type]
+    const spritesheet: SpritesheetConfig = {
+        key: `${color.toLowerCase()}-${type.toLowerCase()}`,
+        path: `/assets/buildings/${color.toLowerCase()} buildings/${type.toLowerCase()}.png`,
+        scale: SCALE * 1.0,
+        size,
+        spriteSize : {
+            frameHeight: size.height,
+            frameWidth: size.width
+        }
+    }
+    return spritesheet
+}
+
+function getColoredSpritesheet(color: BuildingColor){
+    return Object.fromEntries(
+        BUILDING_TYPE.map(type => [
+            type,
+            getSpritesheet(color, type)
+        ])
+    ) as Record<BuildingType, SpritesheetConfig>;
+}
+
+export const BUILDINGS_SPRITESHEETS = Object.fromEntries(
+    BUILDING_COLOR.map(color => [
+        color,
+        getColoredSpritesheet(color)
+    ])
+) as Record<BuildingColor, Record<BuildingType, SpritesheetConfig>>;

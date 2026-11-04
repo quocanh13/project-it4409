@@ -1,0 +1,18 @@
+export const BUILDING_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
+export type BuildingColor = typeof BUILDING_COLOR[number]
+
+export const BUILDING_TYPE = [
+    "ARCHERY",
+    "BARRACKS",
+    "CASTLE",
+    "HOUSE1",
+    "HOUSE2",
+    "HOUSE3",
+    "MONASTERY",
+    "TOWER"
+] as const
+export type BuildingType = typeof BUILDING_TYPE[number]
+
+export interface BuildingBasicProperty {
+    hp: number
+}
