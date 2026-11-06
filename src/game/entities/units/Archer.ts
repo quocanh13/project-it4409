@@ -87,6 +87,9 @@ export class Archer extends Phaser.Physics.Arcade.Sprite {
         };
 
         this.on(Phaser.Animations.Events.ANIMATION_UPDATE, shootArrow);
-        this.once( Phaser.Animations.Events.ANIMATION_COMPLETE, ()=>this.isShooting = false)
+        this.once( Phaser.Animations.Events.ANIMATION_COMPLETE, ()=>{
+            this.isShooting = false
+            this.shoot(target)
+        })
     }
 }

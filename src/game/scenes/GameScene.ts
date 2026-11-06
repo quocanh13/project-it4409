@@ -3,10 +3,12 @@ import { UnitLoader } from '../loaders/unit';
 import { TerrainLoader } from '../loaders/terrain';
 import { BuildingLoader } from '../loaders/building';
 import { ProjectileLoader } from '../loaders/projectile';
+import { EffectLoader } from '../loaders/effect';
 import { Projectile } from '../entities/projectiles/Projectile';
 import { Archer } from '../entities/units/Archer';
 import { Warrior } from '../entities/units/Warrior';
 import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
+import { Monk } from '../entities/units/Monk';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
@@ -27,6 +29,7 @@ export class GameScene extends Scene {
         UnitLoader.loadSpritesheets(this)
         BuildingLoader.loadSpritesheets(this)
         ProjectileLoader.loadSpritesheets(this)
+        EffectLoader.loadSpritesheets(this)
         TerrainLoader.loadSpritesheets(this)
     }
 
@@ -41,11 +44,14 @@ export class GameScene extends Scene {
 
         TerrainLoader.createAnimation(this)
         UnitLoader.createAnimations(this)
+        EffectLoader.createAnimations(this)
 
         // const arrow = new ArcherArrow(this, 200, 200, 400, 400, 200, Math.PI/4)
         // this.projectiles.push(arrow)
         const archer = new Archer(this, 300, 200, "BLACK")
         const warrior = new Warrior(this, 700, 500, "BLACK")
+        const monk = new Monk(this, 200, 200, "BLACK")
+        monk.heal(warrior)
         archer.shoot(warrior)
     }
 }

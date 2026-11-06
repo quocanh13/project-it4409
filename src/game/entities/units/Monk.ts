@@ -1,7 +1,10 @@
 import * as Phaser from 'phaser';
+import { Physics, } from "phaser"
 import { MONK_SPRITESHEETS } from '../../configs/spritesheets/units/monk';
 import { MONK_ANIMATIONS } from '../../configs/animations/units/monk';
 import { MonkColor } from '../../types/units';
+import { HEAL_SPRITESHEET } from '../../configs/spritesheets/effects/heal';
+import { HEAL_ANIMATION } from '../../configs/animations/effects/heal';
 
 export class Monk extends Phaser.Physics.Arcade.Sprite {
     private speed: number = 150
@@ -58,14 +61,22 @@ export class Monk extends Phaser.Physics.Arcade.Sprite {
         this.play(MONK_ANIMATIONS[this.color]["RUN"].key, true)
     }
 
-    heal(){
+    heal(target: Phaser.Physics.Arcade.Sprite){
+        if(this.isHealing) return
+
         this.play(MONK_ANIMATIONS[this.color]["HEAL"].key, true)
         this.isHealing = true
-        this.once(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            ()=>{
-                this.isHealing = false
-            }
+
+        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE,
+            ()=>{this.isHealing = false}
         )
+
+        const healEffect = this.scene.add.sprite(target.x, target.y, HEAL_SPRITESHEET.key)
+        healEffect.play(HEAL_ANIMATION.key)
+        healEffect.on(Phaser.Animations.Events.ANIMATION_COMPLETE, ()=>{
+            healEffect.destroy()
+            this.isHealing = false
+            this.heal(target)
+        })
     }
 }
