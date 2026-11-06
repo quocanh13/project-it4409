@@ -4,14 +4,16 @@ import { TerrainLoader } from '../loaders/terrain';
 import { BuildingLoader } from '../loaders/building';
 import { ProjectileLoader } from '../loaders/projectile';
 import { EffectLoader } from '../loaders/effect';
-import { Projectile } from '../entities/projectiles/Projectile';
 import { Archer } from '../entities/units/Archer';
 import { Warrior } from '../entities/units/Warrior';
 import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
 import { Monk } from '../entities/units/Monk';
+import { Unit } from '../entities/units/Units';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
+    units!: Phaser.Physics.Arcade.Group
+    selectedUnit?: Unit
 
     constructor() {
         super('GameScene');
@@ -42,16 +44,39 @@ export class GameScene extends Scene {
             runChildUpdate: true
         })
 
+        this.units = this.physics.add.group({
+            classType: Unit,
+            runChildUpdate: true
+        })
+
         TerrainLoader.createAnimation(this)
         UnitLoader.createAnimations(this)
         EffectLoader.createAnimations(this)
 
-        // const arrow = new ArcherArrow(this, 200, 200, 400, 400, 200, Math.PI/4)
-        // this.projectiles.push(arrow)
+        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            if (!this.selectedUnit) return;
+
+            this.selectedUnit.moveTo(pointer.worldX, pointer.worldY);
+            this.selectedUnit = undefined
+        });
+
         const archer = new Archer(this, 300, 200, "BLACK")
         const warrior = new Warrior(this, 700, 500, "BLACK")
         const monk = new Monk(this, 200, 200, "BLACK")
-        monk.heal(warrior)
-        archer.shoot(warrior)
+    }
+
+    handleUnitClick(unit: Unit) {
+        if(this.selectedUnit === undefined){
+            this.selectedUnit = unit
+            return
+        }
+
+        if(this.selectedUnit === unit){
+            this.selectedUnit = undefined
+            return
+        }
+        
+        this.selectedUnit.useAbility(unit)
+        this.selectedUnit = undefined
     }
 }

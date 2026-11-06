@@ -1,61 +1,93 @@
-import { Physics, Scene } from 'phaser';
+import * as Phaser from 'phaser';
 import { PawnColor } from '../../types/units';
 import { PAWN_ANIMATIONS } from '../../configs/animations/units/pawn';
 import { PAWN_SPRITESHEETS } from '../../configs/spritesheets/units/pawn';
+import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
+import { Unit } from './Units';
+import { GameScene } from '../../scenes/GameScene';
 
-export class Pawn extends Physics.Arcade.Sprite {
-    private speed: number = 200
-    direction: boolean = false
-    color!: PawnColor
+export class Pawn extends Unit {
+    protected hp = WARRIOR_PROPERTIES.MAX_HP
+    protected damage = WARRIOR_PROPERTIES.DAMAGE
+    protected speed = WARRIOR_PROPERTIES.SPEED
+    private color!: PawnColor
+
+    private targetX?: number
+    private targetY?: number
+    isAttacking: boolean = false
+    isMoving: boolean = false
+
     constructor(
-        scene: Scene, 
-        x: number, 
+        scene: Phaser.Scene,
+        x: number,
         y: number,
         color: PawnColor
     ) {
         const spritesheet = PAWN_SPRITESHEETS[color].IDLE
-
         super(scene, x, y, spritesheet.key);
-        scene.add.existing(this);
-        scene.physics.add.existing(this);
         
         this.color = color
+
+        const gameScene = scene as GameScene
+        gameScene.add.existing(this);
+        gameScene.physics.add.existing(this);
+        gameScene.units.add(this)
+
+        this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
+        this.play(PAWN_ANIMATIONS[color].IDLE)
     }
 
     idle(){
         this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
         this.setVelocityX(0)
+        this.setVelocityY(0)
     }
 
-    moveRight(){
-        this.direction = false
-        this.setFlipX(this.direction)
-        this.setVelocityX(this.speed)
+    moveTo(x: number, y: number){
+        this.targetX = x
+        this.targetY = y
+        this.isMoving = true
+
+        if(this.targetX < this.x) this.setFlipX(true)
+
         this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
-    }
-
-    moveLeft(){
-        this.direction = true
-        this.setFlipX(this.direction)
-        this.setVelocityX(-this.speed)
-        this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
-    }
-
-    moveUp(){
-        this.setFlipX(this.direction)
-        this.setVelocityY(-this.speed)
-    }
-
-    moveDown(){
-        this.setFlipX(this.direction)
-        this.setVelocityY(this.speed)
+        this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
     attack(){
         this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
+        this.isAttacking = true
+        this.once(
+            Phaser.Animations.Events.ANIMATION_COMPLETE,
+            ()=>{
+                this.isAttacking = false
+            }
+        )
+    }
+
+    update(){
+        if (!this.isMoving) return;
+
+        const distance = Phaser.Math.Distance.Between(
+            this.x,
+            this.y,
+            this.targetX!,
+            this.targetY!
+        );
+
+        if (distance <= 5) {
+            this.setVelocity(0, 0);
+            this.isMoving = false;
+            this.targetX = undefined
+            this.targetY = undefined
+            this.idle();
+        }
+    }
+
+    useAbility(_target: Unit): void {
+        this.attack()
     }
 }
-

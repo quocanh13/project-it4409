@@ -5,13 +5,30 @@ import { ArcherColor } from '../../types/units';
 import { ArcherArrow } from '../projectiles/ArcherArrow';
 import { GameScene } from '../../scenes/GameScene';
 import { calculateAlphaByTime } from '../../utils/physic';
-import { ARCHER_PROPERTIES } from '../../configs/properties/units';
+import { ARCHER_PROPERTIES, WARRIOR_PROPERTIES } from '../../configs/properties/units';
+import { Unit } from './Units';
 
-export class Archer extends Phaser.Physics.Arcade.Sprite {
-    private speed: number = 150
-    direction: boolean = false
-    color!: ArcherColor
+export class Archer extends Unit {
+    protected hp = WARRIOR_PROPERTIES.MAX_HP
+    protected damage = WARRIOR_PROPERTIES.DAMAGE
+    protected speed = WARRIOR_PROPERTIES.SPEED
+    private color!: ArcherColor
+
+    private targetX?: number
+    private targetY?: number
     isShooting: boolean = false
+    isMoving: boolean = false
+
+    private shootArrowCallback?: (
+        animation: Phaser.Animations.Animation,
+        frame: Phaser.Animations.AnimationFrame
+    ) => void;
+
+    private shootCompleteCallback?: (
+        animation: Phaser.Animations.Animation,
+        frame: Phaser.Animations.AnimationFrame
+    ) => void;
+
     constructor(
         scene: Phaser.Scene,
         x: number,
@@ -20,12 +37,19 @@ export class Archer extends Phaser.Physics.Arcade.Sprite {
     ) {
         const spritesheet = ARCHER_SPRITESHEETS[color].IDLE
         super(scene, x, y, spritesheet.key);
-        scene.add.existing(this);
-        scene.physics.add.existing(this);
+
         this.color = color
+
+        const gameScene = scene as GameScene
+        gameScene.add.existing(this);
+        gameScene.physics.add.existing(this);
+        gameScene.units.add(this)
+
+        this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
+        this.play(ARCHER_ANIMATIONS[color].IDLE)
     }
 
     idle(){
@@ -34,37 +58,24 @@ export class Archer extends Phaser.Physics.Arcade.Sprite {
         this.setVelocityY(0)
     }
 
-    moveRight(){
-        this.direction = false
-        this.setFlipX(this.direction)
-        this.setVelocityX(this.speed)
-        this.play(ARCHER_ANIMATIONS[this.color]["RUN"].key, true)
-    }
+    moveTo(x: number, y: number){
+        this.targetX = x
+        this.targetY = y
+        this.isMoving = true
 
-    moveLeft(){
-        this.direction = true
-        this.setFlipX(this.direction)
-        this.setVelocityX(-this.speed)
-        this.play(ARCHER_ANIMATIONS[this.color]["RUN"].key, true)
-    }
+        if(this.targetX < this.x) this.setFlipX(true)
 
-    moveUp(){
-        this.setFlipX(this.direction)
-        this.setVelocityY(-this.speed)
         this.play(ARCHER_ANIMATIONS[this.color]["RUN"].key, true)
-    }
-
-    moveDown(){
-        this.setFlipX(this.direction)
-        this.setVelocityY(this.speed)
-        this.play(ARCHER_ANIMATIONS[this.color]["RUN"].key, true)
+        if(this.isShooting)
+            this.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback);
+        this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
     shoot(target: Phaser.Physics.Arcade.Sprite){
-        this.play(ARCHER_ANIMATIONS[this.color]["SHOOT"].key, true)
         this.isShooting = true
+        this.play(ARCHER_ANIMATIONS[this.color]["SHOOT"].key, true)
 
-        const shootArrow = (
+        this.shootArrowCallback = (
             _animation: Phaser.Animations.Animation,
             frame: Phaser.Animations.AnimationFrame
         ) => {
@@ -76,20 +87,62 @@ export class Archer extends Phaser.Physics.Arcade.Sprite {
                 this.setFlipX(false)
             }
 
-            const a = calculateAlphaByTime(this.x, this.y, targetX , targetY, ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.arrowTime)
+            const a = calculateAlphaByTime(
+                this.x, this.y, targetX , targetY, 
+                ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
+            )
             if(a == null)
                 throw new Error("calculateAlphaByTime return null")
 
             if (frame.index === 6) {
                 new ArcherArrow(this.scene, this.x, this.y, targetX, targetY, a.v, a.alpha);
-                this.off(Phaser.Animations.Events.ANIMATION_UPDATE, shootArrow);
+                this.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback);
             }
         };
 
-        this.on(Phaser.Animations.Events.ANIMATION_UPDATE, shootArrow);
-        this.once( Phaser.Animations.Events.ANIMATION_COMPLETE, ()=>{
-            this.isShooting = false
+        this.shootCompleteCallback = () => {
             this.shoot(target)
-        })
+        }
+
+        this.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback);
+        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.shootCompleteCallback)
+    }
+
+    private cancelShoot(): void {
+        if (this.shootArrowCallback) {
+            this.off(Phaser.Animations.Events.ANIMATION_UPDATE,this.shootArrowCallback);
+            this.shootArrowCallback = undefined;
+        }
+
+        if (this.shootCompleteCallback) {
+            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.shootCompleteCallback);
+            this.shootCompleteCallback = undefined;
+        }
+        this.stop()
+        this.isShooting = false;
+    }
+
+    update(){
+        if (!this.isMoving) return;
+
+        const distance = Phaser.Math.Distance.Between(
+            this.x,
+            this.y,
+            this.targetX!,
+            this.targetY!
+        );
+
+        if (distance <= 5) {
+            this.setVelocity(0, 0);
+            this.isMoving = false;
+            this.targetX = undefined
+            this.targetY = undefined
+            this.idle();
+        }
+    }
+
+    useAbility(target: Unit): void {
+        this.cancelShoot()
+        this.shoot(target)
     }
 }

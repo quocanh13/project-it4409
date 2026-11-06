@@ -2,12 +2,21 @@ import * as Phaser from 'phaser';
 import { WARRIOR_SPRITESHEETS } from '../../configs/spritesheets/units/warrior';
 import { WarriorColor } from '../../types/units';
 import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
+import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
+import { Unit } from './Units';
+import { GameScene } from '../../scenes/GameScene';
 
-export class Warrior extends Phaser.Physics.Arcade.Sprite {
-    private speed: number = 150
-    direction: boolean = false
-    color!: WarriorColor
+export class Warrior extends Unit {
+    protected hp = WARRIOR_PROPERTIES.MAX_HP;
+    protected damage = WARRIOR_PROPERTIES.DAMAGE
+    protected speed = WARRIOR_PROPERTIES.SPEED
+    private color!: WarriorColor
+
+    private targetX?: number
+    private targetY?: number
     isAttacking: boolean = false
+    isMoving: boolean = false
+
     constructor(
         scene: Phaser.Scene, 
         x: number, 
@@ -15,14 +24,19 @@ export class Warrior extends Phaser.Physics.Arcade.Sprite {
         color: WarriorColor
     ) {
         const spritesheet = WARRIOR_SPRITESHEETS[color].IDLE
-
         super(scene, x, y, spritesheet.key);
-        scene.add.existing(this);
-        scene.physics.add.existing(this);
         this.color = color
+
+        const gameScene = scene as GameScene
+        gameScene.add.existing(this);
+        gameScene.physics.add.existing(this);
+        gameScene.units.add(this)
+
+        this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
+        this.play(WARRIOR_ANIMATION[color].IDLE)
     }
 
     idle(){
@@ -31,30 +45,15 @@ export class Warrior extends Phaser.Physics.Arcade.Sprite {
         this.setVelocityY(0)
     }
 
-    moveRight(){
-        this.direction = false
-        this.setFlipX(this.direction)
-        this.setVelocityX(this.speed)
-        this.play(WARRIOR_ANIMATION[this.color]["RUN"].key, true)
-    }
+    moveTo(x: number, y: number){
+        this.targetX = x
+        this.targetY = y
+        this.isMoving = true
 
-    moveLeft(){
-        this.direction = true
-        this.setFlipX(this.direction)
-        this.setVelocityX(-this.speed)
-        this.play(WARRIOR_ANIMATION[this.color]["RUN"].key, true)
-    }
+        if(this.targetX < this.x) this.setFlipX(true)
 
-    moveUp(){
-        this.setFlipX(this.direction)
-        this.setVelocityY(-this.speed)
         this.play(WARRIOR_ANIMATION[this.color]["RUN"].key, true)
-    }
-
-    moveDown(){
-        this.setFlipX(this.direction)
-        this.setVelocityY(this.speed)
-        this.play(WARRIOR_ANIMATION[this.color]["RUN"].key, true)
+        this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
     attack(){
@@ -66,5 +65,28 @@ export class Warrior extends Phaser.Physics.Arcade.Sprite {
                 this.isAttacking = false
             }
         )
+    }
+
+    update(){
+        if (!this.isMoving) return;
+
+        const distance = Phaser.Math.Distance.Between(
+            this.x,
+            this.y,
+            this.targetX!,
+            this.targetY!
+        );
+
+        if (distance <= 5) {
+            this.setVelocity(0, 0);
+            this.isMoving = false;
+            this.targetX = undefined
+            this.targetY = undefined
+            this.idle();
+        }
+    }
+
+    useAbility(target: Unit): void {
+        
     }
 }
