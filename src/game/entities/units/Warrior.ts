@@ -19,7 +19,6 @@ export class Warrior extends Phaser.Physics.Arcade.Sprite {
         super(scene, x, y, spritesheet.key);
         scene.add.existing(this);
         scene.physics.add.existing(this);
-        
         this.color = color
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
