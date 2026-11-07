@@ -72,6 +72,7 @@ export class GameScene extends Scene {
         }
 
         if(this.selectedUnit === unit){
+            if(unit instanceof Monk) unit.cancelHeal()
             this.selectedUnit = undefined
             return
         }

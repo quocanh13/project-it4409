@@ -19,6 +19,12 @@ export class Monk extends Unit {
     isHealing: boolean = false
     isMoving: boolean = false
 
+    private healTarget?: Phaser.Physics.Arcade.Sprite
+    private healEffect?: Phaser.GameObjects.Sprite
+    private healCompleteCallback?: (
+        animation: Phaser.Animations.Animation
+    ) => void
+
     constructor(
         scene: Phaser.Scene,
         x: number,
@@ -49,6 +55,8 @@ export class Monk extends Unit {
     }
 
     moveTo(x: number, y: number){
+        this.cancelHeal()
+
         this.targetX = x
         this.targetY = y
         this.isMoving = true
@@ -60,24 +68,90 @@ export class Monk extends Unit {
     }
 
     heal(target: Phaser.Physics.Arcade.Sprite){
-        if(this.isHealing) return
+        this.cancelHeal()
+
+        this.isHealing = true
+        this.healTarget = target
+
+        this.isMoving = false
+        this.targetX = undefined
+        this.targetY = undefined
+        this.setVelocity(0, 0)
+
+        const healKey = MONK_ANIMATIONS[this.color]["HEAL"].key
+
+        this.healCompleteCallback = (animation) => {
+            if (!this.isHealing) return
+            if (animation.key !== healKey) return
+
+            if (!this.healTarget?.active) {
+                this.cancelHeal()
+                return
+            }
+
+            this.startHealCycle()
+        }
+
+        this.on(
+            Phaser.Animations.Events.ANIMATION_COMPLETE,
+            this.healCompleteCallback
+        )
+        this.startHealCycle()
+    }
+
+    private startHealCycle(){
+        if (!this.isHealing || !this.healTarget) return
 
         this.play(MONK_ANIMATIONS[this.color]["HEAL"].key, true)
-        this.isHealing = true
 
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE,
-            ()=>{this.isHealing = false}
+        this.healEffect?.destroy()
+
+        const healEffect = this.scene.add.sprite(
+            this.healTarget.x,
+            this.healTarget.y,
+            HEAL_SPRITESHEET.key
         )
+        this.healEffect = healEffect
 
-        const healEffect = this.scene.add.sprite(target.x, target.y, HEAL_SPRITESHEET.key)
+        healEffect.setScale(HEAL_SPRITESHEET.scale)
         healEffect.play(HEAL_ANIMATION.key)
-        healEffect.on(Phaser.Animations.Events.ANIMATION_COMPLETE, ()=>{
+        healEffect.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+            if (this.healEffect === healEffect) {
+                this.healEffect = undefined
+            }
             healEffect.destroy()
-            this.isHealing = false
         })
     }
 
+    cancelHeal(){
+        const wasHealing = this.isHealing
+
+        this.isHealing = false
+        this.healTarget = undefined
+
+        if (this.healCompleteCallback) {
+            this.off(
+                Phaser.Animations.Events.ANIMATION_COMPLETE,
+                this.healCompleteCallback
+            )
+            this.healCompleteCallback = undefined
+        }
+
+        if (this.healEffect) {
+            this.healEffect.destroy()
+            this.healEffect = undefined
+        }
+
+        if (wasHealing && !this.isMoving) {
+            this.idle()
+        }
+    }
+
     update(){
+        if (this.isHealing && this.healEffect && this.healTarget) {
+            this.healEffect.setPosition(this.healTarget.x, this.healTarget.y)
+        }
+
         if (!this.isMoving) return;
 
         const distance = Phaser.Math.Distance.Between(
