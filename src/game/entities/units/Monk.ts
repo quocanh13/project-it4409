@@ -4,14 +4,14 @@ import { MONK_ANIMATIONS } from '../../configs/animations/units/monk';
 import { MonkColor } from '../../types/units';
 import { HEAL_SPRITESHEET } from '../../configs/spritesheets/effects/heal';
 import { HEAL_ANIMATION } from '../../configs/animations/effects/heal';
-import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
+import { MONK_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Monk extends Unit {
-    protected hp = WARRIOR_PROPERTIES.MAX_HP
-    protected damage = WARRIOR_PROPERTIES.DAMAGE
-    protected speed = WARRIOR_PROPERTIES.SPEED
+    protected hp = MONK_PROPERTIES.MAX_HP
+    protected damage = MONK_PROPERTIES.DAMAGE
+    protected speed = MONK_PROPERTIES.SPEED
     private color!: MonkColor
 
     private targetX?: number
@@ -62,12 +62,15 @@ export class Monk extends Unit {
         this.isMoving = true
 
         if(this.targetX < this.x) this.setFlipX(true)
+        else this.setFlipX(false)
 
         this.play(MONK_ANIMATIONS[this.color]["RUN"].key, true)
         this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
     heal(target: Phaser.Physics.Arcade.Sprite){
+        if (!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)) return
+
         this.cancelHeal()
 
         this.isHealing = true
@@ -101,6 +104,11 @@ export class Monk extends Unit {
 
     private startHealCycle(){
         if (!this.isHealing || !this.healTarget) return
+
+        if (!this.isTargetInRange(this.healTarget, MONK_PROPERTIES.ATTACK_RANGE)) {
+            this.cancelHeal()
+            return
+        }
 
         this.play(MONK_ANIMATIONS[this.color]["HEAL"].key, true)
 

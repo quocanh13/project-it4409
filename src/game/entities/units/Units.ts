@@ -9,10 +9,24 @@ export abstract class Unit extends Phaser.Physics.Arcade.Sprite{
     abstract moveTo(x: number, y: number): void
     abstract useAbility(target: Unit): void
 
+    protected isTargetInRange(
+        target: Phaser.Physics.Arcade.Sprite,
+        range: number
+    ): boolean {
+        const selfCenter = this.getCenter()
+        const targetCenter = target.getCenter()
+
+        return Phaser.Math.Distance.Between(
+            selfCenter.x,
+            selfCenter.y,
+            targetCenter.x,
+            targetCenter.y
+        ) <= range
+    }
+
     constructor(scene: Phaser.Scene, x: number, y: number, texture: string  ){
         super(scene, x, y, texture)
-        this.setInteractive();
-
+        this.setInteractive({ pixelPerfect: true, alphaTolerance: 1 })
         this.on(
             'pointerdown',
             (

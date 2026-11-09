@@ -2,18 +2,21 @@ import * as Phaser from 'phaser';
 import { LANCER_SPRITESHEETS } from '../../configs/spritesheets/units/lancer';
 import { LANCER_ANIMATIONS } from '../../configs/animations/units/lancer';
 import { LancerAction, LancerColor, LancerDirection } from '../../types/units';
-import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
+import { LANCER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Lancer extends Unit {
-    protected hp = WARRIOR_PROPERTIES.MAX_HP
-    protected damage = WARRIOR_PROPERTIES.DAMAGE
-    protected speed = WARRIOR_PROPERTIES.SPEED
+    protected hp = LANCER_PROPERTIES.MAX_HP
+    protected damage = LANCER_PROPERTIES.DAMAGE
+    protected speed = LANCER_PROPERTIES.SPEED
     private color!: LancerColor
 
     private targetX?: number
     private targetY?: number
+    private attackTarget?: Unit
+    private attackCompleteCallback?: () => void
+    private attackTimeout?: ReturnType<typeof setTimeout>
     isAttacking: boolean = false
     isMoving: boolean = false
 
@@ -47,26 +50,75 @@ export class Lancer extends Unit {
     }
 
     moveTo(x: number, y: number){
+        this.cancelAttack()
+
         this.targetX = x
         this.targetY = y
         this.isMoving = true
 
         if(this.targetX < this.x) this.setFlipX(true)
+        else this.setFlipX(false)
 
         this.play(LANCER_ANIMATIONS[this.color]["RUN"].key, true)
         this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
-    attack(direction: LancerDirection){
+    attack(target: Unit){
+        if (!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) {
+            this.cancelAttack()
+            return
+        }
+
+        this.isMoving = false
+        this.targetX = undefined
+        this.targetY = undefined
+        this.setVelocity(0, 0)
+
+        if (this.attackTimeout) {
+            clearTimeout(this.attackTimeout)
+            this.attackTimeout = undefined
+        }
+
+        if (this.attackCompleteCallback) {
+            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
+            this.attackCompleteCallback = undefined
+        }
+
+        this.attackTarget = target
+
+        const direction = this.getDirectionTo(target)
         const action = `${direction}_ATTACK` as LancerAction
         this.play(LANCER_ANIMATIONS[this.color][action].key, true)
         this.isAttacking = true
-        this.once(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            ()=>{
-                this.isAttacking = false
-            }
-        )
+
+        this.attackCompleteCallback = () => {
+            this.attackTimeout = setTimeout(() => {
+                if (this.attackTarget === target) {
+                    this.attack(target)
+                }
+            }, LANCER_PROPERTIES.ATTACK_DELAY)
+        }
+
+        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
+    }
+
+    private cancelAttack(){
+        if (this.attackTimeout) {
+            clearTimeout(this.attackTimeout)
+            this.attackTimeout = undefined
+        }
+
+        if (this.attackCompleteCallback) {
+            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
+            this.attackCompleteCallback = undefined
+        }
+
+        this.attackTarget = undefined
+        this.isAttacking = false
+
+        if (!this.isMoving) {
+            this.idle()
+        }
     }
 
     defend(direction: LancerDirection){
@@ -93,7 +145,10 @@ export class Lancer extends Unit {
         }
     }
     useAbility(target: Unit): void {
-        this.attack(this.getDirectionTo(target))
+        if (!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) return
+
+        this.cancelAttack()
+        this.attack(target)
     }
 
     private getDirectionTo(target: Unit): LancerDirection {

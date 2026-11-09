@@ -9,6 +9,8 @@ import { Warrior } from '../entities/units/Warrior';
 import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
 import { Monk } from '../entities/units/Monk';
 import { Unit } from '../entities/units/Units';
+import { Lancer } from '../entities/units/Lancer';
+import { Pawn } from '../entities/units/Pawn';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
@@ -63,6 +65,8 @@ export class GameScene extends Scene {
         const archer = new Archer(this, 300, 200, "BLACK")
         const warrior = new Warrior(this, 700, 500, "BLACK")
         const monk = new Monk(this, 200, 200, "BLACK")
+        const lancer = new Lancer(this, 100, 100, "BLUE")
+        const pawn = new Pawn(this, 600, 600, "RED")
     }
 
     handleUnitClick(unit: Unit) {
