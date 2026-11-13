@@ -25,7 +25,7 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
                 gameScene.handleEntityClick(this);
             }
         );
-        this.hpBar = new SmallBar(scene, x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, y - 0.4*this.getHeight())
+        this.hpBar = new SmallBar(scene, x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, y - this.getHpBarTopDistanceRatio()*this.getHeight())
     }
 
     abstract getMaxHp(): number
@@ -34,6 +34,9 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     abstract getWidth(): number
     abstract update(): void
 
+    getHpBarTopDistanceRatio(){
+        return 0.25
+    }
     updateHpBar(){
         const p = this.hp/this.getMaxHp()
         this.hpBar.setFill(p)

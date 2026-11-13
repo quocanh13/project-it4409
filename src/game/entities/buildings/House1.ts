@@ -29,7 +29,9 @@ export class House1 extends Building {
     getMaxHp() {
         return HOUSE1_PROPERTIES.MAX_HP
     }
-
+    getHpBarTopDistanceRatio(): number {
+        return 0.3
+    }
     update(): void {
         
     }
