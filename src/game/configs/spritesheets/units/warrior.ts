@@ -2,7 +2,7 @@ import { SCALE } from "../../../constants/game"
 import { SpritesheetConfig } from "../../../types/configs"
 import { WarriorColor, WarriorAction, WARRIOR_ACTION, WARRIOR_COLOR } from "../../../types/units"
 
-const BASE_SPRITESHEET = {
+export const WARRIOR_BASE_SPRITESHEET = {
     spriteSize: {
         frameHeight: 192,
         frameWidth: 192
@@ -21,7 +21,7 @@ function getSpritesheet(
     const spritesheet: SpritesheetConfig = {
         key: `${color.toLowerCase()}-warrior-${action.toLowerCase()}`,
         path: `/assets/units/${color.toLowerCase()} units/warrior/warrior_${action.toLowerCase()}.png`,
-        ...BASE_SPRITESHEET
+        ...WARRIOR_BASE_SPRITESHEET
     }
     return spritesheet
 }

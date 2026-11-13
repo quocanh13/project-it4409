@@ -2,7 +2,7 @@ import { SCALE } from "../../../constants/game"
 import { SpritesheetConfig } from "../../../types/configs"
 import { PawnColor, PawnAction, PAWN_ACTION, PAWN_COLOR } from "../../../types/units"
 
-const BASE_SPRITESHEET = {
+export const PAWN_BASE_SPRITESHEET = {
     spriteSize: {
         frameHeight: 192,
         frameWidth: 192
@@ -21,7 +21,7 @@ function getSpritesheet(
     const spritesheet: SpritesheetConfig = {
         key: `${color.toLowerCase()}-pawn-${action.toLowerCase()}`,
         path: `/assets/units/${color.toLowerCase()} units/pawn/pawn_${action.toLowerCase()}.png`,
-        ...BASE_SPRITESHEET
+        ...PAWN_BASE_SPRITESHEET
     }
     return spritesheet
 }

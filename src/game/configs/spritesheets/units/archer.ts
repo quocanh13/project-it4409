@@ -2,7 +2,7 @@ import { SCALE } from "../../../constants/game"
 import { SpritesheetConfig } from "../../../types/configs"
 import { ArcherColor, ArcherAction, ARCHER_ACTION, ARCHER_COLOR } from "../../../types/units"
 
-const BASE_SPRITESHEET = {
+export const ARCHER_BASE_SPRITESHEET = {
     spriteSize: {
         frameHeight: 192,
         frameWidth: 192
@@ -21,7 +21,7 @@ function getSpritesheet(
     const spritesheet: SpritesheetConfig = {
         key: `${color.toLowerCase()}-archer-${action.toLowerCase()}`,
         path: `/assets/units/${color.toLowerCase()} units/archer/archer_${action.toLowerCase()}.png`,
-        ...BASE_SPRITESHEET
+        ...ARCHER_BASE_SPRITESHEET
     }
     return spritesheet
 }

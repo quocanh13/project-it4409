@@ -2,7 +2,7 @@ import { SCALE } from "../../../constants/game"
 import { SpritesheetConfig } from "../../../types/configs"
 import { LancerColor, LancerAction, LANCER_ACTION, LANCER_COLOR } from "../../../types/units"
 
-const BASE_SPRITESHEET = {
+export const LANCER_BASE_SPRITESHEET = {
     spriteSize: {
         frameHeight: 320,
         frameWidth: 320
@@ -21,7 +21,7 @@ function getSpritesheet(
     const spritesheet: SpritesheetConfig = {
         key: `${color.toLowerCase()}-lancer-${action.toLowerCase()}`,
         path: `/assets/units/${color.toLowerCase()} units/lancer/lancer_${action.toLowerCase()}.png`,
-        ...BASE_SPRITESHEET
+        ...LANCER_BASE_SPRITESHEET
     }
     return spritesheet
 }

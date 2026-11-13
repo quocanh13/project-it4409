@@ -2,7 +2,7 @@ import { SCALE } from "../../../constants/game"
 import { SpritesheetConfig } from "../../../types/configs"
 import { MonkColor, MonkAction, MONK_ACTION, MONK_COLOR } from "../../../types/units"
 
-const BASE_SPRITESHEET = {
+export const MONK_BASE_SPRITESHEET = {
     spriteSize: {
         frameHeight: 192,
         frameWidth: 192
@@ -21,7 +21,7 @@ function getSpritesheet(
     const spritesheet: SpritesheetConfig = {
         key: `${color.toLowerCase()}-monk-${action.toLowerCase()}`,
         path: `/assets/units/${color.toLowerCase()} units/monk/${action.toLowerCase()}.png`,
-        ...BASE_SPRITESHEET
+        ...MONK_BASE_SPRITESHEET
     }
     return spritesheet
 }

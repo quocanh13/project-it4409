@@ -4,6 +4,7 @@ import { TerrainLoader } from '../loaders/terrain';
 import { BuildingLoader } from '../loaders/building';
 import { ProjectileLoader } from '../loaders/projectile';
 import { EffectLoader } from '../loaders/effect';
+import { UILoader } from '../loaders/ui';
 import { Archer } from '../entities/units/Archer';
 import { Warrior } from '../entities/units/Warrior';
 import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
@@ -11,6 +12,7 @@ import { Monk } from '../entities/units/Monk';
 import { Unit } from '../entities/units/Units';
 import { Lancer } from '../entities/units/Lancer';
 import { Pawn } from '../entities/units/Pawn';
+import { SmallBar } from '../ui/SmallBar';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
@@ -34,6 +36,7 @@ export class GameScene extends Scene {
         BuildingLoader.loadSpritesheets(this)
         ProjectileLoader.loadSpritesheets(this)
         EffectLoader.loadSpritesheets(this)
+        UILoader.loadSpritesheets(this)
         TerrainLoader.loadSpritesheets(this)
     }
 
@@ -50,8 +53,6 @@ export class GameScene extends Scene {
             classType: Unit,
             runChildUpdate: true
         })
-
-
 
         this.physics.add.overlap(
             this.projectiles,
@@ -78,6 +79,7 @@ export class GameScene extends Scene {
         const monk = new Monk(this, 200, 200, "BLACK")
         const lancer = new Lancer(this, 100, 100, "BLUE")
         const pawn = new Pawn(this, 600, 600, "RED")
+        const smallbar = new SmallBar(this, 200, 300)
     }
 
     handleUnitClick(unit: Unit) {

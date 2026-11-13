@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { ARCHER_SPRITESHEETS } from '../../configs/spritesheets/units/archer';
+import { ARCHER_SPRITESHEETS, ARCHER_BASE_SPRITESHEET} from '../../configs/spritesheets/units/archer';
 import { ARCHER_ANIMATIONS } from '../../configs/animations/units/archer';
 import { ArcherColor } from '../../types/units';
 import { ArcherArrow } from '../projectiles/ArcherArrow';
@@ -84,6 +84,12 @@ export class Archer extends Unit {
     getMaxHp(): number {
         return ARCHER_PROPERTIES.MAX_HP
     }
+    getHeight(): number {
+        return ARCHER_BASE_SPRITESHEET.size.height
+    }
+    getWidth(): number {
+        return ARCHER_BASE_SPRITESHEET.size.width
+    }
 
     shootArrow(target: Unit){
         if(this.attackTarget != target || !this.isAttacking) return
@@ -149,6 +155,7 @@ export class Archer extends Unit {
     takeDamage(enemy: Unit){
         const enemyDamage = enemy.getDamage()
         this.hp -= enemyDamage
+        this.updateHpBar()
         if(this.hp <= 0) this.die()
     }
 
@@ -157,6 +164,7 @@ export class Archer extends Unit {
     }
 
     update(){
+        super.update()
         if (!this.isMoving) return;
 
         const distance = Phaser.Math.Distance.Between(

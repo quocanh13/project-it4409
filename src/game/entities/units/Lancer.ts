@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { LANCER_SPRITESHEETS } from '../../configs/spritesheets/units/lancer';
+import { LANCER_SPRITESHEETS, LANCER_BASE_SPRITESHEET } from '../../configs/spritesheets/units/lancer';
 import { LANCER_ANIMATIONS } from '../../configs/animations/units/lancer';
 import { LANCER_DIRECTION, LancerAction, LancerColor, LancerDirection } from '../../types/units';
 import { LANCER_PROPERTIES } from '../../configs/properties/units';
@@ -93,6 +93,12 @@ export class Lancer extends Unit {
     getMaxHp(): number {
         return LANCER_PROPERTIES.MAX_HP
     }
+    getHeight(): number {
+        return LANCER_BASE_SPRITESHEET.size.height
+    }
+    getWidth(): number {
+        return LANCER_BASE_SPRITESHEET.size.width
+    }
 
     canAttck(target: Unit){
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false
@@ -150,6 +156,7 @@ export class Lancer extends Unit {
     takeDamage(enemy: Unit){
         const enemyDamage = enemy.getDamage()
         this.hp -= enemyDamage
+        this.updateHpBar()
         if(this.hp <= 0) this.die()
     }
 
@@ -158,6 +165,7 @@ export class Lancer extends Unit {
     }
 
     update(){
+        super.update()
         if (!this.isMoving) return;
 
         const distance = Phaser.Math.Distance.Between(

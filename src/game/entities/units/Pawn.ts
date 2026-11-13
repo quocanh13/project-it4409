@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { PawnColor } from '../../types/units';
 import { PAWN_ANIMATIONS } from '../../configs/animations/units/pawn';
-import { PAWN_SPRITESHEETS } from '../../configs/spritesheets/units/pawn';
+import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../configs/spritesheets/units/pawn';
 import { PAWN_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { GameScene } from '../../scenes/GameScene';
@@ -66,6 +66,12 @@ export class Pawn extends Unit {
     getMaxHp(): number {
         return PAWN_PROPERTIES.MAX_HP
     }
+    getHeight(): number {
+        return PAWN_BASE_SPRITESHEET.size.height
+    }
+    getWidth(): number {
+        return PAWN_BASE_SPRITESHEET.size.width
+    }
 
     attack(target: Unit){
         if(target != this.attackTarget || !this.isAttacking) return
@@ -121,6 +127,7 @@ export class Pawn extends Unit {
     takeDamage(enemy: Unit){
         const enemyDamage = enemy.getDamage()
         this.hp -= enemyDamage
+        this.updateHpBar()
         if(this.hp <= 0) this.die()
     }
 
@@ -129,6 +136,7 @@ export class Pawn extends Unit {
     }
 
     update(){
+        super.update()
         if (!this.isMoving) return;
 
         const distance = Phaser.Math.Distance.Between(

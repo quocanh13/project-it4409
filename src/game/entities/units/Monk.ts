@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { MONK_SPRITESHEETS } from '../../configs/spritesheets/units/monk';
+import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../configs/spritesheets/units/monk';
 import { MONK_ANIMATIONS } from '../../configs/animations/units/monk';
 import { MonkColor } from '../../types/units';
 import { HEAL_SPRITESHEET } from '../../configs/spritesheets/effects/heal';
@@ -72,6 +72,12 @@ export class Monk extends Unit {
     getMaxHp(): number {
         return MONK_PROPERTIES.MAX_HP
     }
+    getHeight(): number {
+        return MONK_BASE_SPRITESHEET.size.height
+    }
+    getWidth(): number {
+        return MONK_BASE_SPRITESHEET.size.width
+    }
 
     heal(target: Unit){
         if(target != this.healTarget || !this.isHealing) return
@@ -137,6 +143,7 @@ export class Monk extends Unit {
     takeDamage(enemy: Unit){
         const enemyDamage = enemy.getDamage()
         this.hp -= enemyDamage
+        this.updateHpBar()
         if(this.hp <= 0) this.die()
     }
 
@@ -145,6 +152,7 @@ export class Monk extends Unit {
     }
 
     update(){
+        super.update()
         if (this.isHealing && this.healEffect && this.healTarget) {
             this.healEffect.setPosition(this.healTarget.x, this.healTarget.y)
         }

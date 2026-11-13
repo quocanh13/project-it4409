@@ -1,11 +1,13 @@
 import * as Phaser from "phaser"
 import { GameScene } from "../../scenes/GameScene"
+import { SmallBar } from "../../ui/SmallBar"
+import { SMALL_BAR_BASE_SPRITESHEETS } from "../../configs/spritesheets/ui/small_bar"
 
 export abstract class Unit extends Phaser.Physics.Arcade.Sprite{
     protected abstract hp: number
-    abstract update(): void
     abstract moveTo(x: number, y: number): void
     abstract useAbility(target: Unit): void
+    private hpBar!: SmallBar
 
     protected isTargetInRange(
         target: Unit,
@@ -39,12 +41,27 @@ export abstract class Unit extends Phaser.Physics.Arcade.Sprite{
                 gameScene.handleUnitClick(this);
             }
         );
+        this.hpBar = new SmallBar(scene, x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, y - 0.4*this.getHeight())
     }
 
     abstract getDamage(): number
     abstract getMaxHp(): number
     abstract takeDamage(enemy: Unit): void
+    abstract getHeight(): number
+    abstract getWidth(): number
+    updateHpBar(){
+        const p = this.hp/this.getMaxHp()
+        this.hpBar.setFill(p)
+    }
     takeHealing(healedHp: number){
         this.hp = Math.min(this.hp + healedHp, this.getMaxHp())
+        this.updateHpBar()
+    }
+    update(){
+        this.hpBar.setPosition(this.x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, this.y - 0.4*this.getHeight())
+    }
+    destroy(fromScene?: boolean){
+        this.hpBar?.destroy()
+        super.destroy(fromScene)
     }
 }

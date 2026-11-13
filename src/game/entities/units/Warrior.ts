@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { WARRIOR_SPRITESHEETS } from '../../configs/spritesheets/units/warrior';
+import { WARRIOR_SPRITESHEETS, WARRIOR_BASE_SPRITESHEET } from '../../configs/spritesheets/units/warrior';
 import { WarriorColor } from '../../types/units';
 import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
 import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
@@ -63,6 +63,12 @@ export class Warrior extends Unit {
     getMaxHp(): number {
         return WARRIOR_PROPERTIES.MAX_HP
     }
+    getHeight(): number {
+        return WARRIOR_BASE_SPRITESHEET.size.height
+    }
+    getWidth(): number {
+        return WARRIOR_BASE_SPRITESHEET.size.width
+    }
 
     attack(target: Unit){
         if(target != this.attackTarget || !this.isAttacking) return
@@ -111,6 +117,7 @@ export class Warrior extends Unit {
     takeDamage(enemy: Unit){
         const enemyDamge = enemy.getDamage()
         this.hp -= enemyDamge
+        this.updateHpBar()
         if(this.hp <= 0) this.die()
     }
 
@@ -119,6 +126,7 @@ export class Warrior extends Unit {
     }
 
     update(){
+        super.update()
         if (!this.isMoving) return;
 
         const distance = Phaser.Math.Distance.Between(
