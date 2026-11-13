@@ -15,10 +15,7 @@ export class Warrior extends Unit {
     private targetX?: number
     private targetY?: number
     private attackTarget?: Unit
-    private attackCompleteCallback?: (
-        animation: Phaser.Animations.Animation,
-        frame: Phaser.Animations.AnimationFrame
-    ) => void
+    private attackCompleteCallback?: () => void
     isAttacking: boolean = false
     isMoving: boolean = false
 
@@ -77,10 +74,7 @@ export class Warrior extends Unit {
 
         this.play(WARRIOR_ANIMATION[this.color]["ATTACK1"].key, true)
 
-        this.attackCompleteCallback = (
-            animation: Phaser.Animations.Animation,
-            frame: Phaser.Animations.AnimationFrame
-        ) => {
+        this.attackCompleteCallback = () => {
             this.idle()
 
             if(target != this.attackTarget || !this.isAttacking) return

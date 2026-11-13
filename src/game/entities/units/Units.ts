@@ -10,7 +10,7 @@ export abstract class Unit extends Phaser.Physics.Arcade.Sprite{
     abstract useAbility(target: Unit): void
 
     protected isTargetInRange(
-        target: Phaser.Physics.Arcade.Sprite,
+        target: Unit,
         range: number
     ): boolean {
         const selfCenter = this.getCenter()

@@ -19,7 +19,7 @@ export class Monk extends Unit {
     isHealing: boolean = false
     isMoving: boolean = false
 
-    private healTarget?: Phaser.Physics.Arcade.Sprite
+    private healTarget?: Unit
     private healEffect?: Phaser.GameObjects.Sprite
     private healCompleteCallback?: (
         animation: Phaser.Animations.Animation
@@ -68,55 +68,23 @@ export class Monk extends Unit {
         this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
-    heal(target: Phaser.Physics.Arcade.Sprite){
-        if (!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)) return
-
-        this.cancelHeal()
-
-        this.isHealing = true
-        this.healTarget = target
-
-        this.isMoving = false
-        this.targetX = undefined
-        this.targetY = undefined
-        this.setVelocity(0, 0)
-
-        const healKey = MONK_ANIMATIONS[this.color]["HEAL"].key
-
-        this.healCompleteCallback = (animation) => {
-            if (!this.isHealing) return
-            if (animation.key !== healKey) return
-
-            if (!this.healTarget?.active) {
-                this.cancelHeal()
-                return
-            }
-
-            this.startHealCycle()
-        }
-
-        this.on(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            this.healCompleteCallback
-        )
-        this.startHealCycle()
-    }
-
-    private startHealCycle(){
-        if (!this.isHealing || !this.healTarget) return
-
-        if (!this.isTargetInRange(this.healTarget, MONK_PROPERTIES.ATTACK_RANGE)) {
+    heal(target: Unit){
+        if(target != this.healTarget || !this.isHealing) return
+        if(!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)){
+            this.idle()
             this.cancelHeal()
             return
         }
+
+        this.clearHealCallback()
 
         this.play(MONK_ANIMATIONS[this.color]["HEAL"].key, true)
 
         this.healEffect?.destroy()
 
         const healEffect = this.scene.add.sprite(
-            this.healTarget.x,
-            this.healTarget.y,
+            target.x,
+            target.y,
             HEAL_SPRITESHEET.key
         )
         this.healEffect = healEffect
@@ -129,30 +97,36 @@ export class Monk extends Unit {
             }
             healEffect.destroy()
         })
+
+        this.healCompleteCallback = () => {
+            this.idle()
+
+            if(target != this.healTarget || !this.isHealing) return
+
+            const callback = this.healCompleteCallback
+            setTimeout(()=>{
+                if(this.healCompleteCallback !== callback) return
+                this.heal(target)
+            }, MONK_PROPERTIES.ATTACK_DELAY)
+        }
+
+        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.healCompleteCallback)
+    }
+
+    private clearHealCallback(){
+        if(!this.healCompleteCallback) return
+
+        this.off(
+            Phaser.Animations.Events.ANIMATION_COMPLETE,
+            this.healCompleteCallback
+        )
+        this.healCompleteCallback = undefined
     }
 
     cancelHeal(){
-        const wasHealing = this.isHealing
-
+        this.clearHealCallback()
         this.isHealing = false
         this.healTarget = undefined
-
-        if (this.healCompleteCallback) {
-            this.off(
-                Phaser.Animations.Events.ANIMATION_COMPLETE,
-                this.healCompleteCallback
-            )
-            this.healCompleteCallback = undefined
-        }
-
-        if (this.healEffect) {
-            this.healEffect.destroy()
-            this.healEffect = undefined
-        }
-
-        if (wasHealing && !this.isMoving) {
-            this.idle()
-        }
     }
 
     update(){
@@ -179,6 +153,11 @@ export class Monk extends Unit {
     }
 
     useAbility(target: Unit): void {
+        if (!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)) return
+        if(target == this.healTarget) return
+
+        this.isHealing = true
+        this.healTarget = target
         this.heal(target)
     }
 }

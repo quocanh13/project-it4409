@@ -16,7 +16,6 @@ export class Lancer extends Unit {
     private targetY?: number
     private attackTarget?: Unit
     private attackCompleteCallback?: () => void
-    private attackTimeout?: ReturnType<typeof setTimeout>
     isAttacking: boolean = false
     isMoving: boolean = false
 
@@ -64,61 +63,49 @@ export class Lancer extends Unit {
     }
 
     attack(target: Unit){
-        if (!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) {
+        if(target != this.attackTarget || !this.isAttacking) return
+        if(!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)){
+            this.idle()
             this.cancelAttack()
             return
         }
 
-        this.isMoving = false
-        this.targetX = undefined
-        this.targetY = undefined
-        this.setVelocity(0, 0)
-
-        if (this.attackTimeout) {
-            clearTimeout(this.attackTimeout)
-            this.attackTimeout = undefined
-        }
-
-        if (this.attackCompleteCallback) {
-            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-            this.attackCompleteCallback = undefined
-        }
-
-        this.attackTarget = target
+        this.clearAttackCallback()
 
         const direction = this.getDirectionTo(target)
         const action = `${direction}_ATTACK` as LancerAction
+
         this.play(LANCER_ANIMATIONS[this.color][action].key, true)
-        this.isAttacking = true
 
         this.attackCompleteCallback = () => {
-            this.attackTimeout = setTimeout(() => {
-                if (this.attackTarget === target) {
-                    this.attack(target)
-                }
+            this.idle()
+
+            if(target != this.attackTarget || !this.isAttacking) return
+
+            const callback = this.attackCompleteCallback
+            setTimeout(()=>{
+                if(this.attackCompleteCallback !== callback) return
+                this.attack(target)
             }, LANCER_PROPERTIES.ATTACK_DELAY)
         }
 
         this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
     }
 
+    private clearAttackCallback(){
+        if(!this.attackCompleteCallback) return
+
+        this.off(
+            Phaser.Animations.Events.ANIMATION_COMPLETE,
+            this.attackCompleteCallback
+        )
+        this.attackCompleteCallback = undefined
+    }
+
     private cancelAttack(){
-        if (this.attackTimeout) {
-            clearTimeout(this.attackTimeout)
-            this.attackTimeout = undefined
-        }
-
-        if (this.attackCompleteCallback) {
-            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-            this.attackCompleteCallback = undefined
-        }
-
-        this.attackTarget = undefined
+        this.clearAttackCallback()
         this.isAttacking = false
-
-        if (!this.isMoving) {
-            this.idle()
-        }
+        this.attackTarget = undefined
     }
 
     defend(direction: LancerDirection){
@@ -146,8 +133,10 @@ export class Lancer extends Unit {
     }
     useAbility(target: Unit): void {
         if (!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) return
+        if(target == this.attackTarget) return
 
-        this.cancelAttack()
+        this.isAttacking = true
+        this.attackTarget = target
         this.attack(target)
     }
 

@@ -16,7 +16,6 @@ export class Pawn extends Unit {
     private targetY?: number
     private attackTarget?: Unit
     private attackCompleteCallback?: () => void
-    private attackTimeout?: ReturnType<typeof setTimeout>
     isAttacking: boolean = false
     isMoving: boolean = false
 
@@ -63,66 +62,53 @@ export class Pawn extends Unit {
         this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
-    attack(target?: Unit){
-        if (target && !this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)) {
+    attack(target: Unit){
+        if(target != this.attackTarget || !this.isAttacking) return
+        if(!this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)){
+            this.idle()
             this.cancelAttack()
             return
         }
 
-        this.isMoving = false
-        this.targetX = undefined
-        this.targetY = undefined
-        this.setVelocity(0, 0)
+        this.clearAttackCallback()
 
-        if (this.attackTimeout) {
-            clearTimeout(this.attackTimeout)
-            this.attackTimeout = undefined
-        }
-
-        if (this.attackCompleteCallback) {
-            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-            this.attackCompleteCallback = undefined
-        }
-
-        this.attackTarget = target
+        const targetX = target.body!.x + target.body!.width / 2
+        if(targetX < this.body!.x)
+            this.setFlipX(true)
+        else
+            this.setFlipX(false)
 
         this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
-        this.isAttacking = true
 
         this.attackCompleteCallback = () => {
-            if (!target) {
-                this.isAttacking = false
-                this.attackCompleteCallback = undefined
-                return
-            }
+            this.idle()
 
-            this.attackTimeout = setTimeout(() => {
-                if (this.attackTarget === target) {
-                    this.attack(target)
-                }
+            if(target != this.attackTarget || !this.isAttacking) return
+
+            const callback = this.attackCompleteCallback
+            setTimeout(()=>{
+                if(this.attackCompleteCallback !== callback) return
+                this.attack(target)
             }, PAWN_PROPERTIES.ATTACK_DELAY)
         }
 
         this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
     }
 
+    private clearAttackCallback(){
+        if(!this.attackCompleteCallback) return
+
+        this.off(
+            Phaser.Animations.Events.ANIMATION_COMPLETE,
+            this.attackCompleteCallback
+        )
+        this.attackCompleteCallback = undefined
+    }
+
     private cancelAttack(){
-        if (this.attackTimeout) {
-            clearTimeout(this.attackTimeout)
-            this.attackTimeout = undefined
-        }
-
-        if (this.attackCompleteCallback) {
-            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-            this.attackCompleteCallback = undefined
-        }
-
-        this.attackTarget = undefined
+        this.clearAttackCallback()
         this.isAttacking = false
-
-        if (!this.isMoving) {
-            this.idle()
-        }
+        this.attackTarget = undefined
     }
 
     update(){
@@ -146,8 +132,10 @@ export class Pawn extends Unit {
 
     useAbility(target: Unit): void {
         if (!this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)) return
+        if(target == this.attackTarget) return
 
-        this.cancelAttack()
+        this.isAttacking = true
+        this.attackTarget = target
         this.attack(target)
     }
 }
