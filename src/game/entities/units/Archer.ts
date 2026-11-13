@@ -13,11 +13,11 @@ export class Archer extends Unit {
     protected damage = ARCHER_PROPERTIES.DAMAGE
     protected speed = ARCHER_PROPERTIES.SPEED
     private color!: ArcherColor
-    private attckTarget?: Phaser.Physics.Arcade.Sprite
+    private attckTarget?: Unit
 
     private targetX?: number
     private targetY?: number
-    isShooting: boolean = false
+    isAttacking: boolean = false
     isMoving: boolean = false
 
     private shootArrowCallback?: (
@@ -63,76 +63,67 @@ export class Archer extends Unit {
         this.targetX = x
         this.targetY = y
         this.isMoving = true
-        this.isShooting = false
         this.attckTarget = undefined
+
+        if(this.isAttacking){
+            this.isAttacking = false
+        }
 
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
 
         this.play(ARCHER_ANIMATIONS[this.color]["RUN"].key, true)
-        if(this.isShooting)
+        if(this.isAttacking)
             this.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback);
         this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
-    shoot(target: Phaser.Physics.Arcade.Sprite){
-        if (!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) {
-            this.isShooting = false
-            if (!this.isMoving) this.idle()
-            return
-        }
-        this.attckTarget = target
+    shootArrow(target: Unit){
+        if(this.attckTarget != target || !this.isAttacking) return
+        const targetX = this.attckTarget.body!.x + this.attckTarget.body!.width / 2
+        const targetY = this.attckTarget.body!.y + this.attckTarget.body!.height / 2
+        const a = calculateAlphaByTime(
+            this.x, this.y, targetX, targetY, 
+            ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
+        )
+        if(a == null) throw new Error("calculateAlphaByTime return null")
+        new ArcherArrow(this.scene, this.x, this.y, targetX, targetY, a.v, a.alpha);
+    }
 
-        this.isShooting = true
-        this.play(ARCHER_ANIMATIONS[this.color]["SHOOT"].key, true)
+    shoot(target: Unit){
+        if(this.attckTarget != target || !this.isAttacking) return
+        this.anims.play(ARCHER_ANIMATIONS[this.color].SHOOT.key, true)
+        const targetX = this.attckTarget.body!.x + this.attckTarget.body!.width / 2
+
+        if(targetX < this.body!.x)
+            this.setFlipX(true)
+        else 
+            this.setFlipX(false)
 
         this.shootArrowCallback = (
             _animation: Phaser.Animations.Animation,
             frame: Phaser.Animations.AnimationFrame
         ) => {
-            const targetX = target.body!.x + target.body!.width / 2
-            const targetY = target.body!.y + target.body!.height / 2
-            if(targetX < this.x){
-                this.setFlipX(true)
-            } else if(targetX > this.x) {
-                this.setFlipX(false)
+            if(this.attckTarget != target || !this.isAttacking) return
+
+            if(this.shootArrowCallback) this.once(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+
+            if(frame.index == 6){
+                this.shootArrow(target)
             }
-
-            const a = calculateAlphaByTime(
-                this.x, this.y, targetX , targetY, 
-                ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
-            )
-            if(a == null)
-                throw new Error("calculateAlphaByTime return null")
-
-            if (frame.index === 6) {
-                new ArcherArrow(this.scene, this.x, this.y, targetX, targetY, a.v, a.alpha);
-                this.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback);
-            }
-        };
-
-        this.shootCompleteCallback = () => {
-            setTimeout(()=>{
-                if(this.attckTarget == target || this.isShooting != false) this.shoot(target)
-            }, ARCHER_PROPERTIES.ATTACK_DELAY)
         }
 
-        this.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback);
+        this.shootCompleteCallback = (
+            _animation: Phaser.Animations.Animation,
+            _frame: Phaser.Animations.AnimationFrame
+        ) => {
+            if(this.attckTarget != target || !this.isAttacking) return
+
+            setTimeout(()=>{this.shoot(target)}, ARCHER_PROPERTIES.ATTACK_DELAY)
+        }
+
+        this.once(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
         this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.shootCompleteCallback)
-    }
-
-    private cancelShoot(): void {
-        if (this.shootArrowCallback) {
-            this.off(Phaser.Animations.Events.ANIMATION_UPDATE,this.shootArrowCallback);
-            this.shootArrowCallback = undefined;
-        }
-
-        if (this.shootCompleteCallback) {
-            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.shootCompleteCallback);
-            this.shootCompleteCallback = undefined;
-        }
-        this.stop()
-        this.isShooting = false;
     }
 
     update(){
@@ -155,9 +146,10 @@ export class Archer extends Unit {
     }
 
     useAbility(target: Unit): void {
-        if (!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) return
-        if(this.attckTarget == target) return
-        this.cancelShoot()
+        if(target == this.attckTarget) return
+        if(!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) return
+        this.isAttacking = true
+        this.attckTarget = target
         this.shoot(target)
     }
 }
