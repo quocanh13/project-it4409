@@ -1,12 +1,11 @@
-import { Physics, Scene } from 'phaser';
-import { BUILDING_PROPERTIES } from '../../configs/properties/building';
-import { BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { Scene } from 'phaser';
+import { ARCHERY_PROPERTIES} from '../../configs/properties/building';
+import { BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
+import { Building } from './Building';
 
 
-export class Archery extends Physics.Arcade.Sprite {
-    protected hp = BUILDING_PROPERTIES.ARCHERY.hp
-    protected color!: BuildingColor
+export class Archery extends Building {
     constructor(
         scene: Scene, 
         x: number, 
@@ -14,12 +13,25 @@ export class Archery extends Physics.Arcade.Sprite {
         color: BuildingColor
     ) {
         const spritesheet = BUILDINGS_SPRITESHEETS[color].ARCHERY
-        super(scene, x, y, spritesheet.key);
+        super(scene, x, y, spritesheet.key, color);
         scene.add.existing(this);
         scene.physics.add.existing(this);
-        
-        this.color = color
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
     }
+
+    getHeight() {
+        return BUILDING_SIZE.ARCHERY.height
+    }
+    getWidth() {
+        return BUILDING_SIZE.ARCHERY.width
+    }
+    getMaxHp() {
+        return ARCHERY_PROPERTIES.MAX_HP
+    }
+
+    update(): void {
+        
+    }
+    
 }

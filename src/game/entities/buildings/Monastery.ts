@@ -1,12 +1,11 @@
-import { Physics, Scene } from 'phaser';
-import { BUILDING_PROPERTIES } from '../../configs/properties/building';
-import { BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { Scene } from 'phaser';
+import { MONASTERY_PROPERTIES } from '../../configs/properties/building';
+import { BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
+import { Building } from './Building';
 
 
-export class Monastery extends Physics.Arcade.Sprite {
-    protected hp = BUILDING_PROPERTIES.MONASTERY.hp
-    protected color!: BuildingColor
+export class Monastery extends Building {
     constructor(
         scene: Scene, 
         x: number, 
@@ -14,12 +13,25 @@ export class Monastery extends Physics.Arcade.Sprite {
         color: BuildingColor
     ) {
         const spritesheet = BUILDINGS_SPRITESHEETS[color].MONASTERY
-        super(scene, x, y, spritesheet.key);
+        super(scene, x, y, spritesheet.key, color);
         scene.add.existing(this);
         scene.physics.add.existing(this);
-        
-        this.color = color
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
     }
+
+    getHeight() {
+        return BUILDING_SIZE.MONASTERY.height
+    }
+    getWidth() {
+        return BUILDING_SIZE.MONASTERY.width
+    }
+    getMaxHp() {
+        return MONASTERY_PROPERTIES.MAX_HP
+    }
+
+    update(): void {
+        
+    }
+    
 }

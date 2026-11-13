@@ -1,0 +1,36 @@
+import * as Phaser from "phaser"
+import { Entity } from "../Entity"
+import { Unit } from "../units/Units"
+import { BuildingColor } from "../../types/buildings"
+import { GameScene } from "../../scenes/GameScene"
+
+export abstract class Building extends Entity{
+    protected color: BuildingColor
+    protected hp: number = this.getMaxHp()
+
+    constructor(scene: Phaser.Scene, x: number, y: number, texture: string, color: BuildingColor){
+        super(scene, x, y, texture)
+
+        const gameScene = scene as GameScene
+        gameScene.entities.add(this)
+
+        this.color = color
+        this.setDepth(40)
+    }
+
+    abstract getHeight(): number
+    abstract getWidth(): number
+    abstract update(): void
+
+    takeDamage(enemy: Unit){
+        this.hp -= enemy.getDamage()
+        this.updateHpBar()
+        if(this.hp <= 0)
+            this.destroy()
+    }
+
+    destroy(fromScene?: boolean){
+        this.hpBar?.destroy()
+        super.destroy(fromScene)
+    }
+}

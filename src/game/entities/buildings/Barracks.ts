@@ -1,12 +1,11 @@
-import { Physics, Scene } from 'phaser';
-import { BUILDING_PROPERTIES } from '../../configs/properties/building';
-import { BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { Scene } from 'phaser';
+import { BARRACKS_PROPERTIES } from '../../configs/properties/building';
+import { BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
+import { Building } from './Building';
 
 
-export class Barracks extends Physics.Arcade.Sprite {
-    protected hp = BUILDING_PROPERTIES.BARRACKS.hp
-    protected color!: BuildingColor
+export class Barracks extends Building {
     constructor(
         scene: Scene, 
         x: number, 
@@ -14,12 +13,25 @@ export class Barracks extends Physics.Arcade.Sprite {
         color: BuildingColor
     ) {
         const spritesheet = BUILDINGS_SPRITESHEETS[color].BARRACKS
-        super(scene, x, y, spritesheet.key);
+        super(scene, x, y, spritesheet.key, color);
         scene.add.existing(this);
         scene.physics.add.existing(this);
-        
-        this.color = color
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
     }
+
+    getHeight() {
+        return BUILDING_SIZE.BARRACKS.height
+    }
+    getWidth() {
+        return BUILDING_SIZE.BARRACKS.width
+    }
+    getMaxHp() {
+        return BARRACKS_PROPERTIES.MAX_HP
+    }
+
+    update(): void {
+        
+    }
+    
 }
