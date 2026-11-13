@@ -51,6 +51,28 @@ export class Lancer extends Unit {
         this.play(LANCER_ANIMATIONS[this.color][action].key, true)
     }
 
+    private getDirectionTo(target: Unit): LancerDirection {
+        const w0 = this.body!.width/2
+        const h0 = this.body!.height/2
+        const x0 = this.body!.x + w0
+        const y0 = this.body!.y + h0
+
+        const w1 = target.body!.width/2
+        const h1 = target.body!.height/2
+        const x1 = target.body!.x + w1
+        const y1 = target.body!.y + h1
+
+        this.setFlipX(x0 > x1)
+        if(x0 >= x1 - w1*0.8 && x0 <= x1 + w1*0.8){
+            if(y0 <= y1 - h1) return "DOWN"
+            else if(y0 >= y1 + h1) return "UP"
+        } else {
+            if(y0 <= y1 - h1*1.1) return "DOWNRIGHT"
+            else if(y0 >= y1 + h1*1.1) return "UPRIGHT"
+        }
+        return "RIGHT"
+    }
+
     moveTo(x: number, y: number){
         this.cancelAttack()
 
@@ -72,9 +94,14 @@ export class Lancer extends Unit {
         return LANCER_PROPERTIES.MAX_HP
     }
 
+    canAttck(target: Unit){
+        if(target != this.attackTarget || !this.isAttacking || !target.active) return false
+        if(!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) return false
+        return true
+    }
+
     attack(target: Unit){
-        if(target != this.attackTarget || !this.isAttacking) return
-        if(!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)){
+        if(!this.canAttck(target)){
             this.idle()
             this.cancelAttack()
             return
@@ -88,9 +115,9 @@ export class Lancer extends Unit {
         this.play(LANCER_ANIMATIONS[this.color][action].key, true)
 
         this.attackCompleteCallback = () => {
-            this.defend(LANCER_DIRECTION[2])
+            this.defend(direction)
 
-            if(target != this.attackTarget || !this.isAttacking) return
+            if(!this.canAttck(target)) return
 
             target.takeDamage(this)
 
@@ -148,6 +175,7 @@ export class Lancer extends Unit {
             this.idle();
         }
     }
+
     useAbility(target: Unit): void {
         if (!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) return
         if(target == this.attackTarget) return
@@ -155,16 +183,5 @@ export class Lancer extends Unit {
         this.isAttacking = true
         this.attackTarget = target
         this.attack(target)
-    }
-
-    private getDirectionTo(target: Unit): LancerDirection {
-        const dx = target.x - this.x
-        const dy = target.y - this.y
-
-        this.setFlipX(dx < 0)
-
-        if (Math.abs(dx) > Math.abs(dy)) return "RIGHT"
-        if (Math.abs(dy) > Math.abs(dx)) return dy < 0 ? "UP" : "DOWN"
-        return dy < 0 ? "UPRIGHT" : "DOWNRIGHT"
     }
 }
