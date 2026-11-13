@@ -8,8 +8,6 @@ import { GameScene } from '../../scenes/GameScene';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
-    protected damage = PAWN_PROPERTIES.DAMAGE
-    protected speed = PAWN_PROPERTIES.SPEED
     private color!: PawnColor
 
     private targetX?: number
@@ -59,7 +57,14 @@ export class Pawn extends Unit {
         else this.setFlipX(false)
 
         this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
-        this.scene.physics.moveTo(this, x, y, this.speed);
+        this.scene.physics.moveTo(this, x, y, PAWN_PROPERTIES.SPEED);
+    }
+
+    getDamage(): number {
+        return PAWN_PROPERTIES.DAMAGE
+    }
+    getMaxHp(): number {
+        return PAWN_PROPERTIES.MAX_HP
     }
 
     attack(target: Unit){
@@ -85,6 +90,8 @@ export class Pawn extends Unit {
 
             if(target != this.attackTarget || !this.isAttacking) return
 
+            target.takeDamage(this)
+
             const callback = this.attackCompleteCallback
             setTimeout(()=>{
                 if(this.attackCompleteCallback !== callback) return
@@ -109,6 +116,16 @@ export class Pawn extends Unit {
         this.clearAttackCallback()
         this.isAttacking = false
         this.attackTarget = undefined
+    }
+
+    takeDamage(enemy: Unit){
+        const enemyDamage = enemy.getDamage()
+        this.hp -= enemyDamage
+        if(this.hp <= 0) this.die()
+    }
+
+    die(){
+        this.destroy()
     }
 
     update(){

@@ -8,8 +8,6 @@ import { GameScene } from '../../scenes/GameScene';
 
 export class Warrior extends Unit {
     protected hp = WARRIOR_PROPERTIES.MAX_HP;
-    protected damage = WARRIOR_PROPERTIES.DAMAGE
-    protected speed = WARRIOR_PROPERTIES.SPEED
     private color!: WarriorColor
 
     private targetX?: number
@@ -56,7 +54,14 @@ export class Warrior extends Unit {
         else this.setFlipX(false)
 
         this.play(WARRIOR_ANIMATION[this.color]["RUN"].key, true)
-        this.scene.physics.moveTo(this, x, y, this.speed);
+        this.scene.physics.moveTo(this, x, y, WARRIOR_PROPERTIES.SPEED);
+    }
+
+    getDamage(): number {
+        return WARRIOR_PROPERTIES.DAMAGE
+    }
+    getMaxHp(): number {
+        return WARRIOR_PROPERTIES.MAX_HP
     }
 
     attack(target: Unit){
@@ -76,8 +81,8 @@ export class Warrior extends Unit {
 
         this.attackCompleteCallback = () => {
             this.idle()
-
             if(target != this.attackTarget || !this.isAttacking) return
+            target.takeDamage(this)
             
             setTimeout(()=>{
                 if(!this.attackCompleteCallback) return
@@ -92,6 +97,25 @@ export class Warrior extends Unit {
     private cancelAttack(){
         this.isAttacking = false
         this.attackTarget = undefined
+    }
+
+    useAbility(target: Unit): void {
+        if (!this.isTargetInRange(target, WARRIOR_PROPERTIES.ATTACK_RANGE)) return
+        if(target == this.attackTarget) return
+
+        this.isAttacking = true
+        this.attackTarget = target
+        this.attack(target)
+    }
+
+    takeDamage(enemy: Unit){
+        const enemyDamge = enemy.getDamage()
+        this.hp -= enemyDamge
+        if(this.hp <= 0) this.die()
+    }
+
+    die(){
+        this.destroy()
     }
 
     update(){
@@ -111,14 +135,5 @@ export class Warrior extends Unit {
             this.targetY = undefined
             this.idle();
         }
-    }
-
-    useAbility(target: Unit): void {
-        if (!this.isTargetInRange(target, WARRIOR_PROPERTIES.ATTACK_RANGE)) return
-        if(target == this.attackTarget) return
-
-        this.isAttacking = true
-        this.attackTarget = target
-        this.attack(target)
     }
 }

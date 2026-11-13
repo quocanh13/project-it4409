@@ -10,8 +10,6 @@ import { GameScene } from '../../scenes/GameScene';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
-    protected damage = MONK_PROPERTIES.DAMAGE
-    protected speed = MONK_PROPERTIES.SPEED
     private color!: MonkColor
 
     private targetX?: number
@@ -65,7 +63,14 @@ export class Monk extends Unit {
         else this.setFlipX(false)
 
         this.play(MONK_ANIMATIONS[this.color]["RUN"].key, true)
-        this.scene.physics.moveTo(this, x, y, this.speed);
+        this.scene.physics.moveTo(this, x, y, MONK_PROPERTIES.SPEED);
+    }
+
+    getDamage(): number {
+        return MONK_PROPERTIES.DAMAGE
+    }
+    getMaxHp(): number {
+        return MONK_PROPERTIES.MAX_HP
     }
 
     heal(target: Unit){
@@ -102,7 +107,7 @@ export class Monk extends Unit {
             this.idle()
 
             if(target != this.healTarget || !this.isHealing) return
-
+            target.takeHealing(MONK_PROPERTIES.DAMAGE)
             const callback = this.healCompleteCallback
             setTimeout(()=>{
                 if(this.healCompleteCallback !== callback) return
@@ -127,6 +132,16 @@ export class Monk extends Unit {
         this.clearHealCallback()
         this.isHealing = false
         this.healTarget = undefined
+    }
+
+    takeDamage(enemy: Unit){
+        const enemyDamage = enemy.getDamage()
+        this.hp -= enemyDamage
+        if(this.hp <= 0) this.die()
+    }
+
+    die(){
+        this.destroy()
     }
 
     update(){

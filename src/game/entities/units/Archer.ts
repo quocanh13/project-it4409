@@ -10,7 +10,7 @@ import { Unit } from './Units';
 
 export class Archer extends Unit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
-    protected damage = ARCHER_PROPERTIES.DAMAGE
+    damage = ARCHER_PROPERTIES.DAMAGE
     protected speed = ARCHER_PROPERTIES.SPEED
     private color!: ArcherColor
     private attackTarget?: Unit
@@ -78,6 +78,13 @@ export class Archer extends Unit {
         this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
+    getDamage(): number {
+        return this.damage
+    }
+    getMaxHp(): number {
+        return ARCHER_PROPERTIES.MAX_HP
+    }
+
     shootArrow(target: Unit){
         if(this.attackTarget != target || !this.isAttacking) return
         const targetX = this.attackTarget.body!.x + this.attackTarget.body!.width / 2
@@ -87,7 +94,7 @@ export class Archer extends Unit {
             ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
-        new ArcherArrow(this.scene, this.x, this.y, targetX, targetY, a.v, a.alpha);
+        new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha);
     }
 
     shoot(target: Unit){
@@ -137,6 +144,16 @@ export class Archer extends Unit {
     private cancelAttack(){
         this.isAttacking = false
         this.attackTarget = undefined
+    }
+
+    takeDamage(enemy: Unit){
+        const enemyDamage = enemy.getDamage()
+        this.hp -= enemyDamage
+        if(this.hp <= 0) this.die()
+    }
+
+    die(){
+        this.destroy()
     }
 
     update(){

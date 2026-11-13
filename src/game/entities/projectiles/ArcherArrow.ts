@@ -2,30 +2,32 @@ import * as Phaser from 'phaser';
 import { ARCHER_ARROW_SPRITESHEET } from "../../configs/spritesheets/projectiles/archer_arrow";
 import { Projectile } from './Projectile';
 import { GameScene } from '../../scenes/GameScene';
+import { Archer } from '../units/Archer';
 
 export class ArcherArrow extends Projectile{
     static ACCELERATION_Y = 400
     private targetX!: number
     private targetY!: number
     private destroyed = false
+    public shooter!: Archer
 
     constructor(
         scene: Phaser.Scene,
-        x: number,
-        y: number,
+        shooter: Archer,
         targetX: number,
         targetY: number,
         v: number,
         alpha: number
     ) {
         const spritesheet = ARCHER_ARROW_SPRITESHEET
-        super(scene, x, y, spritesheet.key);
+        super(scene, shooter.x, shooter.y, spritesheet.key);
 
         this.scene.add.existing(this)
         this.scene.physics.add.existing(this)
         const gameScene = this.scene as GameScene
         gameScene.projectiles.add(this)
 
+        this.shooter = shooter
         this.targetX = targetX
         this.targetY = targetY
         this.setAccelerationY(ArcherArrow.ACCELERATION_Y)

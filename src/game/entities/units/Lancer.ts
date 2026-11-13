@@ -1,15 +1,13 @@
 import * as Phaser from 'phaser';
 import { LANCER_SPRITESHEETS } from '../../configs/spritesheets/units/lancer';
 import { LANCER_ANIMATIONS } from '../../configs/animations/units/lancer';
-import { LancerAction, LancerColor, LancerDirection } from '../../types/units';
+import { LANCER_DIRECTION, LancerAction, LancerColor, LancerDirection } from '../../types/units';
 import { LANCER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Lancer extends Unit {
     protected hp = LANCER_PROPERTIES.MAX_HP
-    protected damage = LANCER_PROPERTIES.DAMAGE
-    protected speed = LANCER_PROPERTIES.SPEED
     private color!: LancerColor
 
     private targetX?: number
@@ -48,6 +46,11 @@ export class Lancer extends Unit {
         this.setVelocityY(0)
     }
 
+    defend(direction: LancerDirection){
+        const action = `${direction}_DEFENCE` as LancerAction
+        this.play(LANCER_ANIMATIONS[this.color][action].key, true)
+    }
+
     moveTo(x: number, y: number){
         this.cancelAttack()
 
@@ -59,7 +62,14 @@ export class Lancer extends Unit {
         else this.setFlipX(false)
 
         this.play(LANCER_ANIMATIONS[this.color]["RUN"].key, true)
-        this.scene.physics.moveTo(this, x, y, this.speed);
+        this.scene.physics.moveTo(this, x, y, LANCER_PROPERTIES.SPEED);
+    }
+
+    getDamage(): number {
+        return LANCER_PROPERTIES.DAMAGE
+    }
+    getMaxHp(): number {
+        return LANCER_PROPERTIES.MAX_HP
     }
 
     attack(target: Unit){
@@ -78,9 +88,11 @@ export class Lancer extends Unit {
         this.play(LANCER_ANIMATIONS[this.color][action].key, true)
 
         this.attackCompleteCallback = () => {
-            this.idle()
+            this.defend(LANCER_DIRECTION[2])
 
             if(target != this.attackTarget || !this.isAttacking) return
+
+            target.takeDamage(this)
 
             const callback = this.attackCompleteCallback
             setTimeout(()=>{
@@ -108,9 +120,14 @@ export class Lancer extends Unit {
         this.attackTarget = undefined
     }
 
-    defend(direction: LancerDirection){
-        const action = `${direction}_DEFENCE` as LancerAction
-        this.play(LANCER_ANIMATIONS[this.color][action].key, true)
+    takeDamage(enemy: Unit){
+        const enemyDamage = enemy.getDamage()
+        this.hp -= enemyDamage
+        if(this.hp <= 0) this.die()
+    }
+
+    die(){
+        this.destroy()
     }
 
     update(){

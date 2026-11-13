@@ -3,8 +3,6 @@ import { GameScene } from "../../scenes/GameScene"
 
 export abstract class Unit extends Phaser.Physics.Arcade.Sprite{
     protected abstract hp: number
-    protected abstract speed: number
-    protected abstract damage: number
     abstract update(): void
     abstract moveTo(x: number, y: number): void
     abstract useAbility(target: Unit): void
@@ -41,5 +39,12 @@ export abstract class Unit extends Phaser.Physics.Arcade.Sprite{
                 gameScene.handleUnitClick(this);
             }
         );
+    }
+
+    abstract getDamage(): number
+    abstract getMaxHp(): number
+    abstract takeDamage(enemy: Unit): void
+    takeHealing(healedHp: number){
+        this.hp = Math.min(this.hp + healedHp, this.getMaxHp())
     }
 }
