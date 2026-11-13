@@ -12,11 +12,18 @@ import { Monk } from '../entities/units/Monk';
 import { Unit } from '../entities/units/Units';
 import { Lancer } from '../entities/units/Lancer';
 import { Pawn } from '../entities/units/Pawn';
+import { Archery } from '../entities/buildings/Archery';
+import { Entity } from '../entities/Entity';
+import { Monastery } from '../entities/buildings/Monastery';
+import { Barracks } from '../entities/buildings/Barracks';
+import { House1 } from '../entities/buildings/House1';
+import { Tower } from '../entities/buildings/Tower';
+import { Castle } from '../entities/buildings/Castle';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
-    units!: Phaser.Physics.Arcade.Group
-    selectedUnit?: Unit
+    entities!: Phaser.Physics.Arcade.Group
+    selectedEntity?: Entity
 
     constructor() {
         super('GameScene');
@@ -48,14 +55,14 @@ export class GameScene extends Scene {
             runChildUpdate: true
         })
 
-        this.units = this.physics.add.group({
-            classType: Unit,
+        this.entities = this.physics.add.group({
+            classType: Entity,
             runChildUpdate: true
         })
 
         this.physics.add.overlap(
             this.projectiles,
-            this.units,
+            this.entities,
             this.handleProjectileHit,
             undefined,
             this
@@ -66,10 +73,10 @@ export class GameScene extends Scene {
         EffectLoader.createAnimations(this)
 
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            if (!this.selectedUnit) return;
-
-            this.selectedUnit.moveTo(pointer.worldX, pointer.worldY);
-            this.selectedUnit = undefined
+            if (!this.selectedEntity) return;
+            if(this.selectedEntity instanceof Unit)
+                this.selectedEntity.moveTo(pointer.worldX, pointer.worldY);
+            this.selectedEntity = undefined
         });
 
         const archer = new Archer(this, 300, 200, "BLACK")
@@ -78,22 +85,28 @@ export class GameScene extends Scene {
         const monk = new Monk(this, 200, 200, "BLACK")
         const lancer = new Lancer(this, 100, 100, "BLUE")
         const pawn = new Pawn(this, 600, 600, "RED")
+        const archery = new Archery(this, 380, 570, 'BLUE')
+        const monarch = new Monastery(this, 500, 650, "YELLOW")
+        const barrack = new Barracks(this, 300, 300, "PURPLE")
+        const house1 = new House1(this, 900, 300, "RED")
+        const tower = new Tower(this, 900, 500, "BLUE")
+        const castle = new Castle(this, 900, 700, "PURPLE")
     }
 
-    handleUnitClick(unit: Unit) {
-        if(this.selectedUnit === undefined){
-            this.selectedUnit = unit
+    handleEntityClick(entity: Entity) {
+        if(this.selectedEntity === undefined){
+            this.selectedEntity = entity
             return
         }
 
-        if(this.selectedUnit === unit){
-            if(unit instanceof Monk) unit.cancelHeal()
-            this.selectedUnit = undefined
+        if(this.selectedEntity === entity){
+            if(entity instanceof Monk) entity.cancelHeal()
+            this.selectedEntity = undefined
             return
         }
-        
-        this.selectedUnit.useAbility(unit)
-        this.selectedUnit = undefined
+        if(this.selectedEntity instanceof Unit)
+            this.selectedEntity.useAbility(entity)
+        this.selectedEntity = undefined
     }
 
     private handleProjectileHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (
@@ -101,7 +114,7 @@ export class GameScene extends Scene {
         object2
     ) => {
         const arrow = object1 as ArcherArrow
-        const target = object2 as Unit
+        const target = object2 as Entity
         if(target == arrow.shooter) return
         target.takeDamage(arrow.shooter)
         arrow.destroy()

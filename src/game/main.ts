@@ -5,8 +5,8 @@ import { GameScene } from './scenes/GameScene';
 //  https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
 const config: Phaser.Types.Core.GameConfig = {
     type: AUTO,
-    width: 1024,
-    height: 600,
+    width: 1500,
+    height: 1000,
     physics: {
         default: 'arcade',
         arcade: {

@@ -2,7 +2,7 @@ export const ARCHER_PROPERTIES = {
     ARROW_FLYING_DURATION : 2,
     MAX_HP: 100,
     SPEED: 100,
-    DAMAGE: 5,
+    DAMAGE: 20,
     ATTACK_RANGE: 250,
     ATTACK_DELAY: 2000
 }
@@ -10,7 +10,7 @@ export const ARCHER_PROPERTIES = {
 export const WARRIOR_PROPERTIES = {
     MAX_HP: 100,
     SPEED: 100,
-    DAMAGE: 5,
+    DAMAGE: 20,
     ATTACK_RANGE: 60,
     ATTACK_DELAY: 3000
 }
@@ -18,7 +18,7 @@ export const WARRIOR_PROPERTIES = {
 export const MONK_PROPERTIES = {
     MAX_HP: 100,
     SPEED: 100,
-    DAMAGE: 5,
+    DAMAGE: 15,
     ATTACK_RANGE: 250,
     ATTACK_DELAY: 3000
 }
@@ -26,7 +26,7 @@ export const MONK_PROPERTIES = {
 export const LANCER_PROPERTIES = {
     MAX_HP: 100,
     SPEED: 100,
-    DAMAGE: 5,
+    DAMAGE: 20,
     ATTACK_RANGE: 100,
     ATTACK_DELAY: 3000
 }
@@ -34,7 +34,7 @@ export const LANCER_PROPERTIES = {
 export const PAWN_PROPERTIES = {
     MAX_HP: 100,
     SPEED: 100,
-    DAMAGE: 5,
+    DAMAGE: 20,
     ATTACK_RANGE: 60,
     ATTACK_DELAY: 3000
 }
