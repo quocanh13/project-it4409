@@ -15,8 +15,10 @@ export class Warrior extends Unit {
     private targetX?: number
     private targetY?: number
     private attackTarget?: Unit
-    private attackCompleteCallback?: () => void
-    private attackTimeout?: ReturnType<typeof setTimeout>
+    private attackCompleteCallback?: (
+        animation: Phaser.Animations.Animation,
+        frame: Phaser.Animations.AnimationFrame
+    ) => void
     isAttacking: boolean = false
     isMoving: boolean = false
 
@@ -48,11 +50,10 @@ export class Warrior extends Unit {
     }
 
     moveTo(x: number, y: number){
-        this.cancelAttack()
-
         this.targetX = x
         this.targetY = y
         this.isMoving = true
+        this.isAttacking = false
 
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
@@ -61,66 +62,42 @@ export class Warrior extends Unit {
         this.scene.physics.moveTo(this, x, y, this.speed);
     }
 
-    attack(target?: Unit){
-        if (target && !this.isTargetInRange(target, WARRIOR_PROPERTIES.ATTACK_RANGE)) {
+    attack(target: Unit){
+        if(target != this.attackTarget || !this.isAttacking) return
+        if(!this.isTargetInRange(target, WARRIOR_PROPERTIES.ATTACK_RANGE)){
+            this.idle()
             this.cancelAttack()
             return
         }
-
-        this.isMoving = false
-        this.targetX = undefined
-        this.targetY = undefined
-        this.setVelocity(0, 0)
-
-        if (this.attackTimeout) {
-            clearTimeout(this.attackTimeout)
-            this.attackTimeout = undefined
-        }
-
-        if (this.attackCompleteCallback) {
-            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-            this.attackCompleteCallback = undefined
-        }
-
-        this.attackTarget = target
+        const targetX = target.body!.x + target.body!.width / 2
+        if(targetX < this.body!.x)
+            this.setFlipX(true)
+        else 
+            this.setFlipX(false)
 
         this.play(WARRIOR_ANIMATION[this.color]["ATTACK1"].key, true)
-        this.isAttacking = true
 
-        this.attackCompleteCallback = () => {
-            if (!target) {
-                this.isAttacking = false
-                this.attackCompleteCallback = undefined
-                return
-            }
+        this.attackCompleteCallback = (
+            animation: Phaser.Animations.Animation,
+            frame: Phaser.Animations.AnimationFrame
+        ) => {
+            this.idle()
 
-            this.attackTimeout = setTimeout(() => {
-                if (this.attackTarget === target) {
-                    this.attack(target)
-                }
+            if(target != this.attackTarget || !this.isAttacking) return
+            
+            setTimeout(()=>{
+                if(!this.attackCompleteCallback) return
+                this.attack(target)
             }, WARRIOR_PROPERTIES.ATTACK_DELAY)
+            
         }
 
         this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
     }
 
     private cancelAttack(){
-        if (this.attackTimeout) {
-            clearTimeout(this.attackTimeout)
-            this.attackTimeout = undefined
-        }
-
-        if (this.attackCompleteCallback) {
-            this.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-            this.attackCompleteCallback = undefined
-        }
-
-        this.attackTarget = undefined
         this.isAttacking = false
-
-        if (!this.isMoving) {
-            this.idle()
-        }
+        this.attackTarget = undefined
     }
 
     update(){
@@ -144,8 +121,10 @@ export class Warrior extends Unit {
 
     useAbility(target: Unit): void {
         if (!this.isTargetInRange(target, WARRIOR_PROPERTIES.ATTACK_RANGE)) return
+        if(target == this.attackTarget) return
 
-        this.cancelAttack()
+        this.isAttacking = true
+        this.attackTarget = target
         this.attack(target)
     }
 }
