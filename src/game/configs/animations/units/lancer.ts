@@ -1,10 +1,11 @@
 import { AnimationConfig } from "../../../types/configs";
+import { FRAMERATE_RATIO } from "../../../constants/game";
 import { LancerAction, LancerColor, LANCER_ACTION, LANCER_COLOR } from "../../../types/units";
 import { LANCER_SPRITESHEETS } from "../../spritesheets/units/lancer";
 
 const BASE_ANIMATION_CONFIG = {
     repeat: -1,
-    frameRate: 10
+    frameRate: 10 * FRAMERATE_RATIO
 }
 
 function getAnimation(

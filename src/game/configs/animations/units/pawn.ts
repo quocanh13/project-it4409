@@ -1,10 +1,11 @@
 import { AnimationConfig } from "../../../types/configs";
+import { FRAMERATE_RATIO } from "../../../constants/game";
 import { PawnAction, PawnColor, PAWN_ACTION, PAWN_COLOR } from "../../../types/units";
 import { PAWN_SPRITESHEETS } from "../../spritesheets/units/pawn";
 
 const BASE_ANIMATION_CONFIG = {
     repeat: -1,
-    frameRate: 10
+    frameRate: 10 * FRAMERATE_RATIO
 }
 
 function getAnimation(

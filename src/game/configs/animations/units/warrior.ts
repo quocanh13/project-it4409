@@ -1,11 +1,12 @@
 import { AnimationConfig } from "../../../types/configs";
+import { FRAMERATE_RATIO } from "../../../constants/game";
 import { WARRIOR_ACTION, WARRIOR_COLOR, WarriorAction, WarriorColor } from "../../../types/units";
 import { WARRIOR_SPRITESHEETS } from "../../spritesheets/units/warrior";
 
 
 const BASE_ANIMATION_CONFIG = {
     repeat: -1,
-    frameRate: 10
+    frameRate: 10 * FRAMERATE_RATIO
 }
 
 function getAnimation(

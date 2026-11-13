@@ -1,10 +1,11 @@
 import { AnimationConfig } from "../../../types/configs";
+import { FRAMERATE_RATIO } from "../../../constants/game";
 import { ArcherAction, ArcherColor, ARCHER_ACTION, ARCHER_COLOR } from "../../../types/units";
 import { ARCHER_SPRITESHEETS } from "../../spritesheets/units/archer";
 
 const BASE_ANIMATION_CONFIG = {
     repeat: -1,
-    frameRate: 10
+    frameRate: 10 * FRAMERATE_RATIO
 }
 
 function getAnimation(

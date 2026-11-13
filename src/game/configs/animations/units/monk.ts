@@ -1,10 +1,11 @@
 import { AnimationConfig } from "../../../types/configs";
+import { FRAMERATE_RATIO } from "../../../constants/game";
 import { MonkAction, MonkColor, MONK_ACTION, MONK_COLOR } from "../../../types/units";
 import { MONK_SPRITESHEETS } from "../../spritesheets/units/monk";
 
 const BASE_ANIMATION_CONFIG = {
     repeat: -1,
-    frameRate: 10
+    frameRate: 10 * FRAMERATE_RATIO
 }
 
 function getAnimation(
