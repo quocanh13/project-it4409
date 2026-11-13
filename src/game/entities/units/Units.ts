@@ -2,15 +2,14 @@ import * as Phaser from "phaser"
 import { GameScene } from "../../scenes/GameScene"
 import { SmallBar } from "../../ui/SmallBar"
 import { SMALL_BAR_BASE_SPRITESHEETS } from "../../configs/spritesheets/ui/small_bar"
+import { Entity } from "../Entity"
 
-export abstract class Unit extends Phaser.Physics.Arcade.Sprite{
-    protected abstract hp: number
+export abstract class Unit extends Entity{
     abstract moveTo(x: number, y: number): void
-    abstract useAbility(target: Unit): void
-    private hpBar!: SmallBar
+    abstract useAbility(target: Entity): void
 
     protected isTargetInRange(
-        target: Unit,
+        target: Entity,
         range: number
     ): boolean {
         const selfCenter = this.getCenter()
@@ -26,27 +25,12 @@ export abstract class Unit extends Phaser.Physics.Arcade.Sprite{
 
     constructor(scene: Phaser.Scene, x: number, y: number, texture: string  ){
         super(scene, x, y, texture)
-        this.setInteractive({ pixelPerfect: true, alphaTolerance: 1 })
-        this.on(
-            'pointerdown',
-            (
-                _pointer: Phaser.Input.Pointer,
-                _localX: number,
-                _localY: number,
-                event: Phaser.Types.Input.EventData
-            ) => {
-                event.stopPropagation();
-
-                const gameScene = scene as GameScene;
-                gameScene.handleUnitClick(this);
-            }
-        );
-        this.hpBar = new SmallBar(scene, x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, y - 0.4*this.getHeight())
+        this.setDepth(50)
     }
 
     abstract getDamage(): number
     abstract getMaxHp(): number
-    abstract takeDamage(enemy: Unit): void
+    abstract takeDamage(enemy: Entity): void
     abstract getHeight(): number
     abstract getWidth(): number
     updateHpBar(){

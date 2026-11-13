@@ -37,7 +37,7 @@ export class Monk extends Unit {
         const gameScene = scene as GameScene
         gameScene.add.existing(this);
         gameScene.physics.add.existing(this);
-        gameScene.units.add(this)
+        gameScene.entities.add(this)
 
         this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
