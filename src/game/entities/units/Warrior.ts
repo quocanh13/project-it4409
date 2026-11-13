@@ -4,6 +4,7 @@ import { WarriorColor } from '../../types/units';
 import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
 import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
+import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Warrior extends Unit {
@@ -68,6 +69,20 @@ export class Warrior extends Unit {
     }
     getWidth(): number {
         return WARRIOR_BASE_SPRITESHEET.size.width
+    }
+
+    protected override isTargetInRange(target: Entity, range: number): boolean {
+        if(!target.body) return false
+
+        const selfCenter = this.getCenter()
+        const targetCenter = target.getCenter()
+        const halfWidth = target.body.width / 2
+        const halfHeight = target.body.height / 2
+
+        const closestX = Phaser.Math.Clamp(selfCenter.x, targetCenter.x - halfWidth, targetCenter.x + halfWidth)
+        const closestY = Phaser.Math.Clamp(selfCenter.y, targetCenter.y - halfHeight, targetCenter.y + halfHeight)
+
+        return Phaser.Math.Distance.Between(selfCenter.x, selfCenter.y, closestX, closestY) <= range
     }
 
     canAttack(target: Unit){

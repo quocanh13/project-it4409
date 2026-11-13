@@ -4,6 +4,7 @@ import { LANCER_ANIMATIONS } from '../../configs/animations/units/lancer';
 import { LANCER_DIRECTION, LancerAction, LancerColor, LancerDirection } from '../../types/units';
 import { LANCER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
+import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Lancer extends Unit {
@@ -98,6 +99,20 @@ export class Lancer extends Unit {
     }
     getWidth(): number {
         return LANCER_BASE_SPRITESHEET.size.width
+    }
+
+    protected override isTargetInRange(target: Entity, range: number): boolean {
+        if(!target.body) return false
+
+        const selfCenter = this.getCenter()
+        const targetCenter = target.getCenter()
+        const halfWidth = target.body.width / 2
+        const halfHeight = target.body.height / 2
+
+        const closestX = Phaser.Math.Clamp(selfCenter.x, targetCenter.x - halfWidth, targetCenter.x + halfWidth)
+        const closestY = Phaser.Math.Clamp(selfCenter.y, targetCenter.y - halfHeight, targetCenter.y + halfHeight)
+
+        return Phaser.Math.Distance.Between(selfCenter.x, selfCenter.y, closestX, closestY) <= range
     }
 
     canAttck(target: Unit){
