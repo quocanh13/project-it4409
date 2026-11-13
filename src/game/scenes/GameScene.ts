@@ -51,6 +51,16 @@ export class GameScene extends Scene {
             runChildUpdate: true
         })
 
+
+
+        this.physics.add.overlap(
+            this.projectiles,
+            this.units,
+            this.handleProjectileHit,
+            undefined,
+            this
+        )
+
         TerrainLoader.createAnimation(this)
         UnitLoader.createAnimations(this)
         EffectLoader.createAnimations(this)
@@ -64,6 +74,7 @@ export class GameScene extends Scene {
 
         const archer = new Archer(this, 300, 200, "BLACK")
         const warrior = new Warrior(this, 700, 500, "BLACK")
+        const warrior1 = new Warrior(this, 600, 500, "RED")
         const monk = new Monk(this, 200, 200, "BLACK")
         const lancer = new Lancer(this, 100, 100, "BLUE")
         const pawn = new Pawn(this, 600, 600, "RED")
@@ -83,5 +94,16 @@ export class GameScene extends Scene {
         
         this.selectedUnit.useAbility(unit)
         this.selectedUnit = undefined
+    }
+
+    private handleProjectileHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (
+        object1,
+        object2
+    ) => {
+        const arrow = object1 as ArcherArrow
+        const target = object2 as Unit
+        if(target == arrow.shooter) return
+        target.takeDamage(arrow.shooter)
+        arrow.destroy()
     }
 }
