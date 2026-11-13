@@ -7,6 +7,8 @@ import { HEAL_ANIMATION } from '../../configs/animations/effects/heal';
 import { MONK_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { GameScene } from '../../scenes/GameScene';
+import { Entity } from '../Entity';
+import { Building } from '../buildings/Building';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
@@ -180,10 +182,10 @@ export class Monk extends Unit {
         }
     }
 
-    useAbility(target: Unit): void {
+    useAbility(target: Entity): void {
+        if(!(target instanceof Unit)) return
         if (!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)) return
         if(target == this.healTarget) return
-
         this.isHealing = true
         this.healTarget = target
         this.heal(target)
