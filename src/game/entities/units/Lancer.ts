@@ -61,7 +61,7 @@ export class Lancer extends Unit {
         const h1 = target.body!.height/2
         const x1 = target.body!.x + w1
         const y1 = target.body!.y + h1
-        console.log(x0, y0, x1, y1, w1, h1)
+        
         this.setFlipX(x0 > x1)
         if(x0 >= x1 - w1*0.7 && x0 <= x1 + w1*0.7){
             if(y0 <= y1 - h1) return "DOWN"

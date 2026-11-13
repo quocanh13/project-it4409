@@ -12,7 +12,6 @@ import { Monk } from '../entities/units/Monk';
 import { Unit } from '../entities/units/Units';
 import { Lancer } from '../entities/units/Lancer';
 import { Pawn } from '../entities/units/Pawn';
-import { SmallBar } from '../ui/SmallBar';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
@@ -79,7 +78,6 @@ export class GameScene extends Scene {
         const monk = new Monk(this, 200, 200, "BLACK")
         const lancer = new Lancer(this, 100, 100, "BLUE")
         const pawn = new Pawn(this, 600, 600, "RED")
-        const smallbar = new SmallBar(this, 200, 300)
     }
 
     handleUnitClick(unit: Unit) {

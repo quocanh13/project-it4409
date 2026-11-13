@@ -91,10 +91,16 @@ export class Archer extends Unit {
         return ARCHER_BASE_SPRITESHEET.size.width
     }
 
+    canAttack(target: Unit){
+        if(target != this.attackTarget || !this.isAttacking || !target.active) return false
+        if(!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) return false
+        return true
+    }
+
     shootArrow(target: Unit){
-        if(this.attackTarget != target || !this.isAttacking) return
-        const targetX = this.attackTarget.body!.x + this.attackTarget.body!.width / 2
-        const targetY = this.attackTarget.body!.y + this.attackTarget.body!.height / 2
+        if(!this.canAttack(target)) return
+        const targetX = this.attackTarget!.body!.x + this.attackTarget!.body!.width / 2
+        const targetY = this.attackTarget!.body!.y + this.attackTarget!.body!.height / 2
         const a = calculateAlphaByTime(
             this.x, this.y, targetX, targetY, 
             ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
@@ -105,13 +111,13 @@ export class Archer extends Unit {
 
     shoot(target: Unit){
         if(this.attackTarget != target || !this.isAttacking) return
-        if(!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)){
+        if(!this.canAttack(target)){
             this.idle()
             this.cancelAttack()
             return
         }
         
-        const targetX = this.attackTarget.body!.x + this.attackTarget.body!.width / 2
+        const targetX = this.attackTarget!.body!.x + this.attackTarget!.body!.width / 2
         if(targetX < this.body!.x)
             this.setFlipX(true)
         else 

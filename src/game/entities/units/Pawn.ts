@@ -73,9 +73,14 @@ export class Pawn extends Unit {
         return PAWN_BASE_SPRITESHEET.size.width
     }
 
+    canAttack(target: Unit){
+        if(target != this.attackTarget || !this.isAttacking || !target.active) return false
+        if(!this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)) return false
+        return true
+    }
+
     attack(target: Unit){
-        if(target != this.attackTarget || !this.isAttacking) return
-        if(!this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)){
+        if(!this.canAttack(target)){
             this.idle()
             this.cancelAttack()
             return
@@ -94,7 +99,7 @@ export class Pawn extends Unit {
         this.attackCompleteCallback = () => {
             this.idle()
 
-            if(target != this.attackTarget || !this.isAttacking) return
+            if(!this.canAttack(target)) return
 
             target.takeDamage(this)
 
