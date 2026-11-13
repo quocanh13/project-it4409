@@ -36,6 +36,7 @@ export class SmallBar {
         const w = SmallBar.maxFillWidth*percent
         const h = SmallBar.size*SmallBar.scale
         this.fill.setDisplaySize(w, h)
+        this.fill.setPosition(this.start.x + SmallBar.size*SmallBar.scale - (SmallBar.maxFillWidth - this.fill.displayWidth)/2, this.start.y)
     }
 
     destroy(){
