@@ -5,10 +5,10 @@ import { BuildingColor } from "../../types/buildings"
 import { GameScene } from "../../scenes/GameScene"
 
 export abstract class Building extends Entity{
-    protected color: BuildingColor
+    protected color?: BuildingColor
     protected hp: number = this.getMaxHp()
 
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string, color: BuildingColor){
+    constructor(scene: Phaser.Scene, x: number, y: number, texture: string, color?: BuildingColor){
         super(scene, x, y, texture)
 
         const gameScene = scene as GameScene
