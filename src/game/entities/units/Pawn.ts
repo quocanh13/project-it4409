@@ -8,6 +8,7 @@ import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 import { Resource } from '../resources/Resource';
 import { Tree } from '../resources/Tree';
+import { Sheep } from '../resources/Sheep';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
@@ -17,7 +18,8 @@ export class Pawn extends Unit {
     private targetY?: number
     private attackTarget?: Entity
     private attackCompleteCallback?: () => void
-    private actionType: "TREE" | "NONE"
+    private actionType: "TREE" | "SHEEP" | "NONE"
+    private isPicking = false
     private isAttacking: boolean = false
     private isMoving: boolean = false
     
@@ -46,14 +48,24 @@ export class Pawn extends Unit {
     }
 
     idle(){
-        if(this.actionType == "TREE")
-            this.play(PAWN_ANIMATIONS[this.color]["IDLE_AXE"].key, true)
-        else 
-            this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
+        if(this.isPicking){
+            if(this.actionType == "TREE")
+                this.play(PAWN_ANIMATIONS[this.color]["IDLE_WOOD"].key, true)
+            else if(this.actionType == "SHEEP")
+                this.play(PAWN_ANIMATIONS[this.color]["IDLE_MEAT"].key, true)
+            else 
+                this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
+        } else {
+            if(this.actionType == "TREE")
+                this.play(PAWN_ANIMATIONS[this.color]["IDLE_AXE"].key, true)
+            else if(this.actionType == "SHEEP")
+                this.play(PAWN_ANIMATIONS[this.color]["IDLE_KNIFE"].key, true)
+            else 
+                this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
+        }
         this.setVelocityX(0)
         this.setVelocityY(0)
     }
-
     moveTo(x: number, y: number){
         this.cancelAttack()
 
@@ -64,10 +76,21 @@ export class Pawn extends Unit {
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
 
-        if(this.actionType == "TREE")
-            this.play(PAWN_ANIMATIONS[this.color]["RUN_AXE"].key, true)
-        else 
-            this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
+        if(this.isPicking){
+            if(this.actionType == "TREE")
+                this.play(PAWN_ANIMATIONS[this.color]["RUN_WOOD"].key, true)
+            else if(this.actionType == "SHEEP")
+                this.play(PAWN_ANIMATIONS[this.color]["RUN_MEAT"].key, true)
+            else 
+                this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
+        } else {
+            if(this.actionType == "TREE")
+                this.play(PAWN_ANIMATIONS[this.color]["RUN_AXE"].key, true)
+            else if(this.actionType == "SHEEP")
+                this.play(PAWN_ANIMATIONS[this.color]["RUN_KNIFE"].key, true)
+            else 
+                this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
+        }
         this.scene.physics.moveTo(this, x, y, PAWN_PROPERTIES.SPEED);
     }
 
@@ -111,7 +134,7 @@ export class Pawn extends Unit {
             this.cancelAttack()
             return
         }
-
+        this.isPicking = false
         this.clearAttackCallback()
 
         const targetX = target.body!.x + target.body!.width / 2
@@ -122,6 +145,9 @@ export class Pawn extends Unit {
         if(target instanceof Tree){
             this.actionType = "TREE"
             this.play(PAWN_ANIMATIONS[this.color]["INTERACT_AXE"].key, true)
+        } else if(target instanceof Sheep){
+            this.actionType = "SHEEP"
+            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
         } else {
             this.actionType = "NONE"
             this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
@@ -132,7 +158,10 @@ export class Pawn extends Unit {
 
             if(!this.canAttack(target)) return
 
-            target.takeDamage(this)
+            if(target.takeDamage(this)){
+                this.isPicking = true
+                this.cancelAttack()
+            }
 
             const callback = this.attackCompleteCallback
             setTimeout(()=>{
@@ -164,7 +193,11 @@ export class Pawn extends Unit {
         const enemyDamage = enemy.getDamage()
         this.hp -= enemyDamage
         this.updateHpBar()
-        if(this.hp <= 0) this.die()
+        if(this.hp <= 0){
+            this.die()
+            return true
+        }
+        return false
     }
 
     die(){
