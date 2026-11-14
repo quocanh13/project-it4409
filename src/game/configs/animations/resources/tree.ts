@@ -1,28 +1,25 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../../constants/game"
-import { TREE_SPRITESHEET } from "../../spritesheets/resources/tree"
-import { TREE_TYPES, TreeType } from "../../../types/resources"
+import { STUMP_SPRITESHEETS, TREE_SPRITESHEETS } from "../../spritesheets/resources/tree"
 
 const BASE_ANIMATION_CONFIG = {
-    frameRate: 5 * FRAMERATE_RATIO,
-    repeat: -1,
-    spritesheetKey: TREE_SPRITESHEET.key
+    frameRate: 10 * FRAMERATE_RATIO,
+    repeat: -1
 }
 
-export const TREE_ANIMATIONS: Record<TreeType, AnimationConfig> = {
-    IDLE: {
-        ...BASE_ANIMATION_CONFIG,
-        key: "tree-idle",
-        framesConfigArray: [0, 1, 2, 3]
-    },
-    VIBRIANT: {
-        ...BASE_ANIMATION_CONFIG,
-        key: "tree-vibriant",
-        framesConfigArray: [4, 5]
-    },
-    STUMP: {
-        ...BASE_ANIMATION_CONFIG,
-        key: "tree-stump",
-        framesConfigArray: [8]
-    },
-}
+const TREE_IDLE_FRAMES = [0, 1, 2, 3, 4, 5, 6, 7]
+
+export const TREE_ANIMATIONS: AnimationConfig[] = TREE_SPRITESHEETS.map(spritesheet => ({
+    ...BASE_ANIMATION_CONFIG,
+    key: `${spritesheet.key}-idle`,
+    spritesheetKey: spritesheet.key,
+    framesConfigArray: TREE_IDLE_FRAMES
+}))
+
+export const STUMP_ANIMATIONS: AnimationConfig[] = STUMP_SPRITESHEETS.map(spritesheet => ({
+    ...BASE_ANIMATION_CONFIG,
+    repeat: 0,
+    key: `${spritesheet.key}-idle`,
+    spritesheetKey: spritesheet.key,
+    framesConfigArray: [0]
+}))

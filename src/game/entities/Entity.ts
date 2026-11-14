@@ -8,7 +8,7 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     protected abstract hp: number
     protected hpBar!: SmallBar
 
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string  ){
+    constructor(scene: Phaser.Scene, x: number, y: number, texture: string, isCreateHpBar = true){
         super(scene, x, y, texture)
         this.setInteractive({ pixelPerfect: true, alphaTolerance: 1 })
         this.on(
@@ -25,24 +25,27 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
                 gameScene.handleEntityClick(this);
             }
         );
-        const hpBarWidth = this.getHpBarWidth()
-        const d = (SMALL_BAR_BASE_SPRITESHEETS.size.width + hpBarWidth)*SMALL_BAR_BASE_SPRITESHEETS.scale/2
-        this.hpBar = new SmallBar(scene, x - d, y - this.getHpBarTopDistanceRatio()*this.getHeight(), hpBarWidth)
+        if(isCreateHpBar) this.createHpBar()
     }
 
     abstract getMaxHp(): number
-    abstract takeDamage(enemy: Unit): void
+    abstract takeDamage(enemy: Unit): boolean
     abstract getHeight(): number
     abstract getWidth(): number
     abstract update(): void
 
-    getHpBarTopDistanceRatio(){
+    protected getHpBarTopDistanceRatio(){
         return 0.65
     }
-    getHpBarWidth(){
+    protected getHpBarWidth(){
         return SMALL_BAR_BASE_SPRITESHEETS.size.width
     }
-    updateHpBar(){
+    protected createHpBar(){
+        const hpBarWidth = this.getHpBarWidth()
+        const d = (SMALL_BAR_BASE_SPRITESHEETS.size.width + hpBarWidth)*SMALL_BAR_BASE_SPRITESHEETS.scale/2
+        this.hpBar = new SmallBar(this.scene, this.x - d, this.y - this.getHpBarTopDistanceRatio()*this.getHeight(), hpBarWidth)
+    }
+    protected updateHpBar(){
         const p = this.hp/this.getMaxHp()
         this.hpBar.setFill(p)
     }

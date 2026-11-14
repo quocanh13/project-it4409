@@ -20,9 +20,9 @@ import { Barracks } from '../entities/buildings/Barracks';
 import { House1 } from '../entities/buildings/House1';
 import { Tower } from '../entities/buildings/Tower';
 import { Castle } from '../entities/buildings/Castle';
-import { TREE_SPRITESHEET } from '../configs/spritesheets/resources/tree';
-import { TREE_ANIMATIONS } from '../configs/animations/resources/tree';
 import { Tree } from '../entities/resources/Tree';
+import { Sheep } from '../entities/resources/Sheep';
+import { Tilemap } from '../terrains/Tilemap';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
@@ -98,7 +98,8 @@ export class GameScene extends Scene {
         const tower = new Tower(this, 900, 500, "BLUE")
         const castle = new Castle(this, 900, 700, "PURPLE")
 
-        const tree = new Tree(this, 1000, 300)
+        const tree = new Tree(this, 1000, 300, 0)
+        const sheep = new Sheep(this, 1100, 300)
     }
 
     handleEntityClick(entity: Entity) {
