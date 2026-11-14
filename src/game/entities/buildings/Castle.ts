@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import { CASTLE_PROPERTIES } from '../../configs/properties/building';
-import { BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 
@@ -21,10 +21,10 @@ export class Castle extends Building {
     }
 
     getHeight() {
-        return BUILDING_SIZE.CASTLE.height
+        return BUILDING_SIZE.CASTLE.height * BUILDING_SCALE
     }
     getWidth() {
-        return BUILDING_SIZE.CASTLE.width
+        return BUILDING_SIZE.CASTLE.width * BUILDING_SCALE
     }
     getMaxHp() {
         return CASTLE_PROPERTIES.MAX_HP

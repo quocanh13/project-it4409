@@ -42,7 +42,7 @@ export abstract class Unit extends Entity{
         this.updateHpBar()
     }
     update(){
-        this.hpBar.setPosition(this.x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, this.y - 0.4*this.getHeight())
+        this.hpBar.setPosition(this.x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, this.y - this.getHpBarTopDistanceRatio()*this.getHeight())
     }
     destroy(fromScene?: boolean){
         this.hpBar?.destroy()

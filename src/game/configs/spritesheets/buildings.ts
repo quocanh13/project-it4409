@@ -2,6 +2,8 @@ import { SCALE } from "../../constants/game"
 import { SpritesheetConfig } from "../../types/configs"
 import { BuildingColor, BuildingType, BUILDING_COLOR, BUILDING_TYPE } from "../../types/buildings"
 
+export const BUILDING_SCALE = SCALE * 1.0
+
 export const BUILDING_SIZE: Record<BuildingType, {width: number, height: number}> = {
     ARCHERY: {width: 192, height: 256},
     BARRACKS: {width: 192, height: 256},
@@ -21,7 +23,7 @@ function getSpritesheet(
     const spritesheet: SpritesheetConfig = {
         key: `${color.toLowerCase()}-${type.toLowerCase()}`,
         path: `/assets/buildings/${color.toLowerCase()} buildings/${type.toLowerCase()}.png`,
-        scale: SCALE * 1.0,
+        scale: BUILDING_SCALE,
         size,
         spriteSize : {
             frameHeight: size.height,

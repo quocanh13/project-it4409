@@ -85,10 +85,10 @@ export class Archer extends Unit {
         return ARCHER_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return ARCHER_BASE_SPRITESHEET.size.height
+        return ARCHER_BASE_SPRITESHEET.size.height*ARCHER_BASE_SPRITESHEET.scale
     }
     getWidth(): number {
-        return ARCHER_BASE_SPRITESHEET.size.width
+        return ARCHER_BASE_SPRITESHEET.size.width*ARCHER_BASE_SPRITESHEET.scale
     }
 
     canAttack(target: Unit){

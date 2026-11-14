@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import { ARCHERY_PROPERTIES} from '../../configs/properties/building';
-import { BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 
@@ -21,10 +21,10 @@ export class Archery extends Building {
     }
 
     getHeight() {
-        return BUILDING_SIZE.ARCHERY.height
+        return BUILDING_SIZE.ARCHERY.height * BUILDING_SCALE
     }
     getWidth() {
-        return BUILDING_SIZE.ARCHERY.width
+        return BUILDING_SIZE.ARCHERY.width * BUILDING_SCALE
     }
     getMaxHp() {
         return ARCHERY_PROPERTIES.MAX_HP

@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import { TOWER_PROPERTIES } from '../../configs/properties/building';
-import { BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 
@@ -21,10 +21,10 @@ export class Tower extends Building {
     }
 
     getHeight() {
-        return BUILDING_SIZE.TOWER.height
+        return BUILDING_SIZE.TOWER.height * BUILDING_SCALE
     }
     getWidth() {
-        return BUILDING_SIZE.TOWER.width
+        return BUILDING_SIZE.TOWER.width * BUILDING_SCALE
     }
     getMaxHp() {
         return TOWER_PROPERTIES.MAX_HP

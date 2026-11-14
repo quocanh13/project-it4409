@@ -75,10 +75,10 @@ export class Monk extends Unit {
         return MONK_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return MONK_BASE_SPRITESHEET.size.height
+        return MONK_BASE_SPRITESHEET.size.height * MONK_BASE_SPRITESHEET.scale
     }
     getWidth(): number {
-        return MONK_BASE_SPRITESHEET.size.width
+        return MONK_BASE_SPRITESHEET.size.width * MONK_BASE_SPRITESHEET.scale
     }
 
     canHeal(target: Unit){

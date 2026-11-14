@@ -65,10 +65,10 @@ export class Warrior extends Unit {
         return WARRIOR_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return WARRIOR_BASE_SPRITESHEET.size.height
+        return WARRIOR_BASE_SPRITESHEET.size.height * WARRIOR_BASE_SPRITESHEET.scale
     }
     getWidth(): number {
-        return WARRIOR_BASE_SPRITESHEET.size.width
+        return WARRIOR_BASE_SPRITESHEET.size.width * WARRIOR_BASE_SPRITESHEET.scale
     }
 
     protected override isTargetInRange(target: Entity, range: number): boolean {

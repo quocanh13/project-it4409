@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import { HOUSE3_PROPERTIES } from '../../configs/properties/building';
-import { BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 
@@ -21,16 +21,16 @@ export class House3 extends Building {
     }
 
     getHeight() {
-        return BUILDING_SIZE.HOUSE3.height
+        return BUILDING_SIZE.HOUSE3.height * BUILDING_SCALE
     }
     getWidth() {
-        return BUILDING_SIZE.HOUSE3.width
+        return BUILDING_SIZE.HOUSE3.width * BUILDING_SCALE
     }
     getMaxHp() {
         return HOUSE3_PROPERTIES.MAX_HP
     }
     getHpBarTopDistanceRatio(): number {
-        return 0.3
+        return 0.5
     }
     update(): void {
         

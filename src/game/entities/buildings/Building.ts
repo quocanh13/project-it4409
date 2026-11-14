@@ -22,13 +22,15 @@ export abstract class Building extends Entity{
     abstract getWidth(): number
     abstract update(): void
 
+    getHpBarTopDistanceRatio(): number {
+        return 0.4
+    }
     takeDamage(enemy: Unit){
         this.hp -= enemy.getDamage()
         this.updateHpBar()
         if(this.hp <= 0)
             this.destroy()
     }
-
     destroy(fromScene?: boolean){
         this.hpBar?.destroy()
         super.destroy(fromScene)

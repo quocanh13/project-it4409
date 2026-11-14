@@ -68,10 +68,10 @@ export class Pawn extends Unit {
         return PAWN_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return PAWN_BASE_SPRITESHEET.size.height
+        return PAWN_BASE_SPRITESHEET.size.height * PAWN_BASE_SPRITESHEET.scale
     }
     getWidth(): number {
-        return PAWN_BASE_SPRITESHEET.size.width
+        return PAWN_BASE_SPRITESHEET.size.width * PAWN_BASE_SPRITESHEET.scale
     }
 
     protected override isTargetInRange(target: Entity, range: number): boolean {

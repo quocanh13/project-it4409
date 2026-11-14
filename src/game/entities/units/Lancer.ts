@@ -95,10 +95,10 @@ export class Lancer extends Unit {
         return LANCER_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return LANCER_BASE_SPRITESHEET.size.height
+        return LANCER_BASE_SPRITESHEET.size.height * LANCER_BASE_SPRITESHEET.scale
     }
     getWidth(): number {
-        return LANCER_BASE_SPRITESHEET.size.width
+        return LANCER_BASE_SPRITESHEET.size.width * LANCER_BASE_SPRITESHEET.scale
     }
 
     protected override isTargetInRange(target: Entity, range: number): boolean {

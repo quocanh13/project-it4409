@@ -5,6 +5,7 @@ import { BuildingLoader } from '../loaders/building';
 import { ProjectileLoader } from '../loaders/projectile';
 import { EffectLoader } from '../loaders/effect';
 import { UILoader } from '../loaders/ui';
+import { ResourceLoader } from '../loaders/resource';
 import { Archer } from '../entities/units/Archer';
 import { Warrior } from '../entities/units/Warrior';
 import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
@@ -19,6 +20,9 @@ import { Barracks } from '../entities/buildings/Barracks';
 import { House1 } from '../entities/buildings/House1';
 import { Tower } from '../entities/buildings/Tower';
 import { Castle } from '../entities/buildings/Castle';
+import { TREE_SPRITESHEET } from '../configs/spritesheets/resources/tree';
+import { TREE_ANIMATIONS } from '../configs/animations/resources/tree';
+import { Tree } from '../entities/resources/Tree';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
@@ -43,6 +47,7 @@ export class GameScene extends Scene {
         ProjectileLoader.loadSpritesheets(this)
         EffectLoader.loadSpritesheets(this)
         UILoader.loadSpritesheets(this)
+        ResourceLoader.loadSpritesheets(this)
         TerrainLoader.loadSpritesheets(this)
     }
 
@@ -71,6 +76,7 @@ export class GameScene extends Scene {
         TerrainLoader.createAnimation(this)
         UnitLoader.createAnimations(this)
         EffectLoader.createAnimations(this)
+        ResourceLoader.createAnimations(this)
 
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
             if (!this.selectedEntity) return;
@@ -91,6 +97,8 @@ export class GameScene extends Scene {
         const house1 = new House1(this, 900, 300, "RED")
         const tower = new Tower(this, 900, 500, "BLUE")
         const castle = new Castle(this, 900, 700, "PURPLE")
+
+        const tree = new Tree(this, 1000, 300)
     }
 
     handleEntityClick(entity: Entity) {
