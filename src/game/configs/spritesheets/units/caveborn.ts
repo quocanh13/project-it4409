@@ -1,6 +1,6 @@
 import { SCALE } from "../../../constants/game"
 import { SpritesheetConfig } from "../../../types/configs"
-import { CAVEBORN_UNIT_TYPE, CavebornAction, CavebornUnitType } from "../../../types/enemies"
+import { CAVEBORN_UNIT_TYPE, CavebornAction, CavebornUnitType } from "../../../types/units"
 
 export const CAVEBORN_ACTIONS: Record<CavebornUnitType, readonly CavebornAction[]> = {
     BEAR: ["IDLE", "RUN", "ATTACK"],
@@ -73,7 +73,3 @@ export const CAVEBORN_SPRITESHEETS = Object.fromEntries(
 
 export const CAVEBORN_SPRITESHEETS_ARRAY: SpritesheetConfig[] =
     CAVEBORN_UNIT_TYPE.flatMap(type => Object.values(CAVEBORN_SPRITESHEETS[type]))
-
-export const CAVEBORN_SPRITESHEETS_BY_KEY: Record<string, SpritesheetConfig> = Object.fromEntries(
-    CAVEBORN_SPRITESHEETS_ARRAY.map(spritesheet => [spritesheet.key, spritesheet])
-)

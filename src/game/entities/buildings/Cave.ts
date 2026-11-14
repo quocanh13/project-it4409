@@ -1,8 +1,8 @@
 import * as Phaser from "phaser"
-import { Building } from "../buildings/Building"
-import { CAVE_SPRITESHEET } from "../../configs/spritesheets/enemies/cave"
-import { CAVE_ANIMATION } from "../../configs/animations/enemies/cave"
-import { CAVE_PROPERTIES } from "../../configs/properties/enemies"
+import { Building } from "./Building"
+import { CAVE_SPRITESHEET } from "../../configs/spritesheets/buildings"
+import { CAVE_ANIMATION } from "../../configs/animations/buildings"
+import { CAVE_PROPERTIES } from "../../configs/properties/building"
 
 export class Cave extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number) {

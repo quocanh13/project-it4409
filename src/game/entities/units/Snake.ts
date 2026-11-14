@@ -1,19 +1,14 @@
-import * as Phaser from "phaser"
-import { Unit } from "../units/Units"
-import { Entity } from "../Entity"
-import { Building } from "../buildings/Building"
-import { GameScene } from "../../scenes/GameScene"
-import { CavebornAction, CavebornUnitType } from "../../types/enemies"
-import {
-    CAVEBORN_SPRITESHEETS,
-    CAVEBORN_SPRITESHEETS_BY_KEY
-} from "../../configs/spritesheets/enemies/caveborn"
-import { CAVEBORN_ANIMATIONS } from "../../configs/animations/enemies/caveborn"
-import { CAVEBORN_PROPERTIES } from "../../configs/properties/enemies"
+import * as Phaser from 'phaser';
+import { CAVEBORN_SPRITESHEETS } from '../../configs/spritesheets/units/caveborn';
+import { CAVEBORN_ANIMATIONS } from '../../configs/animations/units/caveborn';
+import { SNAKE_PROPERTIES } from '../../configs/properties/units';
+import { Unit } from './Units';
+import { Entity } from '../Entity';
+import { Building } from '../buildings/Building';
+import { GameScene } from '../../scenes/GameScene';
 
-export abstract class CavebornUnit extends Unit {
-    protected hp: number = 0
-    protected readonly enemyType: CavebornUnitType
+export class Snake extends Unit {
+    protected hp = SNAKE_PROPERTIES.MAX_HP
 
     private targetX?: number
     private targetY?: number
@@ -25,33 +20,24 @@ export abstract class CavebornUnit extends Unit {
     constructor(
         scene: Phaser.Scene,
         x: number,
-        y: number,
-        type: CavebornUnitType
+        y: number
     ) {
-        const spritesheet = CAVEBORN_SPRITESHEETS[type].IDLE
-        super(scene, x, y, spritesheet.key)
-
-        this.enemyType = type
-        this.hp = this.getMaxHp()
+        const spritesheet = CAVEBORN_SPRITESHEETS.SNAKE.IDLE
+        super(scene, x, y, spritesheet.key);
 
         const gameScene = scene as GameScene
         gameScene.add.existing(this);
         gameScene.physics.add.existing(this);
         gameScene.entities.add(this)
 
-        this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
-        this.play(this.getAnimation("IDLE"))
-    }
-
-    protected getAnimation(action: CavebornAction) {
-        return CAVEBORN_ANIMATIONS[this.enemyType][action]
+        this.play(CAVEBORN_ANIMATIONS.SNAKE.IDLE)
     }
 
     idle(){
-        this.play(this.getAnimation("IDLE").key, true)
+        this.play(CAVEBORN_ANIMATIONS.SNAKE.IDLE.key, true)
         this.setVelocityX(0)
         this.setVelocityY(0)
     }
@@ -66,24 +52,21 @@ export abstract class CavebornUnit extends Unit {
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
 
-        this.play(this.getAnimation("RUN").key, true)
-        this.scene.physics.moveTo(this, x, y, CAVEBORN_PROPERTIES[this.enemyType].SPEED);
+        this.play(CAVEBORN_ANIMATIONS.SNAKE.RUN.key, true)
+        this.scene.physics.moveTo(this, x, y, SNAKE_PROPERTIES.SPEED);
     }
 
     getDamage(): number {
-        return CAVEBORN_PROPERTIES[this.enemyType].DAMAGE
+        return SNAKE_PROPERTIES.DAMAGE
     }
     getMaxHp(): number {
-        return CAVEBORN_PROPERTIES[this.enemyType].MAX_HP
+        return SNAKE_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return this.spritesheet.size.height * this.spritesheet.scale
+        return CAVEBORN_SPRITESHEETS.SNAKE.IDLE.size.height * CAVEBORN_SPRITESHEETS.SNAKE.IDLE.scale
     }
     getWidth(): number {
-        return this.spritesheet.size.width * this.spritesheet.scale
-    }
-    private get spritesheet() {
-        return CAVEBORN_SPRITESHEETS_BY_KEY[this.texture.key] ?? CAVEBORN_SPRITESHEETS.BEAR.IDLE
+        return CAVEBORN_SPRITESHEETS.SNAKE.IDLE.size.width * CAVEBORN_SPRITESHEETS.SNAKE.IDLE.scale
     }
 
     protected override isTargetInRange(target: Entity, range: number): boolean {
@@ -103,7 +86,7 @@ export abstract class CavebornUnit extends Unit {
     canAttack(target: Entity){
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false
         if(!(target instanceof Unit || target instanceof Building)) return false
-        if(!this.isTargetInRange(target, CAVEBORN_PROPERTIES[this.enemyType].ATTACK_RANGE)) return false
+        if(!this.isTargetInRange(target, SNAKE_PROPERTIES.ATTACK_RANGE)) return false
         return true
     }
 
@@ -120,7 +103,7 @@ export abstract class CavebornUnit extends Unit {
         else
             this.setFlipX(false)
 
-        this.play(this.getAnimation("ATTACK").key, true)
+        this.play(CAVEBORN_ANIMATIONS.SNAKE.ATTACK.key, true)
 
         this.attackCompleteCallback = () => {
             this.idle()
@@ -130,7 +113,7 @@ export abstract class CavebornUnit extends Unit {
             setTimeout(()=>{
                 if(!this.attackCompleteCallback) return
                 this.attack(target)
-            }, CAVEBORN_PROPERTIES[this.enemyType].ATTACK_DELAY)
+            }, SNAKE_PROPERTIES.ATTACK_DELAY)
         }
 
         this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
@@ -153,7 +136,7 @@ export abstract class CavebornUnit extends Unit {
     }
 
     useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, CAVEBORN_PROPERTIES[this.enemyType].ATTACK_RANGE)) return
+        if (!this.isTargetInRange(target, SNAKE_PROPERTIES.ATTACK_RANGE)) return
         if(target == this.attackTarget) return
 
         this.isAttacking = true

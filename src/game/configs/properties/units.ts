@@ -11,7 +11,7 @@ export const WARRIOR_PROPERTIES = {
     MAX_HP: 100,
     SPEED: 500,
     DAMAGE: 20,
-    ATTACK_RANGE: 60,
+    ATTACK_RANGE: 5,
     ATTACK_DELAY: 100
 }
 
@@ -35,6 +35,46 @@ export const PAWN_PROPERTIES = {
     MAX_HP: 100,
     SPEED: 500,
     DAMAGE: 20,
-    ATTACK_RANGE: 60,
+    ATTACK_RANGE: 5,
     ATTACK_DELAY: 100
+}
+
+export const BEAR_PROPERTIES = {
+    MAX_HP: 150,
+    SPEED: 400,
+    DAMAGE: 25,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 100
+}
+
+export const LIZARD_PROPERTIES = {
+    MAX_HP: 90,
+    SPEED: 500,
+    DAMAGE: 15,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 100
+}
+
+export const SNAKE_PROPERTIES = {
+    MAX_HP: 70,
+    SPEED: 450,
+    DAMAGE: 12,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 100
+}
+
+export const SPIDER_PROPERTIES = {
+    MAX_HP: 80,
+    SPEED: 550,
+    DAMAGE: 14,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 100
+}
+
+export const TURTLE_PROPERTIES = {
+    MAX_HP: 200,
+    SPEED: 250,
+    DAMAGE: 20,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 120
 }

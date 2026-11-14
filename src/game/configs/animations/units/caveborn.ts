@@ -1,7 +1,7 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../../constants/game"
-import { CAVEBORN_UNIT_TYPE, CavebornAction, CavebornUnitType } from "../../../types/enemies"
-import { CAVEBORN_ACTIONS, CAVEBORN_SPRITESHEETS } from "../../spritesheets/enemies/caveborn"
+import { CAVEBORN_UNIT_TYPE, CavebornAction, CavebornUnitType } from "../../../types/units"
+import { CAVEBORN_ACTIONS, CAVEBORN_SPRITESHEETS } from "../../spritesheets/units/caveborn"
 
 const FRAME_COUNTS: Record<CavebornUnitType, Partial<Record<CavebornAction, number>>> = {
     BEAR: { IDLE: 8, RUN: 5, ATTACK: 9 },

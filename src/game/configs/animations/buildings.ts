@@ -1,6 +1,6 @@
-import { AnimationConfig } from "../../../types/configs"
-import { FRAMERATE_RATIO } from "../../../constants/game"
-import { CAVE_SPRITESHEET } from "../../spritesheets/enemies/cave"
+import { AnimationConfig } from "../../types/configs"
+import { FRAMERATE_RATIO } from "../../constants/game"
+import { CAVE_SPRITESHEET } from "../spritesheets/buildings"
 
 export const CAVE_ANIMATION: AnimationConfig = {
     key: CAVE_SPRITESHEET.key,

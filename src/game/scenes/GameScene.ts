@@ -6,7 +6,6 @@ import { ProjectileLoader } from '../loaders/projectile';
 import { EffectLoader } from '../loaders/effect';
 import { UILoader } from '../loaders/ui';
 import { ResourceLoader } from '../loaders/resource';
-import { EnemyLoader } from '../loaders/enemy';
 import { Archer } from '../entities/units/Archer';
 import { Warrior } from '../entities/units/Warrior';
 import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
@@ -23,12 +22,12 @@ import { Tower } from '../entities/buildings/Tower';
 import { Castle } from '../entities/buildings/Castle';
 import { Tree } from '../entities/resources/Tree';
 import { Sheep } from '../entities/resources/Sheep';
-import { Cave } from '../entities/enemies/Cave';
-import { Bear } from '../entities/enemies/Bear';
-import { Lizard } from '../entities/enemies/Lizard';
-import { Snake } from '../entities/enemies/Snake';
-import { Spider } from '../entities/enemies/Spider';
-import { Turtle } from '../entities/enemies/Turtle';
+import { Cave } from '../entities/buildings/Cave';
+import { Bear } from '../entities/units/Bear';
+import { Lizard } from '../entities/units/Lizard';
+import { Snake } from '../entities/units/Snake';
+import { Spider } from '../entities/units/Spider';
+import { Turtle } from '../entities/units/Turtle';
 import { Tilemap } from '../terrains/Tilemap';
 
 export class GameScene extends Scene {
@@ -55,7 +54,6 @@ export class GameScene extends Scene {
         EffectLoader.loadSpritesheets(this)
         UILoader.loadSpritesheets(this)
         ResourceLoader.loadSpritesheets(this)
-        EnemyLoader.loadSpritesheets(this)
         TerrainLoader.loadSpritesheets(this)
     }
 
@@ -83,9 +81,9 @@ export class GameScene extends Scene {
 
         TerrainLoader.createAnimation(this)
         UnitLoader.createAnimations(this)
+        BuildingLoader.createAnimations(this)
         EffectLoader.createAnimations(this)
         ResourceLoader.createAnimations(this)
-        EnemyLoader.createAnimations(this)
 
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
             if (!this.selectedEntity) return;
@@ -110,7 +108,7 @@ export class GameScene extends Scene {
         const tree = new Tree(this, 1000, 300, 0)
         const sheep = new Sheep(this, 1100, 300)
 
-        new Cave(this, 1350, 150)
+        new Cave(this, 1350, 300)
         new Bear(this, 1100, 600)
         new Lizard(this, 1000, 700)
         new Snake(this, 1200, 700)

@@ -22,3 +22,6 @@ export const MONASTERY_PROPERTIES = {
 export const TOWER_PROPERTIES = {
     MAX_HP: 100
 }
+export const CAVE_PROPERTIES = {
+    MAX_HP: 300
+}

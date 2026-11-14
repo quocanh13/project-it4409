@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { BUILDINGS_SPRITESHEETS } from "../configs/spritesheets/buildings";
+import { BUILDINGS_SPRITESHEETS, CAVE_SPRITESHEET } from "../configs/spritesheets/buildings";
+import { CAVE_ANIMATION } from "../configs/animations/buildings";
 
 export class BuildingLoader {
     static loadSpritesheets(
@@ -17,5 +18,28 @@ export class BuildingLoader {
                 );
             }
         }
+
+        scene.load.spritesheet(
+            CAVE_SPRITESHEET.key,
+            CAVE_SPRITESHEET.path,
+            {
+                frameWidth: CAVE_SPRITESHEET.spriteSize.frameWidth,
+                frameHeight: CAVE_SPRITESHEET.spriteSize.frameHeight
+            }
+        );
+    }
+
+    static createAnimations(
+        scene: Phaser.Scene
+    ): void {
+        scene.anims.create({
+            key: CAVE_ANIMATION.key,
+            frameRate: CAVE_ANIMATION.frameRate,
+            repeat: CAVE_ANIMATION.repeat,
+            frames: scene.anims.generateFrameNumbers(
+                CAVE_ANIMATION.spritesheetKey,
+                { frames: CAVE_ANIMATION.framesConfigArray }
+            )
+        });
     }
 }
