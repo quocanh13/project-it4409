@@ -25,6 +25,9 @@ export abstract class Building extends Entity{
     getHpBarTopDistanceRatio(): number {
         return 0.4
     }
+    getHpBarWidth(): number {
+        return 150
+    }
     takeDamage(enemy: Unit){
         this.hp -= enemy.getDamage()
         this.updateHpBar()
