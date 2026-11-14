@@ -5,6 +5,7 @@ import { LANCER_DIRECTION, LancerAction, LancerColor, LancerDirection } from '..
 import { LANCER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
+import { Building } from '../buildings/Building';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Lancer extends Unit {
@@ -13,7 +14,7 @@ export class Lancer extends Unit {
 
     private targetX?: number
     private targetY?: number
-    private attackTarget?: Unit
+    private attackTarget?: Entity
     private attackCompleteCallback?: () => void
     isAttacking: boolean = false
     isMoving: boolean = false
@@ -52,7 +53,7 @@ export class Lancer extends Unit {
         this.play(LANCER_ANIMATIONS[this.color][action].key, true)
     }
 
-    private getDirectionTo(target: Unit): LancerDirection {
+    private getDirectionTo(target: Entity): LancerDirection {
         const w0 = this.body!.width/2
         const h0 = this.body!.height/2
         const x0 = this.body!.x + w0
@@ -115,13 +116,14 @@ export class Lancer extends Unit {
         return Phaser.Math.Distance.Between(selfCenter.x, selfCenter.y, closestX, closestY) <= range
     }
 
-    canAttck(target: Unit){
+    canAttck(target: Entity){
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false
+        if(!(target instanceof Unit || target instanceof Building)) return false
         if(!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) return false
         return true
     }
 
-    attack(target: Unit){
+    attack(target: Entity){
         if(!this.canAttck(target)){
             this.idle()
             this.cancelAttack()
@@ -199,7 +201,7 @@ export class Lancer extends Unit {
         }
     }
 
-    useAbility(target: Unit): void {
+    useAbility(target: Entity): void {
         if (!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) return
         if(target == this.attackTarget) return
 

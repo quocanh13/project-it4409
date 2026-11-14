@@ -7,13 +7,15 @@ import { GameScene } from '../../scenes/GameScene';
 import { calculateAlphaByTime } from '../../utils/physic';
 import { ARCHER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
+import { Entity } from '../Entity';
+import { Building } from '../buildings/Building';
 
 export class Archer extends Unit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
     damage = ARCHER_PROPERTIES.DAMAGE
     protected speed = ARCHER_PROPERTIES.SPEED
     private color!: ArcherColor
-    private attackTarget?: Unit
+    private attackTarget?: Entity
 
     private targetX?: number
     private targetY?: number
@@ -91,13 +93,14 @@ export class Archer extends Unit {
         return ARCHER_BASE_SPRITESHEET.size.width*ARCHER_BASE_SPRITESHEET.scale
     }
 
-    canAttack(target: Unit){
+    canAttack(target: Entity){
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false
+        if(!(target instanceof Unit || target instanceof Building)) return false
         if(!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) return false
         return true
     }
 
-    shootArrow(target: Unit){
+    shootArrow(target: Entity){
         if(!this.canAttack(target)) return
         const targetX = this.attackTarget!.body!.x + this.attackTarget!.body!.width / 2
         const targetY = this.attackTarget!.body!.y + this.attackTarget!.body!.height / 2
@@ -109,7 +112,7 @@ export class Archer extends Unit {
         new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha);
     }
 
-    shoot(target: Unit){
+    shoot(target: Entity){
         if(this.attackTarget != target || !this.isAttacking) return
         if(!this.canAttack(target)){
             this.idle()
@@ -189,7 +192,7 @@ export class Archer extends Unit {
         }
     }
 
-    useAbility(target: Unit): void {
+    useAbility(target: Entity): void {
         if(target == this.attackTarget) return
         if(!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) return
         this.isAttacking = true

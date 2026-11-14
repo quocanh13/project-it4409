@@ -1,11 +1,13 @@
 import * as Phaser from 'phaser';
-import { PawnColor } from '../../types/units';
+import { PawnAction, PawnColor } from '../../types/units';
 import { PAWN_ANIMATIONS } from '../../configs/animations/units/pawn';
 import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../configs/spritesheets/units/pawn';
 import { PAWN_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
+import { Resource } from '../resources/Resource';
+import { Tree } from '../resources/Tree';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
@@ -13,11 +15,12 @@ export class Pawn extends Unit {
 
     private targetX?: number
     private targetY?: number
-    private attackTarget?: Unit
+    private attackTarget?: Entity
     private attackCompleteCallback?: () => void
-    isAttacking: boolean = false
-    isMoving: boolean = false
-
+    private actionType: "TREE" | "NONE"
+    private isAttacking: boolean = false
+    private isMoving: boolean = false
+    
     constructor(
         scene: Phaser.Scene,
         x: number,
@@ -38,11 +41,15 @@ export class Pawn extends Unit {
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
+        this.actionType = "NONE"
         this.play(PAWN_ANIMATIONS[color].IDLE)
     }
 
     idle(){
-        this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
+        if(this.actionType == "TREE")
+            this.play(PAWN_ANIMATIONS[this.color]["IDLE_AXE"].key, true)
+        else 
+            this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
         this.setVelocityX(0)
         this.setVelocityY(0)
     }
@@ -57,7 +64,10 @@ export class Pawn extends Unit {
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
 
-        this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
+        if(this.actionType == "TREE")
+            this.play(PAWN_ANIMATIONS[this.color]["RUN_AXE"].key, true)
+        else 
+            this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
         this.scene.physics.moveTo(this, x, y, PAWN_PROPERTIES.SPEED);
     }
 
@@ -88,13 +98,14 @@ export class Pawn extends Unit {
         return Phaser.Math.Distance.Between(selfCenter.x, selfCenter.y, closestX, closestY) <= range
     }
 
-    canAttack(target: Unit){
+    canAttack(target: Entity){
+        if(!(target instanceof Resource)) return
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false
         if(!this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)) return false
         return true
     }
 
-    attack(target: Unit){
+    attack(target: Entity){
         if(!this.canAttack(target)){
             this.idle()
             this.cancelAttack()
@@ -108,8 +119,13 @@ export class Pawn extends Unit {
             this.setFlipX(true)
         else
             this.setFlipX(false)
-
-        this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
+        if(target instanceof Tree){
+            this.actionType = "TREE"
+            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_AXE"].key, true)
+        } else {
+            this.actionType = "NONE"
+            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
+        }
 
         this.attackCompleteCallback = () => {
             this.idle()
@@ -175,7 +191,7 @@ export class Pawn extends Unit {
         }
     }
 
-    useAbility(target: Unit): void {
+    useAbility(target: Entity): void {
         if (!this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)) return
         if(target == this.attackTarget) return
 

@@ -8,7 +8,6 @@ import { MONK_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { GameScene } from '../../scenes/GameScene';
 import { Entity } from '../Entity';
-import { Building } from '../buildings/Building';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
@@ -81,13 +80,14 @@ export class Monk extends Unit {
         return MONK_BASE_SPRITESHEET.size.width * MONK_BASE_SPRITESHEET.scale
     }
 
-    canHeal(target: Unit){
+    canHeal(target: Entity){
+        if(!(target instanceof Unit)) return false
         if(target != this.healTarget || !this.isHealing || !target.active) return false
         if(!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)) return false
         return true
     }
 
-    heal(target: Unit){
+    heal(target: Entity){
         if(!this.canHeal(target)){
             this.idle()
             this.cancelHeal()
@@ -120,7 +120,8 @@ export class Monk extends Unit {
             this.idle()
 
             if(!this.canHeal(target)) return
-            target.takeHealing(MONK_PROPERTIES.DAMAGE)
+            const unit = target as Unit
+            unit.takeHealing(MONK_PROPERTIES.DAMAGE)
             const callback = this.healCompleteCallback
             setTimeout(()=>{
                 if(this.healCompleteCallback !== callback) return

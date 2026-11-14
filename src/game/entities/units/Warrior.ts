@@ -5,6 +5,7 @@ import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
 import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
+import { Building } from '../buildings/Building';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Warrior extends Unit {
@@ -13,7 +14,7 @@ export class Warrior extends Unit {
 
     private targetX?: number
     private targetY?: number
-    private attackTarget?: Unit
+    private attackTarget?: Entity
     private attackCompleteCallback?: () => void
     isAttacking: boolean = false
     isMoving: boolean = false
@@ -85,13 +86,14 @@ export class Warrior extends Unit {
         return Phaser.Math.Distance.Between(selfCenter.x, selfCenter.y, closestX, closestY) <= range
     }
 
-    canAttack(target: Unit){
+    canAttack(target: Entity){
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false
+        if(!(target instanceof Unit || target instanceof Building)) return false
         if(!this.isTargetInRange(target, WARRIOR_PROPERTIES.ATTACK_RANGE)) return false
         return true
     }
 
-    attack(target: Unit){
+    attack(target: Entity){
         if(target != this.attackTarget || !this.isAttacking) return
         if(!this.canAttack(target)){
             this.idle()
@@ -126,7 +128,7 @@ export class Warrior extends Unit {
         this.attackTarget = undefined
     }
 
-    useAbility(target: Unit): void {
+    useAbility(target: Entity): void {
         if (!this.isTargetInRange(target, WARRIOR_PROPERTIES.ATTACK_RANGE)) return
         if(target == this.attackTarget) return
 
