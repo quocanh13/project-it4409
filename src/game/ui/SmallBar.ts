@@ -19,13 +19,13 @@ export class SmallBar {
         this.midWidth = midWidth
 
         this.start = scene.add.sprite(x, y, SMALL_BAR_BASE_SPRITESHEETS.key, 0)
-                        .setScale(scale)
+                        .setScale(scale).setDepth(50)
         this.mid = scene.add.sprite(x + (width + midWidth)*scale/2, y, SMALL_BAR_BASE_SPRITESHEETS.key, 2)
-                        .setScale(scale)
+                        .setScale(scale).setDepth(50)
         this.end = scene.add.sprite(x + (width + midWidth)*scale, y, SMALL_BAR_BASE_SPRITESHEETS.key, 4)
-                        .setScale(scale)
+                        .setScale(scale).setDepth(50)
         this.fill = scene.add.sprite(x + (width + midWidth)*scale/2, y, SMALL_BAR_FILL_SPRITESHEETS.key)
-                        .setScale(scale)
+                        .setScale(scale).setDepth(50)
 
         this.maxFillWidth = (midWidth + SIDE_DISTANCE*2)*scale
 
