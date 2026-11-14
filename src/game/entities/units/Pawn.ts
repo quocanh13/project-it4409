@@ -107,20 +107,6 @@ export class Pawn extends Unit {
         return PAWN_BASE_SPRITESHEET.size.width * PAWN_BASE_SPRITESHEET.scale
     }
 
-    protected override isTargetInRange(target: Entity, range: number): boolean {
-        if(!target.body) return false
-
-        const selfCenter = this.getCenter()
-        const targetCenter = target.getCenter()
-        const halfWidth = target.body.width / 2
-        const halfHeight = target.body.height / 2
-
-        const closestX = Phaser.Math.Clamp(selfCenter.x, targetCenter.x - halfWidth, targetCenter.x + halfWidth)
-        const closestY = Phaser.Math.Clamp(selfCenter.y, targetCenter.y - halfHeight, targetCenter.y + halfHeight)
-
-        return Phaser.Math.Distance.Between(selfCenter.x, selfCenter.y, closestX, closestY) <= range
-    }
-
     canAttack(target: Entity){
         if(!(target instanceof Resource)) return
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false

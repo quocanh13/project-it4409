@@ -12,15 +12,24 @@ export abstract class Unit extends Entity{
         target: Entity,
         range: number
     ): boolean {
-        const selfCenter = this.getCenter()
-        const targetCenter = target.getCenter()
+        if(!this.body || !target.body) return false
 
-        return Phaser.Math.Distance.Between(
-            selfCenter.x,
-            selfCenter.y,
-            targetCenter.x,
-            targetCenter.y
-        ) <= range
+        const selfLeft = this.body.x
+        const selfRight = this.body.x + this.body.width
+        const selfTop = this.body.y
+        const selfBottom = this.body.y + this.body.height
+
+        const targetLeft = target.body.x
+        const targetRight = target.body.x + target.body.width
+        const targetTop = target.body.y
+        const targetBottom = target.body.y + target.body.height
+
+        // Khoảng cách giữa cạnh của attacker và cạnh của target.
+        // Ví dụ target ở bên trái: selfLeft - targetRight.
+        const gapX = Math.max(0, targetLeft - selfRight, selfLeft - targetRight)
+        const gapY = Math.max(0, targetTop - selfBottom, selfTop - targetBottom)
+
+        return Math.hypot(gapX, gapY) <= range
     }
 
     constructor(scene: Phaser.Scene, x: number, y: number, texture: string  ){
