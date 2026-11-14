@@ -40,7 +40,7 @@ export class SmallBar {
         this.start.setPosition(x, y)
         this.mid.setPosition(x + (width + this.midWidth) * scale / 2, y)
         this.end.setPosition(x + (width + this.midWidth) * scale, y)
-        this.fill.setPosition(x + (width + this.midWidth) * scale / 2, y)
+        this.fill.setPosition(x - (this.maxFillWidth - this.fill.displayWidth)/2 + (width + this.midWidth) * scale / 2, y)
     }
 
     setFill(percent: number){
@@ -52,7 +52,7 @@ export class SmallBar {
         const w = this.maxFillWidth*percent
         const h = height*scale
         this.fill.setDisplaySize(w, h)
-        this.fill.setPosition(this.start.x - (1 - percent)*this.maxFillWidth/2 + (width + this.midWidth) * scale / 2, this.start.y)
+        this.fill.setPosition(this.start.x - (this.maxFillWidth - this.fill.displayWidth)/2 + (width + this.midWidth) * scale / 2, this.start.y)
     }
 
     destroy(){
