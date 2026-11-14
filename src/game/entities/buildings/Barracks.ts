@@ -29,9 +29,6 @@ export class Barracks extends Building {
     getMaxHp() {
         return BARRACKS_PROPERTIES.MAX_HP
     }
-    getHpBarTopDistanceRatio(): number {
-        return 0.22
-    }
     update(): void {
         
     }
