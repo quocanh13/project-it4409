@@ -42,7 +42,8 @@ export abstract class Unit extends Entity{
         this.updateHpBar()
     }
     update(){
-        this.hpBar.setPosition(this.x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, this.y - this.getHpBarTopDistanceRatio()*this.getHeight())
+        const d = SMALL_BAR_BASE_SPRITESHEETS.size.width*2*SMALL_BAR_BASE_SPRITESHEETS.scale/2
+        this.hpBar.setPosition(this.x - d, this.y - this.getHpBarTopDistanceRatio()*this.getHeight())
     }
     destroy(fromScene?: boolean){
         this.hpBar?.destroy()

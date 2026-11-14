@@ -1,3 +1,4 @@
+import { SCALE } from "../../../constants/game";
 import { SpritesheetConfig } from "../../../types/configs";
 
 export const SMALL_BAR_BASE_SPRITESHEETS: SpritesheetConfig = {
@@ -11,7 +12,7 @@ export const SMALL_BAR_BASE_SPRITESHEETS: SpritesheetConfig = {
         frameHeight: 64,
         frameWidth: 64
     },
-    scale: 0.5
+    scale: 0.8*SCALE
 }
 
 export const SMALL_BAR_FILL_SPRITESHEETS: SpritesheetConfig = {
@@ -25,7 +26,7 @@ export const SMALL_BAR_FILL_SPRITESHEETS: SpritesheetConfig = {
         frameHeight: 64,
         frameWidth: 64
     },
-    scale: 0.5
+    scale: 0.8*SCALE
 }
 
 export const SIDE_DISTANCE = 8

@@ -2,7 +2,7 @@ import { SCALE } from "../../constants/game"
 import { SpritesheetConfig } from "../../types/configs"
 import { BuildingColor, BuildingType, BUILDING_COLOR, BUILDING_TYPE } from "../../types/buildings"
 
-export const BUILDING_SCALE = SCALE * 1.0
+export const BUILDING_SCALE = SCALE * 1.5
 
 export const BUILDING_SIZE: Record<BuildingType, {width: number, height: number}> = {
     ARCHERY: {width: 192, height: 256},

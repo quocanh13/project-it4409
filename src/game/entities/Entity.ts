@@ -3,7 +3,6 @@ import { SmallBar } from "../ui/SmallBar"
 import { SMALL_BAR_BASE_SPRITESHEETS } from "../configs/spritesheets/ui/small_bar"
 import { Unit } from "./units/Units"
 import { GameScene } from "../scenes/GameScene"
-import { Archer } from "./units/Archer"
 
 export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     protected abstract hp: number
@@ -26,7 +25,8 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
                 gameScene.handleEntityClick(this);
             }
         );
-        this.hpBar = new SmallBar(scene, x - SMALL_BAR_BASE_SPRITESHEETS.size.width/2, y - this.getHpBarTopDistanceRatio()*this.getHeight())
+        const d = SMALL_BAR_BASE_SPRITESHEETS.size.width*2*SMALL_BAR_BASE_SPRITESHEETS.scale/2
+        this.hpBar = new SmallBar(scene, x - d, y - this.getHpBarTopDistanceRatio()*this.getHeight())
     }
 
     abstract getMaxHp(): number
