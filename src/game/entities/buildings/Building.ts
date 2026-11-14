@@ -31,8 +31,11 @@ export abstract class Building extends Entity{
     takeDamage(enemy: Unit){
         this.hp -= enemy.getDamage()
         this.updateHpBar()
-        if(this.hp <= 0)
+        if(this.hp <= 0){
             this.destroy()
+            return true
+        }
+        return false
     }
     destroy(fromScene?: boolean){
         this.hpBar?.destroy()

@@ -95,7 +95,7 @@ export class Archer extends Unit {
 
     canAttack(target: Entity){
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false
-        if(!(target instanceof Unit || target instanceof Building)) return false
+        if(!(target instanceof Unit || !(target instanceof Building))) return false
         if(!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) return false
         return true
     }
@@ -165,7 +165,11 @@ export class Archer extends Unit {
         const enemyDamage = enemy.getDamage()
         this.hp -= enemyDamage
         this.updateHpBar()
-        if(this.hp <= 0) this.die()
+        if(this.hp <= 0){
+            this.die()
+            return true
+        }
+        return false
     }
 
     die(){

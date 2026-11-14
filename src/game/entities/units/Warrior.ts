@@ -141,7 +141,11 @@ export class Warrior extends Unit {
         const enemyDamge = enemy.getDamage()
         this.hp -= enemyDamge
         this.updateHpBar()
-        if(this.hp <= 0) this.die()
+        if(this.hp <= 0){
+            this.die()
+            return true
+        }
+        return false
     }
 
     die(){

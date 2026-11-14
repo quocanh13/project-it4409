@@ -174,7 +174,11 @@ export class Lancer extends Unit {
         const enemyDamage = enemy.getDamage()
         this.hp -= enemyDamage
         this.updateHpBar()
-        if(this.hp <= 0) this.die()
+        if(this.hp <= 0){
+            this.die()
+            return true
+        }
+        return false
     }
 
     die(){

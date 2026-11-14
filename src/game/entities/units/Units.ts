@@ -30,7 +30,6 @@ export abstract class Unit extends Entity{
 
     abstract getDamage(): number
     abstract getMaxHp(): number
-    abstract takeDamage(enemy: Entity): void
     abstract getHeight(): number
     abstract getWidth(): number
     updateHpBar(){
