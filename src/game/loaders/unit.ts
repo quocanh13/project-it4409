@@ -1,9 +1,34 @@
 import Phaser from "phaser";
 import { UNITS_SPRITESHEETS } from "../configs/spritesheets/units/units";
-import { CAVEBORN_SPRITESHEETS_ARRAY } from "../configs/spritesheets/units/caveborn";
+import { BEAR_SPRITESHEETS } from "../configs/spritesheets/units/bear";
+import { LIZARD_SPRITESHEETS } from "../configs/spritesheets/units/lizard";
+import { SNAKE_SPRITESHEETS } from "../configs/spritesheets/units/snake";
+import { SPIDER_SPRITESHEETS } from "../configs/spritesheets/units/spider";
+import { TURTLE_SPRITESHEETS } from "../configs/spritesheets/units/turtle";
+import { AnimationConfig, SpritesheetConfig } from "../types/configs";
 import { UnitType, UNIT_TYPE } from "../types/units";
 import { UNITS_ANIMATIONS } from "../configs/animations/units/unit";
-import { CAVEBORN_ANIMATIONS_ARRAY } from "../configs/animations/units/caveborn";
+import { BEAR_ANIMATIONS_ARRAY } from "../configs/animations/units/bear";
+import { LIZARD_ANIMATIONS_ARRAY } from "../configs/animations/units/lizard";
+import { SNAKE_ANIMATIONS_ARRAY } from "../configs/animations/units/snake";
+import { SPIDER_ANIMATIONS_ARRAY } from "../configs/animations/units/spider";
+import { TURTLE_ANIMATIONS_ARRAY } from "../configs/animations/units/turtle";
+
+const CAVEBORN_SPRITESHEETS_ARRAY: SpritesheetConfig[] = [
+    ...Object.values(BEAR_SPRITESHEETS),
+    ...Object.values(LIZARD_SPRITESHEETS),
+    ...Object.values(SNAKE_SPRITESHEETS),
+    ...Object.values(SPIDER_SPRITESHEETS),
+    ...Object.values(TURTLE_SPRITESHEETS)
+]
+
+const CAVEBORN_ANIMATIONS_ARRAY: AnimationConfig[] = [
+    ...BEAR_ANIMATIONS_ARRAY,
+    ...LIZARD_ANIMATIONS_ARRAY,
+    ...SNAKE_ANIMATIONS_ARRAY,
+    ...SPIDER_ANIMATIONS_ARRAY,
+    ...TURTLE_ANIMATIONS_ARRAY
+]
 
 export class UnitLoader {
     static loadSpritesheets(
@@ -44,6 +69,7 @@ export class UnitLoader {
         for(const unit of units){
             for (const [_color, actions] of Object.entries(UNITS_ANIMATIONS[unit])) {
                 for (const [_action, animation] of Object.entries(actions)) {
+                    
                     scene.anims.create({
                         key: animation.key,
                         frameRate: animation.frameRate,

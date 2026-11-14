@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
-import { CAVEBORN_SPRITESHEETS } from '../../configs/spritesheets/units/caveborn';
-import { CAVEBORN_ANIMATIONS } from '../../configs/animations/units/caveborn';
+import { LIZARD_SPRITESHEETS } from '../../configs/spritesheets/units/lizard';
+import { LIZARD_ANIMATIONS } from '../../configs/animations/units/lizard';
 import { LIZARD_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
@@ -22,7 +22,7 @@ export class Lizard extends Unit {
         x: number,
         y: number
     ) {
-        const spritesheet = CAVEBORN_SPRITESHEETS.LIZARD.IDLE
+        const spritesheet = LIZARD_SPRITESHEETS.IDLE
         super(scene, x, y, spritesheet.key);
 
         const gameScene = scene as GameScene
@@ -33,17 +33,17 @@ export class Lizard extends Unit {
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
-        this.play(CAVEBORN_ANIMATIONS.LIZARD.IDLE)
+        this.play(LIZARD_ANIMATIONS.IDLE)
     }
 
     idle(){
-        this.play(CAVEBORN_ANIMATIONS.LIZARD.IDLE.key, true)
+        this.play(LIZARD_ANIMATIONS.IDLE.key, true)
         this.setVelocityX(0)
         this.setVelocityY(0)
     }
 
     hit(){
-        this.play(CAVEBORN_ANIMATIONS.LIZARD.HIT.key, true)
+        this.play(LIZARD_ANIMATIONS.HIT.key, true)
     }
 
     moveTo(x: number, y: number){
@@ -56,7 +56,7 @@ export class Lizard extends Unit {
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
 
-        this.play(CAVEBORN_ANIMATIONS.LIZARD.RUN.key, true)
+        this.play(LIZARD_ANIMATIONS.RUN.key, true)
         this.scene.physics.moveTo(this, x, y, LIZARD_PROPERTIES.SPEED);
     }
 
@@ -67,10 +67,10 @@ export class Lizard extends Unit {
         return LIZARD_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return CAVEBORN_SPRITESHEETS.LIZARD.IDLE.size.height * CAVEBORN_SPRITESHEETS.LIZARD.IDLE.scale
+        return LIZARD_SPRITESHEETS.IDLE.size.height * LIZARD_SPRITESHEETS.IDLE.scale
     }
     getWidth(): number {
-        return CAVEBORN_SPRITESHEETS.LIZARD.IDLE.size.width * CAVEBORN_SPRITESHEETS.LIZARD.IDLE.scale
+        return LIZARD_SPRITESHEETS.IDLE.size.width * LIZARD_SPRITESHEETS.IDLE.scale
     }
 
     canAttack(target: Entity){
@@ -93,7 +93,7 @@ export class Lizard extends Unit {
         else
             this.setFlipX(false)
 
-        this.play(CAVEBORN_ANIMATIONS.LIZARD.ATTACK.key, true)
+        this.play(LIZARD_ANIMATIONS.ATTACK.key, true)
 
         this.attackCompleteCallback = () => {
             this.idle()

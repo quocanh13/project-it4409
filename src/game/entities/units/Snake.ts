@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
-import { CAVEBORN_SPRITESHEETS } from '../../configs/spritesheets/units/caveborn';
-import { CAVEBORN_ANIMATIONS } from '../../configs/animations/units/caveborn';
+import { SNAKE_SPRITESHEETS } from '../../configs/spritesheets/units/snake';
+import { SNAKE_ANIMATIONS } from '../../configs/animations/units/snake';
 import { SNAKE_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
@@ -22,7 +22,7 @@ export class Snake extends Unit {
         x: number,
         y: number
     ) {
-        const spritesheet = CAVEBORN_SPRITESHEETS.SNAKE.IDLE
+        const spritesheet = SNAKE_SPRITESHEETS.IDLE
         super(scene, x, y, spritesheet.key);
 
         const gameScene = scene as GameScene
@@ -33,11 +33,11 @@ export class Snake extends Unit {
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
-        this.play(CAVEBORN_ANIMATIONS.SNAKE.IDLE)
+        this.play(SNAKE_ANIMATIONS.IDLE)
     }
 
     idle(){
-        this.play(CAVEBORN_ANIMATIONS.SNAKE.IDLE.key, true)
+        this.play(SNAKE_ANIMATIONS.IDLE.key, true)
         this.setVelocityX(0)
         this.setVelocityY(0)
     }
@@ -52,7 +52,7 @@ export class Snake extends Unit {
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
 
-        this.play(CAVEBORN_ANIMATIONS.SNAKE.RUN.key, true)
+        this.play(SNAKE_ANIMATIONS.RUN.key, true)
         this.scene.physics.moveTo(this, x, y, SNAKE_PROPERTIES.SPEED);
     }
 
@@ -63,10 +63,10 @@ export class Snake extends Unit {
         return SNAKE_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return CAVEBORN_SPRITESHEETS.SNAKE.IDLE.size.height * CAVEBORN_SPRITESHEETS.SNAKE.IDLE.scale
+        return SNAKE_SPRITESHEETS.IDLE.size.height * SNAKE_SPRITESHEETS.IDLE.scale
     }
     getWidth(): number {
-        return CAVEBORN_SPRITESHEETS.SNAKE.IDLE.size.width * CAVEBORN_SPRITESHEETS.SNAKE.IDLE.scale
+        return SNAKE_SPRITESHEETS.IDLE.size.width * SNAKE_SPRITESHEETS.IDLE.scale
     }
 
     canAttack(target: Entity){
@@ -89,7 +89,7 @@ export class Snake extends Unit {
         else
             this.setFlipX(false)
 
-        this.play(CAVEBORN_ANIMATIONS.SNAKE.ATTACK.key, true)
+        this.play(SNAKE_ANIMATIONS.ATTACK.key, true)
 
         this.attackCompleteCallback = () => {
             this.idle()

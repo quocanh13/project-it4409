@@ -80,7 +80,7 @@ export class Monk extends Unit {
         return MONK_BASE_SPRITESHEET.size.width * MONK_BASE_SPRITESHEET.scale
     }
 
-    canHeal(target: Entity){
+    canAttack(target: Entity){
         if(!(target instanceof Unit)) return false
         if(target != this.healTarget || !this.isHealing || !target.active) return false
         if(!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)) return false
@@ -88,7 +88,7 @@ export class Monk extends Unit {
     }
 
     heal(target: Entity){
-        if(!this.canHeal(target)){
+        if(!this.canAttack(target)){
             this.idle()
             this.cancelHeal()
             return
@@ -119,7 +119,7 @@ export class Monk extends Unit {
         this.healCompleteCallback = () => {
             this.idle()
 
-            if(!this.canHeal(target)) return
+            if(!this.canAttack(target)) return
             const unit = target as Unit
             unit.takeHealing(MONK_PROPERTIES.DAMAGE)
             const callback = this.healCompleteCallback

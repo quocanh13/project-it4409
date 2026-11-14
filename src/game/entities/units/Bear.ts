@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
-import { CAVEBORN_SPRITESHEETS } from '../../configs/spritesheets/units/caveborn';
-import { CAVEBORN_ANIMATIONS } from '../../configs/animations/units/caveborn';
+import { BEAR_SPRITESHEETS } from '../../configs/spritesheets/units/bear';
+import { BEAR_ANIMATIONS } from '../../configs/animations/units/bear';
 import { BEAR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
@@ -22,7 +22,7 @@ export class Bear extends Unit {
         x: number,
         y: number
     ) {
-        const spritesheet = CAVEBORN_SPRITESHEETS.BEAR.IDLE
+        const spritesheet = BEAR_SPRITESHEETS.IDLE
         super(scene, x, y, spritesheet.key);
 
         const gameScene = scene as GameScene
@@ -33,11 +33,11 @@ export class Bear extends Unit {
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
-        this.play(CAVEBORN_ANIMATIONS.BEAR.IDLE)
+        this.play(BEAR_ANIMATIONS.IDLE)
     }
 
     idle(){
-        this.play(CAVEBORN_ANIMATIONS.BEAR.IDLE.key, true)
+        this.play(BEAR_ANIMATIONS.IDLE.key, true)
         this.setVelocityX(0)
         this.setVelocityY(0)
     }
@@ -52,7 +52,7 @@ export class Bear extends Unit {
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
 
-        this.play(CAVEBORN_ANIMATIONS.BEAR.RUN.key, true)
+        this.play(BEAR_ANIMATIONS.RUN.key, true)
         this.scene.physics.moveTo(this, x, y, BEAR_PROPERTIES.SPEED);
     }
 
@@ -63,10 +63,10 @@ export class Bear extends Unit {
         return BEAR_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return CAVEBORN_SPRITESHEETS.BEAR.IDLE.size.height * CAVEBORN_SPRITESHEETS.BEAR.IDLE.scale
+        return BEAR_SPRITESHEETS.IDLE.size.height * BEAR_SPRITESHEETS.IDLE.scale
     }
     getWidth(): number {
-        return CAVEBORN_SPRITESHEETS.BEAR.IDLE.size.width * CAVEBORN_SPRITESHEETS.BEAR.IDLE.scale
+        return BEAR_SPRITESHEETS.IDLE.size.width * BEAR_SPRITESHEETS.IDLE.scale
     }
 
     canAttack(target: Entity){
@@ -89,7 +89,7 @@ export class Bear extends Unit {
         else
             this.setFlipX(false)
 
-        this.play(CAVEBORN_ANIMATIONS.BEAR.ATTACK.key, true)
+        this.play(BEAR_ANIMATIONS.ATTACK.key, true)
 
         this.attackCompleteCallback = () => {
             this.idle()

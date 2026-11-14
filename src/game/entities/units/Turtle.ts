@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
-import { CAVEBORN_SPRITESHEETS } from '../../configs/spritesheets/units/caveborn';
-import { CAVEBORN_ANIMATIONS } from '../../configs/animations/units/caveborn';
+import { TURTLE_SPRITESHEETS } from '../../configs/spritesheets/units/turtle';
+import { TURTLE_ANIMATIONS } from '../../configs/animations/units/turtle';
 import { TURTLE_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
@@ -22,7 +22,7 @@ export class Turtle extends Unit {
         x: number,
         y: number
     ) {
-        const spritesheet = CAVEBORN_SPRITESHEETS.TURTLE.IDLE
+        const spritesheet = TURTLE_SPRITESHEETS.IDLE
         super(scene, x, y, spritesheet.key);
 
         const gameScene = scene as GameScene
@@ -33,21 +33,21 @@ export class Turtle extends Unit {
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
-        this.play(CAVEBORN_ANIMATIONS.TURTLE.IDLE)
+        this.play(TURTLE_ANIMATIONS.IDLE)
     }
 
     idle(){
-        this.play(CAVEBORN_ANIMATIONS.TURTLE.IDLE.key, true)
+        this.play(TURTLE_ANIMATIONS.IDLE.key, true)
         this.setVelocityX(0)
         this.setVelocityY(0)
     }
 
     guardIn(){
-        this.play(CAVEBORN_ANIMATIONS.TURTLE.GUARD_IN.key, true)
+        this.play(TURTLE_ANIMATIONS.GUARD_IN.key, true)
     }
 
     guardOut(){
-        this.play(CAVEBORN_ANIMATIONS.TURTLE.GUARD_OUT.key, true)
+        this.play(TURTLE_ANIMATIONS.GUARD_OUT.key, true)
     }
 
     moveTo(x: number, y: number){
@@ -60,7 +60,7 @@ export class Turtle extends Unit {
         if(this.targetX < this.x) this.setFlipX(true)
         else this.setFlipX(false)
 
-        this.play(CAVEBORN_ANIMATIONS.TURTLE.RUN.key, true)
+        this.play(TURTLE_ANIMATIONS.RUN.key, true)
         this.scene.physics.moveTo(this, x, y, TURTLE_PROPERTIES.SPEED);
     }
 
@@ -71,10 +71,10 @@ export class Turtle extends Unit {
         return TURTLE_PROPERTIES.MAX_HP
     }
     getHeight(): number {
-        return CAVEBORN_SPRITESHEETS.TURTLE.IDLE.size.height * CAVEBORN_SPRITESHEETS.TURTLE.IDLE.scale
+        return TURTLE_SPRITESHEETS.IDLE.size.height * TURTLE_SPRITESHEETS.IDLE.scale
     }
     getWidth(): number {
-        return CAVEBORN_SPRITESHEETS.TURTLE.IDLE.size.width * CAVEBORN_SPRITESHEETS.TURTLE.IDLE.scale
+        return TURTLE_SPRITESHEETS.IDLE.size.width * TURTLE_SPRITESHEETS.IDLE.scale
     }
 
     canAttack(target: Entity){
@@ -97,7 +97,7 @@ export class Turtle extends Unit {
         else
             this.setFlipX(false)
 
-        this.play(CAVEBORN_ANIMATIONS.TURTLE.ATTACK.key, true)
+        this.play(TURTLE_ANIMATIONS.ATTACK.key, true)
 
         this.attackCompleteCallback = () => {
             this.idle()
