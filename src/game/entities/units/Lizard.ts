@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { LIZARD_SPRITESHEETS } from '../../configs/spritesheets/units/lizard';
 import { LIZARD_ANIMATIONS } from '../../configs/animations/units/lizard';
 import { LIZARD_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Units';
+import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 

@@ -3,7 +3,7 @@ import { WARRIOR_SPRITESHEETS, WARRIOR_BASE_SPRITESHEET } from '../../configs/sp
 import { WarriorColor } from '../../types/units';
 import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
 import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Units';
+import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 

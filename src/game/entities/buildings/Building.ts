@@ -1,6 +1,6 @@
 import * as Phaser from "phaser"
 import { Entity } from "../Entity"
-import { Unit } from "../units/Units"
+import { Unit } from "../units/Unit"
 import { BuildingColor } from "../../types/buildings"
 import { GameScene } from "../../scenes/GameScene"
 

@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { TURTLE_SPRITESHEETS } from '../../configs/spritesheets/units/turtle';
 import { TURTLE_ANIMATIONS } from '../../configs/animations/units/turtle';
 import { TURTLE_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Units';
+import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 

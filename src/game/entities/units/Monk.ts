@@ -5,7 +5,7 @@ import { MonkColor } from '../../types/units';
 import { HEAL_SPRITESHEET } from '../../configs/spritesheets/effects/heal';
 import { HEAL_ANIMATION } from '../../configs/animations/effects/heal';
 import { MONK_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Units';
+import { Unit } from './Unit';
 import { GameScene } from '../../scenes/GameScene';
 import { Entity } from '../Entity';
 

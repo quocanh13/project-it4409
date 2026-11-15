@@ -1,7 +1,7 @@
 import * as Phaser from "phaser"
 import { SmallBar } from "../ui/SmallBar"
 import { SMALL_BAR_BASE_SPRITESHEETS } from "../configs/spritesheets/ui/small_bar"
-import { Unit } from "./units/Units"
+import { Unit } from "./units/Unit"
 import { GameScene } from "../scenes/GameScene"
 
 export abstract class Entity extends Phaser.Physics.Arcade.Sprite{

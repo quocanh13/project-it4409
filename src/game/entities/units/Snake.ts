@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { SNAKE_SPRITESHEETS } from '../../configs/spritesheets/units/snake';
 import { SNAKE_ANIMATIONS } from '../../configs/animations/units/snake';
 import { SNAKE_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Units';
+import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 

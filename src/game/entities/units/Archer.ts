@@ -6,7 +6,7 @@ import { ArcherArrow } from '../projectiles/ArcherArrow';
 import { GameScene } from '../../scenes/GameScene';
 import { calculateAlphaByTime } from '../../utils/physic';
 import { ARCHER_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Units';
+import { Unit } from './Unit';
 import { Entity } from '../Entity';
 
 export class Archer extends Unit {

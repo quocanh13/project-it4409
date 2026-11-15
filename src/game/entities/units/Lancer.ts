@@ -3,7 +3,7 @@ import { LANCER_SPRITESHEETS, LANCER_BASE_SPRITESHEET } from '../../configs/spri
 import { LANCER_ANIMATIONS } from '../../configs/animations/units/lancer';
 import { LANCER_DIRECTION, LancerAction, LancerColor, LancerDirection } from '../../types/units';
 import { LANCER_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Units';
+import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 

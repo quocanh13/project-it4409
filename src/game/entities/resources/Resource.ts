@@ -1,6 +1,6 @@
 import * as Phaser from "phaser"
 import { Entity } from "../Entity"
-import { Unit } from "../units/Units"
+import { Unit } from "../units/Unit"
 
 export abstract class Resource extends Entity{
     constructor(scene: Phaser.Scene, x: number, y: number, texture: string , isCreateHpBar = true){

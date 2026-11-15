@@ -3,7 +3,7 @@ import { PawnAction, PawnColor } from '../../types/units';
 import { PAWN_ANIMATIONS } from '../../configs/animations/units/pawn';
 import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../configs/spritesheets/units/pawn';
 import { PAWN_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Units';
+import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 import { Resource } from '../resources/Resource';
