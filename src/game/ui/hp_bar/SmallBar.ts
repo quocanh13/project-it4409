@@ -59,6 +59,13 @@ export class SmallBar {
         this.fill.setPosition(this.mid.x - (this.maxFillWidth - w)/2, this.mid.y)
     }
 
+    setVisible(visible: boolean){
+        this.start.setVisible(visible)
+        this.mid.setVisible(visible)
+        this.end.setVisible(visible)
+        this.fill.setVisible(visible)
+    }
+
     destroy(){
         this.start.destroy()
         this.mid.destroy()

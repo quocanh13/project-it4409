@@ -34,6 +34,7 @@ export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
     entities!: Phaser.Physics.Arcade.Group
     selectedEntity?: Entity
+    private hpBarEntity?: Entity
 
     constructor() {
         super('GameScene');
@@ -92,6 +93,7 @@ export class GameScene extends Scene {
         ResourceLoader.createAnimations(this)
 
         this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            this.hideHpBar()
             if (!this.selectedEntity) return;
             if(this.selectedEntity instanceof Unit)
                 this.selectedEntity.moveTo(pointer.worldX, pointer.worldY);
@@ -129,6 +131,10 @@ export class GameScene extends Scene {
     }
 
     handleEntityClick(entity: Entity) {
+        this.hpBarEntity?.hideHpBar()
+        entity.showHpBar()
+        this.hpBarEntity = entity
+
         if(this.selectedEntity === undefined){
             this.selectedEntity = entity
             return
@@ -142,6 +148,11 @@ export class GameScene extends Scene {
         if(this.selectedEntity instanceof Unit)
             this.selectedEntity.useAbility(entity)
         this.selectedEntity = undefined
+    }
+
+    private hideHpBar(){
+        this.hpBarEntity?.hideHpBar()
+        this.hpBarEntity = undefined
     }
 
     private handleProjectileHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (

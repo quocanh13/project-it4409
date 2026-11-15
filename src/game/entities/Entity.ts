@@ -58,6 +58,13 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
             scaleX,
             scaleY
         )
+        this.hpBar.setVisible(true)
+    }
+    showHpBar(){
+        this.hpBar.setVisible(true)
+    }
+    hideHpBar(){
+        this.hpBar.setVisible(true)
     }
     protected updateHpBar(){
         const p = this.hp/this.getMaxHp()
