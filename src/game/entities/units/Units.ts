@@ -3,8 +3,13 @@ import { GameScene } from "../../scenes/GameScene"
 import { SmallBar } from "../../ui/SmallBar"
 import { SMALL_BAR_BASE_SPRITESHEETS } from "../../configs/spritesheets/ui/small_bar"
 import { Entity } from "../Entity"
+import { Building } from "../buildings/Building"
 
 export abstract class Unit extends Entity{
+    protected abstract attackRange: number;
+    protected attackTarget?: Entity
+    isAttacking: boolean = false
+
     abstract moveTo(x: number, y: number): void
     abstract useAbility(target: Entity): void
 
@@ -24,8 +29,6 @@ export abstract class Unit extends Entity{
         const targetTop = target.body.y
         const targetBottom = target.body.y + target.body.height
 
-        // Khoảng cách giữa cạnh của attacker và cạnh của target.
-        // Ví dụ target ở bên trái: selfLeft - targetRight.
         const gapX = Math.max(0, targetLeft - selfRight, selfLeft - targetRight)
         const gapY = Math.max(0, targetTop - selfBottom, selfTop - targetBottom)
 
@@ -41,6 +44,14 @@ export abstract class Unit extends Entity{
     abstract getMaxHp(): number
     abstract getHeight(): number
     abstract getWidth(): number
+
+    canUseAbility(target: Entity): boolean {
+        if(target != this.attackTarget || !this.isAttacking || !target.active) return false
+        if(!(target instanceof Unit || target instanceof Building)) return false
+        if(!this.isTargetInRange(target, this.attackRange)) return false
+        return true
+    }
+
     updateHpBar(){
         const p = this.hp/this.getMaxHp()
         this.hpBar.setFill(p)
@@ -48,6 +59,16 @@ export abstract class Unit extends Entity{
     takeHealing(healedHp: number){
         this.hp = Math.min(this.hp + healedHp, this.getMaxHp())
         this.updateHpBar()
+    }
+    takeDamage(attacker: Unit): boolean {
+        this.hp -= attacker.getDamage()
+        this.updateHpBar()
+        if(this.hp <= 0){
+            this.destroy()
+            return true
+        }
+        if(!this.isAttacking) this.useAbility(attacker)
+        return false
     }
     update(){
         const d = SMALL_BAR_BASE_SPRITESHEETS.size.width*2*SMALL_BAR_BASE_SPRITESHEETS.scale/2

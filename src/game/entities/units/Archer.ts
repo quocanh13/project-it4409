@@ -8,18 +8,16 @@ import { calculateAlphaByTime } from '../../utils/physic';
 import { ARCHER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
-import { Building } from '../buildings/Building';
 
 export class Archer extends Unit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
+    protected attackRange = ARCHER_PROPERTIES.ATTACK_RANGE
     damage = ARCHER_PROPERTIES.DAMAGE
     protected speed = ARCHER_PROPERTIES.SPEED
     private color!: ArcherColor
-    private attackTarget?: Entity
 
     private targetX?: number
     private targetY?: number
-    isAttacking: boolean = false
     isMoving: boolean = false
 
     private shootArrowCallback?: (
@@ -93,15 +91,8 @@ export class Archer extends Unit {
         return ARCHER_BASE_SPRITESHEET.size.width*ARCHER_BASE_SPRITESHEET.scale
     }
 
-    canAttack(target: Entity){
-        if(target != this.attackTarget || !this.isAttacking || !target.active) return false
-        if(!(target instanceof Unit || target instanceof Building)) return false
-        if(!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) return false
-        return true
-    }
-
     shootArrow(target: Entity){
-        if(!this.canAttack(target)) return
+        if(!this.canUseAbility(target)) return
         const targetX = this.attackTarget!.body!.x + this.attackTarget!.body!.width / 2
         const targetY = this.attackTarget!.body!.y + this.attackTarget!.body!.height / 2
         const a = calculateAlphaByTime(
@@ -114,7 +105,7 @@ export class Archer extends Unit {
 
     shoot(target: Entity){
         if(this.attackTarget != target || !this.isAttacking) return
-        if(!this.canAttack(target)){
+        if(!this.canUseAbility(target)){
             this.idle()
             this.cancelAttack()
             return
@@ -161,17 +152,6 @@ export class Archer extends Unit {
         this.attackTarget = undefined
     }
 
-    takeDamage(enemy: Unit){
-        const enemyDamage = enemy.getDamage()
-        this.hp -= enemyDamage
-        this.updateHpBar()
-        if(this.hp <= 0){
-            this.die()
-            return true
-        }
-        return false
-    }
-
     die(){
         this.destroy()
     }
@@ -198,7 +178,7 @@ export class Archer extends Unit {
 
     useAbility(target: Entity): void {
         if(target == this.attackTarget) return
-        if(!this.isTargetInRange(target, ARCHER_PROPERTIES.ATTACK_RANGE)) return
+        if(!this.isTargetInRange(target, this.attackRange)) return
         this.isAttacking = true
         this.attackTarget = target
         this.shoot(target)

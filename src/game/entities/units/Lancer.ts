@@ -5,18 +5,16 @@ import { LANCER_DIRECTION, LancerAction, LancerColor, LancerDirection } from '..
 import { LANCER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
-import { Building } from '../buildings/Building';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Lancer extends Unit {
     protected hp = LANCER_PROPERTIES.MAX_HP
+    protected attackRange = LANCER_PROPERTIES.ATTACK_RANGE
     private color!: LancerColor
 
     private targetX?: number
     private targetY?: number
-    private attackTarget?: Entity
     private attackCompleteCallback?: () => void
-    isAttacking: boolean = false
     isMoving: boolean = false
 
     constructor(
@@ -102,15 +100,8 @@ export class Lancer extends Unit {
         return LANCER_BASE_SPRITESHEET.size.width * LANCER_BASE_SPRITESHEET.scale
     }
 
-    canAttck(target: Entity){
-        if(target != this.attackTarget || !this.isAttacking || !target.active) return false
-        if(!(target instanceof Unit || target instanceof Building)) return false
-        if(!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) return false
-        return true
-    }
-
     attack(target: Entity){
-        if(!this.canAttck(target)){
+        if(!this.canUseAbility(target)){
             this.idle()
             this.cancelAttack()
             return
@@ -126,7 +117,7 @@ export class Lancer extends Unit {
         this.attackCompleteCallback = () => {
             this.defend(direction)
 
-            if(!this.canAttck(target)) return
+            if(!this.canUseAbility(target)) return
 
             target.takeDamage(this)
 
@@ -156,17 +147,6 @@ export class Lancer extends Unit {
         this.attackTarget = undefined
     }
 
-    takeDamage(enemy: Unit){
-        const enemyDamage = enemy.getDamage()
-        this.hp -= enemyDamage
-        this.updateHpBar()
-        if(this.hp <= 0){
-            this.die()
-            return true
-        }
-        return false
-    }
-
     die(){
         this.destroy()
     }
@@ -192,7 +172,7 @@ export class Lancer extends Unit {
     }
 
     useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, LANCER_PROPERTIES.ATTACK_RANGE)) return
+        if (!this.isTargetInRange(target, this.attackRange)) return
         if(target == this.attackTarget) return
 
         this.isAttacking = true

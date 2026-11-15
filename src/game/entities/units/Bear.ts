@@ -4,17 +4,15 @@ import { BEAR_ANIMATIONS } from '../../configs/animations/units/bear';
 import { BEAR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Units';
 import { Entity } from '../Entity';
-import { Building } from '../buildings/Building';
 import { GameScene } from '../../scenes/GameScene';
 
 export class Bear extends Unit {
     protected hp = BEAR_PROPERTIES.MAX_HP
+    protected attackRange = BEAR_PROPERTIES.ATTACK_RANGE
 
     private targetX?: number
     private targetY?: number
-    private attackTarget?: Entity
     private attackCompleteCallback?: () => void
-    isAttacking: boolean = false
     isMoving: boolean = false
 
     constructor(
@@ -69,16 +67,9 @@ export class Bear extends Unit {
         return BEAR_SPRITESHEETS.IDLE.size.width * BEAR_SPRITESHEETS.IDLE.scale
     }
 
-    canAttack(target: Entity){
-        if(target != this.attackTarget || !this.isAttacking || !target.active) return false
-        if(!(target instanceof Unit || target instanceof Building)) return false
-        if(!this.isTargetInRange(target, BEAR_PROPERTIES.ATTACK_RANGE)) return false
-        return true
-    }
-
     attack(target: Entity){
         if(target != this.attackTarget || !this.isAttacking) return
-        if(!this.canAttack(target)){
+        if(!this.canUseAbility(target)){
             this.idle()
             this.cancelAttack()
             return
@@ -93,7 +84,7 @@ export class Bear extends Unit {
 
         this.attackCompleteCallback = () => {
             this.idle()
-            if(!this.canAttack(target)) return
+            if(!this.canUseAbility(target)) return
             target.takeDamage(this)
 
             setTimeout(()=>{
@@ -122,23 +113,12 @@ export class Bear extends Unit {
     }
 
     useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, BEAR_PROPERTIES.ATTACK_RANGE)) return
+        if (!this.isTargetInRange(target, this.attackRange)) return
         if(target == this.attackTarget) return
 
         this.isAttacking = true
         this.attackTarget = target
         this.attack(target)
-    }
-
-    takeDamage(enemy: Unit){
-        const enemyDamage = enemy.getDamage()
-        this.hp -= enemyDamage
-        this.updateHpBar()
-        if(this.hp <= 0){
-            this.die()
-            return true
-        }
-        return false
     }
 
     die(){

@@ -12,15 +12,14 @@ import { Sheep } from '../resources/Sheep';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
+    protected attackRange = PAWN_PROPERTIES.ATTACK_RANGE
     private color!: PawnColor
 
     private targetX?: number
     private targetY?: number
-    private attackTarget?: Entity
     private attackCompleteCallback?: () => void
     private actionType: "TREE" | "SHEEP" | "NONE"
     private isPicking = false
-    private isAttacking: boolean = false
     private isMoving: boolean = false
     
     constructor(
@@ -107,15 +106,15 @@ export class Pawn extends Unit {
         return PAWN_BASE_SPRITESHEET.size.width * PAWN_BASE_SPRITESHEET.scale
     }
 
-    canAttack(target: Entity){
-        if(!(target instanceof Resource)) return
+    canUseAbility(target: Entity){
+        if(!(target instanceof Resource)) return false
         if(target != this.attackTarget || !this.isAttacking || !target.active) return false
-        if(!this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)) return false
+        if(!this.isTargetInRange(target, this.attackRange)) return false
         return true
     }
 
     attack(target: Entity){
-        if(!this.canAttack(target)){
+        if(!this.canUseAbility(target)){
             this.idle()
             this.cancelAttack()
             return
@@ -142,7 +141,7 @@ export class Pawn extends Unit {
         this.attackCompleteCallback = () => {
             this.idle()
 
-            if(!this.canAttack(target)) return
+            if(!this.canUseAbility(target)) return
 
             if(target.takeDamage(this)){
                 this.isPicking = true
@@ -211,7 +210,7 @@ export class Pawn extends Unit {
     }
 
     useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, PAWN_PROPERTIES.ATTACK_RANGE)) return
+        if (!this.isTargetInRange(target, this.attackRange)) return
         if(target == this.attackTarget) return
 
         this.isAttacking = true

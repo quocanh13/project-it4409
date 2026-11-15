@@ -11,6 +11,7 @@ import { Entity } from '../Entity';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
+    protected attackRange = MONK_PROPERTIES.ATTACK_RANGE
     private color!: MonkColor
 
     private targetX?: number
@@ -80,15 +81,15 @@ export class Monk extends Unit {
         return MONK_BASE_SPRITESHEET.size.width * MONK_BASE_SPRITESHEET.scale
     }
 
-    canAttack(target: Entity){
+    canUseAbility(target: Entity){
         if(!(target instanceof Unit)) return false
         if(target != this.healTarget || !this.isHealing || !target.active) return false
-        if(!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)) return false
+        if(!this.isTargetInRange(target, this.attackRange)) return false
         return true
     }
 
     heal(target: Entity){
-        if(!this.canAttack(target)){
+        if(!this.canUseAbility(target)){
             this.idle()
             this.cancelHeal()
             return
@@ -119,7 +120,7 @@ export class Monk extends Unit {
         this.healCompleteCallback = () => {
             this.idle()
 
-            if(!this.canAttack(target)) return
+            if(!this.canUseAbility(target)) return
             const unit = target as Unit
             unit.takeHealing(MONK_PROPERTIES.DAMAGE)
             const callback = this.healCompleteCallback
@@ -146,17 +147,6 @@ export class Monk extends Unit {
         this.clearHealCallback()
         this.isHealing = false
         this.healTarget = undefined
-    }
-
-    takeDamage(enemy: Unit){
-        const enemyDamage = enemy.getDamage()
-        this.hp -= enemyDamage
-        this.updateHpBar()
-        if(this.hp <= 0){
-            this.die()
-            return true
-        }
-        return false
     }
 
     die(){
@@ -189,7 +179,7 @@ export class Monk extends Unit {
 
     useAbility(target: Entity): void {
         if(!(target instanceof Unit)) return
-        if (!this.isTargetInRange(target, MONK_PROPERTIES.ATTACK_RANGE)) return
+        if (!this.isTargetInRange(target, this.attackRange)) return
         if(target == this.healTarget) return
         this.isHealing = true
         this.healTarget = target
