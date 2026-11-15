@@ -149,6 +149,16 @@ export class Monk extends Unit {
         this.healTarget = undefined
     }
 
+    takeDamage(attacker: Unit): boolean {
+        this.hp -= attacker.getDamage()
+        this.updateHpBar()
+        if(this.hp <= 0){
+            this.destroy()
+            return true
+        }
+        return false
+    }
+
     die(){
         this.destroy()
     }
