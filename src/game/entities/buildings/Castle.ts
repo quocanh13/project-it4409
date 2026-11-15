@@ -3,6 +3,7 @@ import { CASTLE_PROPERTIES } from '../../configs/properties/building';
 import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
+import { CASTLE_HP_BAR } from '../../ui/hp_bar/config/buildings';
 
 
 export class Castle extends Building {
@@ -28,6 +29,12 @@ export class Castle extends Building {
     }
     getMaxHp() {
         return CASTLE_PROPERTIES.MAX_HP
+    }
+    getHpBarTopDistanceRatio(): number {
+        return CASTLE_HP_BAR.topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return CASTLE_HP_BAR
     }
 
     update(): void {

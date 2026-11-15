@@ -116,7 +116,11 @@ export class GameScene extends Scene {
         new Spider(this, 1300, 700)
         new Turtle(this, 1150, 800)
 
-        new Gold(this, 600, 250, 3)
+        for(let i = 0; i < 6; i++){
+            new Gold(this, 1000 + 200*i, 400, i)
+        }
+
+        this.cameras.main.startFollow(pawn, true)
     }
 
     handleEntityClick(entity: Entity) {

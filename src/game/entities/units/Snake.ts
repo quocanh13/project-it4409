@@ -5,6 +5,7 @@ import { SNAKE_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
+import { SNAKE_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Snake extends Unit {
     protected hp = SNAKE_PROPERTIES.MAX_HP
@@ -65,6 +66,12 @@ export class Snake extends Unit {
     }
     getWidth(): number {
         return SNAKE_SPRITESHEETS.IDLE.size.width * SNAKE_SPRITESHEETS.IDLE.scale
+    }
+    protected getHpBarScale() {
+        return SNAKE_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return SNAKE_HP_BAR.topDistanceRatio
     }
 
     attack(target: Entity){

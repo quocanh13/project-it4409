@@ -3,6 +3,7 @@ import { ARCHERY_PROPERTIES} from '../../configs/properties/building';
 import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
+import { ARCHERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 
 
 export class Archery extends Building {
@@ -28,6 +29,12 @@ export class Archery extends Building {
     }
     getMaxHp() {
         return ARCHERY_PROPERTIES.MAX_HP
+    }
+    getHpBarTopDistanceRatio(): number {
+        return ARCHERY_HP_BAR.topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return ARCHERY_HP_BAR
     }
 
     update(): void {

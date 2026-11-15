@@ -5,6 +5,7 @@ import { SPIDER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
+import { SPIDER_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Spider extends Unit {
     protected hp = SPIDER_PROPERTIES.MAX_HP
@@ -65,6 +66,12 @@ export class Spider extends Unit {
     }
     getWidth(): number {
         return SPIDER_SPRITESHEETS.IDLE.size.width * SPIDER_SPRITESHEETS.IDLE.scale
+    }
+    protected getHpBarScale() {
+        return SPIDER_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return SPIDER_HP_BAR.topDistanceRatio
     }
 
     attack(target: Entity){

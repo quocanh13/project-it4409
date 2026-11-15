@@ -5,6 +5,7 @@ import { BEAR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
+import { BEAR_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Bear extends Unit {
     protected hp = BEAR_PROPERTIES.MAX_HP
@@ -65,6 +66,12 @@ export class Bear extends Unit {
     }
     getWidth(): number {
         return BEAR_SPRITESHEETS.IDLE.size.width * BEAR_SPRITESHEETS.IDLE.scale
+    }
+    protected getHpBarScale() {
+        return BEAR_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return BEAR_HP_BAR.topDistanceRatio
     }
 
     attack(target: Entity){

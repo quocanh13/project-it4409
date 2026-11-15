@@ -8,6 +8,7 @@ import { calculateAlphaByTime } from '../../utils/physic';
 import { ARCHER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
+import { ARCHER_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Archer extends Unit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
@@ -89,6 +90,12 @@ export class Archer extends Unit {
     }
     getWidth(): number {
         return ARCHER_BASE_SPRITESHEET.size.width*ARCHER_BASE_SPRITESHEET.scale
+    }
+    protected getHpBarScale() {
+        return ARCHER_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return ARCHER_HP_BAR.topDistanceRatio
     }
 
     shootArrow(target: Entity){

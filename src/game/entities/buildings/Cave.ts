@@ -3,6 +3,7 @@ import { Building } from "./Building"
 import { CAVE_SPRITESHEET } from "../../configs/spritesheets/buildings"
 import { CAVE_ANIMATION } from "../../configs/animations/buildings"
 import { CAVE_PROPERTIES } from "../../configs/properties/building"
+import { CAVE_HP_BAR } from "../../ui/hp_bar/config/buildings"
 
 export class Cave extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -22,6 +23,12 @@ export class Cave extends Building {
     }
     getMaxHp(): number {
         return CAVE_PROPERTIES.MAX_HP
+    }
+    getHpBarTopDistanceRatio(): number {
+        return CAVE_HP_BAR.topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return CAVE_HP_BAR
     }
 
     update(): void {

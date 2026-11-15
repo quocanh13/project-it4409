@@ -6,6 +6,7 @@ import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
+import { WARRIOR_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Warrior extends Unit {
     protected hp = WARRIOR_PROPERTIES.MAX_HP;
@@ -68,6 +69,12 @@ export class Warrior extends Unit {
     }
     getWidth(): number {
         return WARRIOR_BASE_SPRITESHEET.size.width * WARRIOR_BASE_SPRITESHEET.scale
+    }
+    protected getHpBarScale() {
+        return WARRIOR_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return WARRIOR_HP_BAR.topDistanceRatio
     }
 
     attack(target: Entity){

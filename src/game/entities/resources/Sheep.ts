@@ -4,6 +4,7 @@ import { SHEEP_PROPERTY } from "../../configs/properties/resource";
 import { SHEEP_IDLE_SPRITESHEET } from "../../configs/spritesheets/resources/sheep";
 import { SHEEP_ANIMATIONS } from "../../configs/animations/resources/sheep";
 import { GameScene } from "../../scenes/GameScene";
+import { SHEEP_HP_BAR } from "../../ui/hp_bar/config/resources";
 
 export class Sheep extends Resource{
     protected hp: number = SHEEP_PROPERTY.MAX_HP
@@ -31,6 +32,12 @@ export class Sheep extends Resource{
     }
     getWidth(): number {
         return SHEEP_IDLE_SPRITESHEET.size.width*SHEEP_IDLE_SPRITESHEET.scale
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return SHEEP_HP_BAR.topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return SHEEP_HP_BAR
     }
     idle(){
         this.play(SHEEP_ANIMATIONS.IDLE)

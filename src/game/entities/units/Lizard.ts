@@ -5,6 +5,7 @@ import { LIZARD_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
+import { LIZARD_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Lizard extends Unit {
     protected hp = LIZARD_PROPERTIES.MAX_HP
@@ -69,6 +70,12 @@ export class Lizard extends Unit {
     }
     getWidth(): number {
         return LIZARD_SPRITESHEETS.IDLE.size.width * LIZARD_SPRITESHEETS.IDLE.scale
+    }
+    protected getHpBarScale() {
+        return LIZARD_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return LIZARD_HP_BAR.topDistanceRatio
     }
 
     attack(target: Entity){

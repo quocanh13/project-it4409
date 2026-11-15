@@ -5,9 +5,7 @@ import { GOLD_STONE_SPRITESHEETS } from "../../configs/spritesheets/resources/go
 import { GOLD_STONE_ANIMATIONS } from "../../configs/animations/resources/gold_stone";
 import { GameScene } from "../../scenes/GameScene";
 import { Unit } from "../units/Unit";
-
-const HP_BAR_TOP_RATIO = [1.0, 1.0, 1.2, 1.2, 0.65, 0.65]
-const HP_BAR_WIDTH = [0.7, 0.7, 0.7, 0.8, 1, 1.1]
+import { GOLD_HP_BAR } from "../../ui/hp_bar/config/resources";
 
 export class Gold extends Resource{
     protected hp: number
@@ -52,10 +50,10 @@ export class Gold extends Resource{
         return GOLD_PROPERTY[this.variant].GOLD
     }
     protected getHpBarTopDistanceRatio(): number {
-        return HP_BAR_TOP_RATIO[this.variant]
+        return GOLD_HP_BAR[this.variant].topDistanceRatio
     }
-    protected getHpBarWidth(): number {
-        return this.displayWidth*HP_BAR_WIDTH[this.variant]
+    protected getHpBarScale() {
+        return GOLD_HP_BAR[this.variant]
     }
     private get spritesheet() {
         return GOLD_STONE_SPRITESHEETS[this.variant]

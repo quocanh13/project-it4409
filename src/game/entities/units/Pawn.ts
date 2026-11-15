@@ -10,6 +10,7 @@ import { Resource } from '../resources/Resource';
 import { Tree } from '../resources/Tree';
 import { Sheep } from '../resources/Sheep';
 import { Gold } from '../resources/Gold';
+import { PAWN_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
@@ -113,6 +114,12 @@ export class Pawn extends Unit {
     }
     getWidth(): number {
         return PAWN_BASE_SPRITESHEET.size.width * PAWN_BASE_SPRITESHEET.scale
+    }
+    protected getHpBarScale() {
+        return PAWN_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return PAWN_HP_BAR.topDistanceRatio
     }
 
     canUseAbility(target: Entity){

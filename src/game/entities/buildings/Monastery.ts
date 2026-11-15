@@ -3,6 +3,7 @@ import { MONASTERY_PROPERTIES } from '../../configs/properties/building';
 import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
+import { MONASTERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 
 
 export class Monastery extends Building {
@@ -28,6 +29,12 @@ export class Monastery extends Building {
     }
     getMaxHp() {
         return MONASTERY_PROPERTIES.MAX_HP
+    }
+    getHpBarTopDistanceRatio(): number {
+        return MONASTERY_HP_BAR.topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return MONASTERY_HP_BAR
     }
 
     update(): void {

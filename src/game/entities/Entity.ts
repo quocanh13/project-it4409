@@ -1,5 +1,5 @@
 import * as Phaser from "phaser"
-import { SmallBar } from "../ui/SmallBar"
+import { SmallBar } from "../ui/hp_bar/SmallBar"
 import { SMALL_BAR_BASE_SPRITESHEETS } from "../configs/spritesheets/ui/small_bar"
 import { Unit } from "./units/Unit"
 import { GameScene } from "../scenes/GameScene"
@@ -32,18 +32,32 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     abstract takeDamage(enemy: Unit): boolean
     abstract getHeight(): number
     abstract getWidth(): number
-    abstract update(): void
+    update(){
+        this.hpBar.setPosition(
+            this.x - this.getHpBarLeftDistance(),
+            this.y - this.getHpBarTopDistanceRatio()*this.getHeight()
+        )
+    }
 
     protected getHpBarTopDistanceRatio(){
         return 0.65
     }
-    protected getHpBarWidth(){
-        return SMALL_BAR_BASE_SPRITESHEETS.size.width
+    protected getHpBarScale(){
+        return { scaleX: 1, scaleY: 1 }
+    }
+    protected getHpBarLeftDistance(){
+        const { scaleX } = this.getHpBarScale()
+        return (SMALL_BAR_BASE_SPRITESHEETS.size.width*(1 + scaleX))*SMALL_BAR_BASE_SPRITESHEETS.scale/2
     }
     protected createHpBar(){
-        const hpBarWidth = this.getHpBarWidth()
-        const d = (SMALL_BAR_BASE_SPRITESHEETS.size.width + hpBarWidth)*SMALL_BAR_BASE_SPRITESHEETS.scale/2
-        this.hpBar = new SmallBar(this.scene, this.x - d, this.y - this.getHpBarTopDistanceRatio()*this.getHeight(), hpBarWidth)
+        const { scaleX, scaleY } = this.getHpBarScale()
+        this.hpBar = new SmallBar(
+            this.scene,
+            this.x - this.getHpBarLeftDistance(),
+            this.y - this.getHpBarTopDistanceRatio()*this.getHeight(),
+            scaleX,
+            scaleY
+        )
     }
     protected updateHpBar(){
         const p = this.hp/this.getMaxHp()

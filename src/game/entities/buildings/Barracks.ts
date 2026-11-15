@@ -3,6 +3,7 @@ import { BARRACKS_PROPERTIES } from '../../configs/properties/building';
 import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
+import { BARRACKS_HP_BAR } from '../../ui/hp_bar/config/buildings';
 
 
 export class Barracks extends Building {
@@ -28,6 +29,12 @@ export class Barracks extends Building {
     }
     getMaxHp() {
         return BARRACKS_PROPERTIES.MAX_HP
+    }
+    getHpBarTopDistanceRatio(): number {
+        return BARRACKS_HP_BAR.topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return BARRACKS_HP_BAR
     }
     update(): void {
         

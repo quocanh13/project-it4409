@@ -3,6 +3,7 @@ import { TOWER_PROPERTIES } from '../../configs/properties/building';
 import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
+import { TOWER_HP_BAR } from '../../ui/hp_bar/config/buildings';
 
 
 export class Tower extends Building {
@@ -28,6 +29,12 @@ export class Tower extends Building {
     }
     getMaxHp() {
         return TOWER_PROPERTIES.MAX_HP
+    }
+    getHpBarTopDistanceRatio(): number {
+        return TOWER_HP_BAR.topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return TOWER_HP_BAR
     }
 
     update(): void {

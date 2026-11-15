@@ -1,7 +1,5 @@
 import * as Phaser from "phaser"
 import { GameScene } from "../../scenes/GameScene"
-import { SmallBar } from "../../ui/SmallBar"
-import { SMALL_BAR_BASE_SPRITESHEETS } from "../../configs/spritesheets/ui/small_bar"
 import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
 
@@ -71,8 +69,7 @@ export abstract class Unit extends Entity{
         return false
     }
     update(){
-        const d = SMALL_BAR_BASE_SPRITESHEETS.size.width*2*SMALL_BAR_BASE_SPRITESHEETS.scale/2
-        this.hpBar.setPosition(this.x - d, this.y - this.getHpBarTopDistanceRatio()*this.getHeight())
+        super.update()
     }
     destroy(fromScene?: boolean){
         this.hpBar?.destroy()

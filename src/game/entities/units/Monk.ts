@@ -8,6 +8,7 @@ import { MONK_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { GameScene } from '../../scenes/GameScene';
 import { Entity } from '../Entity';
+import { MONK_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
@@ -79,6 +80,12 @@ export class Monk extends Unit {
     }
     getWidth(): number {
         return MONK_BASE_SPRITESHEET.size.width * MONK_BASE_SPRITESHEET.scale
+    }
+    protected getHpBarScale() {
+        return MONK_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return MONK_HP_BAR.topDistanceRatio
     }
 
     canUseAbility(target: Entity){

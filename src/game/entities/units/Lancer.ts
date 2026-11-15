@@ -6,6 +6,7 @@ import { LANCER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
+import { LANCER_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Lancer extends Unit {
     protected hp = LANCER_PROPERTIES.MAX_HP
@@ -98,6 +99,12 @@ export class Lancer extends Unit {
     }
     getWidth(): number {
         return LANCER_BASE_SPRITESHEET.size.width * LANCER_BASE_SPRITESHEET.scale
+    }
+    protected getHpBarScale() {
+        return LANCER_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return LANCER_HP_BAR.topDistanceRatio
     }
 
     attack(target: Entity){

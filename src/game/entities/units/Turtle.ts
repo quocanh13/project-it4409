@@ -5,6 +5,7 @@ import { TURTLE_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
+import { TURTLE_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Turtle extends Unit {
     protected hp = TURTLE_PROPERTIES.MAX_HP
@@ -73,6 +74,12 @@ export class Turtle extends Unit {
     }
     getWidth(): number {
         return TURTLE_SPRITESHEETS.IDLE.size.width * TURTLE_SPRITESHEETS.IDLE.scale
+    }
+    protected getHpBarScale() {
+        return TURTLE_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return TURTLE_HP_BAR.topDistanceRatio
     }
 
     attack(target: Entity){

@@ -4,8 +4,7 @@ import { TREE_PROPERTY } from "../../configs/properties/resource";
 import { STUMP_SPRITESHEETS, TREE_SPRITESHEETS } from "../../configs/spritesheets/resources/tree";
 import { STUMP_ANIMATIONS, TREE_ANIMATIONS } from "../../configs/animations/resources/tree";
 import { GameScene } from "../../scenes/GameScene";
-import { SMALL_BAR_BASE_SPRITESHEETS } from "../../configs/spritesheets/ui/small_bar";
-import { SmallBar } from "../../ui/SmallBar";
+import { TREE_HP_BAR } from "../../ui/hp_bar/config/resources";
 
 export class Tree extends Resource{
     protected hp: number = TREE_PROPERTY.MAX_HP
@@ -47,6 +46,12 @@ export class Tree extends Resource{
     }
     private get spritesheet() {
         return TREE_SPRITESHEETS[this.variant]
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return TREE_HP_BAR[this.variant].topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return TREE_HP_BAR[this.variant]
     }
 
     idle(){
