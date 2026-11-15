@@ -22,6 +22,10 @@ export abstract class Building extends Entity{
     abstract getWidth(): number
     abstract update(): void
 
+    getColor(): BuildingColor | undefined {
+        return this.color
+    }
+
     getHpBarTopDistanceRatio(): number {
         return 0.4
     }

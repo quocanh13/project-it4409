@@ -14,7 +14,7 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
         this.on(
             'pointerdown',
             (
-                _pointer: Phaser.Input.Pointer,
+                pointer: Phaser.Input.Pointer,
                 _localX: number,
                 _localY: number,
                 event: Phaser.Types.Input.EventData
@@ -22,6 +22,10 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
                 event.stopPropagation();
 
                 const gameScene = scene as GameScene;
+                if (pointer.button === 2) {
+                    gameScene.handleEntityRightClick(this, pointer);
+                    return;
+                }
                 gameScene.handleEntityClick(this);
             }
         );
