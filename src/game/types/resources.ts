@@ -1,6 +1,7 @@
 export const RESOURCE_TYPE = [
     "TREE",
-    "SHEEP"
+    "SHEEP",
+    "GOLD"
 ] as const
 export type ResourceType = typeof RESOURCE_TYPE[number]
 
