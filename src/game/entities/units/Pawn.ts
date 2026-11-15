@@ -9,6 +9,7 @@ import { GameScene } from '../../scenes/GameScene';
 import { Resource } from '../resources/Resource';
 import { Tree } from '../resources/Tree';
 import { Sheep } from '../resources/Sheep';
+import { Gold } from '../resources/Gold';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
@@ -18,7 +19,7 @@ export class Pawn extends Unit {
     private targetX?: number
     private targetY?: number
     private attackCompleteCallback?: () => void
-    private actionType: "TREE" | "SHEEP" | "NONE"
+    private actionType: "TREE" | "SHEEP" | "GOLD" | "NONE"
     private isPicking = false
     private isMoving: boolean = false
     
@@ -52,6 +53,8 @@ export class Pawn extends Unit {
                 this.play(PAWN_ANIMATIONS[this.color]["IDLE_WOOD"].key, true)
             else if(this.actionType == "SHEEP")
                 this.play(PAWN_ANIMATIONS[this.color]["IDLE_MEAT"].key, true)
+            else if(this.actionType == "GOLD")
+                this.play(PAWN_ANIMATIONS[this.color]["IDLE_GOLD"].key, true)
             else 
                 this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
         } else {
@@ -59,6 +62,8 @@ export class Pawn extends Unit {
                 this.play(PAWN_ANIMATIONS[this.color]["IDLE_AXE"].key, true)
             else if(this.actionType == "SHEEP")
                 this.play(PAWN_ANIMATIONS[this.color]["IDLE_KNIFE"].key, true)
+            else if(this.actionType == "GOLD")
+                this.play(PAWN_ANIMATIONS[this.color]["IDLE_PICKAXE"].key, true)
             else 
                 this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
         }
@@ -80,6 +85,8 @@ export class Pawn extends Unit {
                 this.play(PAWN_ANIMATIONS[this.color]["RUN_WOOD"].key, true)
             else if(this.actionType == "SHEEP")
                 this.play(PAWN_ANIMATIONS[this.color]["RUN_MEAT"].key, true)
+            else if(this.actionType == "GOLD")
+                this.play(PAWN_ANIMATIONS[this.color]["RUN_GOLD"].key, true)
             else 
                 this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
         } else {
@@ -87,6 +94,8 @@ export class Pawn extends Unit {
                 this.play(PAWN_ANIMATIONS[this.color]["RUN_AXE"].key, true)
             else if(this.actionType == "SHEEP")
                 this.play(PAWN_ANIMATIONS[this.color]["RUN_KNIFE"].key, true)
+            else if(this.actionType == "GOLD")
+                this.play(PAWN_ANIMATIONS[this.color]["RUN_PICKAXE"].key, true)
             else 
                 this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
         }
@@ -133,6 +142,9 @@ export class Pawn extends Unit {
         } else if(target instanceof Sheep){
             this.actionType = "SHEEP"
             this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
+        } else if(target instanceof Gold){
+            this.actionType = "GOLD"
+            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_PICKAXE"].key, true)
         } else {
             this.actionType = "NONE"
             this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)

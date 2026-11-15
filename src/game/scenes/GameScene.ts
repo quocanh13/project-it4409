@@ -10,7 +10,7 @@ import { Archer } from '../entities/units/Archer';
 import { Warrior } from '../entities/units/Warrior';
 import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
 import { Monk } from '../entities/units/Monk';
-import { Unit } from '../entities/units/Units';
+import { Unit } from '../entities/units/Unit';
 import { Lancer } from '../entities/units/Lancer';
 import { Pawn } from '../entities/units/Pawn';
 import { Archery } from '../entities/buildings/Archery';
@@ -29,6 +29,7 @@ import { Snake } from '../entities/units/Snake';
 import { Spider } from '../entities/units/Spider';
 import { Turtle } from '../entities/units/Turtle';
 import { Tilemap } from '../terrains/Tilemap';
+import { Gold } from '../entities/resources/Gold';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
@@ -114,6 +115,8 @@ export class GameScene extends Scene {
         new Snake(this, 1200, 700)
         new Spider(this, 1300, 700)
         new Turtle(this, 1150, 800)
+
+        new Gold(this, 600, 250, 3)
     }
 
     handleEntityClick(entity: Entity) {
