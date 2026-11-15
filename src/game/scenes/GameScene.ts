@@ -28,7 +28,6 @@ import { Lizard } from '../entities/units/Lizard';
 import { Snake } from '../entities/units/Snake';
 import { Spider } from '../entities/units/Spider';
 import { Turtle } from '../entities/units/Turtle';
-import { Tilemap } from '../terrains/Tilemap';
 import { Gold } from '../entities/resources/Gold';
 
 export class GameScene extends Scene {
@@ -59,6 +58,12 @@ export class GameScene extends Scene {
     }
 
     create() {
+        const MAP_WIDTH = 5000
+        const MAP_HEIGHT = 5000
+
+        this.physics.world.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT)
+        this.cameras.main.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT)
+
         const textureKeys = this.textures.getTextureKeys()
         console.log(textureKeys)
 
@@ -117,7 +122,7 @@ export class GameScene extends Scene {
         new Turtle(this, 1150, 800)
 
         for(let i = 0; i < 6; i++){
-            new Gold(this, 1000 + 200*i, 400, i)
+            new Gold(this, 800 + 100*i, 400, i)
         }
 
         this.cameras.main.startFollow(pawn, true)
