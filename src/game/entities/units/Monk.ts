@@ -12,19 +12,12 @@ import { MONK_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
-    protected attackRange = MONK_PROPERTIES.ATTACK_RANGE
     private color!: MonkColor
 
-    private targetX?: number
-    private targetY?: number
     isHealing: boolean = false
-    isMoving: boolean = false
 
     private healTarget?: Unit
     private healEffect?: Phaser.GameObjects.Sprite
-    private healCompleteCallback?: (
-        animation: Phaser.Animations.Animation
-    ) => void
 
     constructor(
         scene: Phaser.Scene,
@@ -49,24 +42,9 @@ export class Monk extends Unit {
         this.play(MONK_ANIMATIONS[color].IDLE)
     }
 
-    idle(){
-        this.play(MONK_ANIMATIONS[this.color]["IDLE"].key, true)
-        this.setVelocityX(0)
-        this.setVelocityY(0)
-    }
-
     moveTo(x: number, y: number){
         this.cancelHeal()
-
-        this.targetX = x
-        this.targetY = y
-        this.isMoving = true
-
-        if(this.targetX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
-        this.play(MONK_ANIMATIONS[this.color]["RUN"].key, true)
-        this.scene.physics.moveTo(this, x, y, MONK_PROPERTIES.SPEED);
+        super.moveTo(x, y)
     }
 
     getDamage(): number {
@@ -81,6 +59,24 @@ export class Monk extends Unit {
     getWidth(): number {
         return MONK_BASE_SPRITESHEET.size.width * MONK_BASE_SPRITESHEET.scale
     }
+    getAttackRange(): number {
+        return MONK_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return MONK_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return MONK_PROPERTIES.ATTACK_DELAY
+    }
+    playIdle(){
+        this.play(MONK_ANIMATIONS[this.color]["IDLE"].key, true)
+    }
+    playMove(){
+        this.play(MONK_ANIMATIONS[this.color]["RUN"].key, true)
+    }
+    playUseAbility(){
+        this.play(MONK_ANIMATIONS[this.color]["HEAL"].key, true)
+    }
     protected getHpBarScale() {
         return MONK_HP_BAR
     }
@@ -91,20 +87,20 @@ export class Monk extends Unit {
     canUseAbility(target: Entity){
         if(!(target instanceof Unit)) return false
         if(target != this.healTarget || !this.isHealing || !target.active) return false
-        if(!this.isTargetInRange(target, this.attackRange)) return false
+        if(!this.isTargetInRange(target, this.getAttackRange())) return false
         return true
     }
 
-    heal(target: Entity){
+    useAbility(target: Entity){
         if(!this.canUseAbility(target)){
             this.idle()
             this.cancelHeal()
             return
         }
 
-        this.clearHealCallback()
+        this.clearUseAbilityCallback()
 
-        this.play(MONK_ANIMATIONS[this.color]["HEAL"].key, true)
+        this.playUseAbility()
 
         this.healEffect?.destroy()
 
@@ -124,34 +120,24 @@ export class Monk extends Unit {
             healEffect.destroy()
         })
 
-        this.healCompleteCallback = () => {
+        this.useAbilityCompleCallback = () => {
             this.idle()
 
             if(!this.canUseAbility(target)) return
             const unit = target as Unit
             unit.takeHealing(MONK_PROPERTIES.DAMAGE)
-            const callback = this.healCompleteCallback
+            const callback = this.useAbilityCompleCallback
             setTimeout(()=>{
-                if(this.healCompleteCallback !== callback) return
-                this.heal(target)
+                if(this.useAbilityCompleCallback !== callback) return
+                this.useAbility(target)
             }, MONK_PROPERTIES.ATTACK_DELAY)
         }
 
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.healCompleteCallback)
-    }
-
-    private clearHealCallback(){
-        if(!this.healCompleteCallback) return
-
-        this.off(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            this.healCompleteCallback
-        )
-        this.healCompleteCallback = undefined
+        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
     }
 
     cancelHeal(){
-        this.clearHealCallback()
+        this.clearUseAbilityCallback()
         this.isHealing = false
         this.healTarget = undefined
     }
@@ -166,40 +152,19 @@ export class Monk extends Unit {
         return false
     }
 
-    die(){
-        this.destroy()
-    }
-
     update(){
         super.update()
         if (this.isHealing && this.healEffect && this.healTarget) {
             this.healEffect.setPosition(this.healTarget.x, this.healTarget.y)
         }
-
-        if (!this.isMoving) return;
-
-        const distance = Phaser.Math.Distance.Between(
-            this.x,
-            this.y,
-            this.targetX!,
-            this.targetY!
-        );
-
-        if (distance <= 5) {
-            this.setVelocity(0, 0);
-            this.isMoving = false;
-            this.targetX = undefined
-            this.targetY = undefined
-            this.idle();
-        }
     }
 
-    useAbility(target: Entity): void {
+    interact(target: Entity): void {
         if(!(target instanceof Unit)) return
-        if (!this.isTargetInRange(target, this.attackRange)) return
+        if (!this.isTargetInRange(target, this.getAttackRange())) return
         if(target == this.healTarget) return
         this.isHealing = true
         this.healTarget = target
-        this.heal(target)
+        this.useAbility(target)
     }
 }

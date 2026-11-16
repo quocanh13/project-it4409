@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { LANCER_SPRITESHEETS, LANCER_BASE_SPRITESHEET } from '../../configs/spritesheets/units/lancer';
 import { LANCER_ANIMATIONS } from '../../configs/animations/units/lancer';
-import { LANCER_DIRECTION, LancerAction, LancerColor, LancerDirection } from '../../types/units';
+import { LancerAction, LancerColor, LancerDirection } from '../../types/units';
 import { LANCER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
@@ -10,13 +10,9 @@ import { LANCER_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Lancer extends Unit {
     protected hp = LANCER_PROPERTIES.MAX_HP
-    protected attackRange = LANCER_PROPERTIES.ATTACK_RANGE
     private color!: LancerColor
 
-    private targetX?: number
-    private targetY?: number
-    private attackCompleteCallback?: () => void
-    isMoving: boolean = false
+    private attackDirection: LancerDirection = "RIGHT"
 
     constructor(
         scene: Phaser.Scene,
@@ -39,12 +35,6 @@ export class Lancer extends Unit {
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
         this.play(LANCER_ANIMATIONS[color].IDLE)
-    }
-
-    idle(){
-        this.play(LANCER_ANIMATIONS[this.color]["IDLE"].key, true)
-        this.setVelocityX(0)
-        this.setVelocityY(0)
     }
 
     defend(direction: LancerDirection){
@@ -74,20 +64,6 @@ export class Lancer extends Unit {
         return "RIGHT"
     }
 
-    moveTo(x: number, y: number){
-        this.cancelAttack()
-
-        this.targetX = x
-        this.targetY = y
-        this.isMoving = true
-
-        if(this.targetX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
-        this.play(LANCER_ANIMATIONS[this.color]["RUN"].key, true)
-        this.scene.physics.moveTo(this, x, y, LANCER_PROPERTIES.SPEED);
-    }
-
     getDamage(): number {
         return LANCER_PROPERTIES.DAMAGE
     }
@@ -100,6 +76,25 @@ export class Lancer extends Unit {
     getWidth(): number {
         return LANCER_BASE_SPRITESHEET.size.width * LANCER_BASE_SPRITESHEET.scale
     }
+    getAttackRange(): number {
+        return LANCER_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return LANCER_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return LANCER_PROPERTIES.ATTACK_DELAY
+    }
+    playIdle(){
+        this.play(LANCER_ANIMATIONS[this.color]["IDLE"].key, true)
+    }
+    playMove(){
+        this.play(LANCER_ANIMATIONS[this.color]["RUN"].key, true)
+    }
+    playUseAbility(){
+        const action = `${this.attackDirection}_ATTACK` as LancerAction
+        this.play(LANCER_ANIMATIONS[this.color][action].key, true)
+    }
     protected getHpBarScale() {
         return LANCER_HP_BAR
     }
@@ -107,83 +102,33 @@ export class Lancer extends Unit {
         return LANCER_HP_BAR.topDistanceRatio
     }
 
-    attack(target: Entity){
+    useAbility(target: Entity){
         if(!this.canUseAbility(target)){
             this.idle()
-            this.cancelAttack()
+            this.cancelUseAbility()
             return
         }
 
-        this.clearAttackCallback()
+        this.clearUseAbilityCallback()
 
-        const direction = this.getDirectionTo(target)
-        const action = `${direction}_ATTACK` as LancerAction
+        this.attackDirection = this.getDirectionTo(target)
 
-        this.play(LANCER_ANIMATIONS[this.color][action].key, true)
+        this.playUseAbility()
 
-        this.attackCompleteCallback = () => {
-            this.defend(direction)
+        this.useAbilityCompleCallback = () => {
+            this.defend(this.attackDirection)
 
             if(!this.canUseAbility(target)) return
 
             target.takeDamage(this)
 
-            const callback = this.attackCompleteCallback
+            const callback = this.useAbilityCompleCallback
             setTimeout(()=>{
-                if(this.attackCompleteCallback !== callback) return
-                this.attack(target)
+                if(this.useAbilityCompleCallback !== callback) return
+                this.useAbility(target)
             }, LANCER_PROPERTIES.ATTACK_DELAY)
         }
 
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-    }
-
-    private clearAttackCallback(){
-        if(!this.attackCompleteCallback) return
-
-        this.off(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            this.attackCompleteCallback
-        )
-        this.attackCompleteCallback = undefined
-    }
-
-    private cancelAttack(){
-        this.clearAttackCallback()
-        this.isAttacking = false
-        this.attackTarget = undefined
-    }
-
-    die(){
-        this.destroy()
-    }
-
-    update(){
-        super.update()
-        if (!this.isMoving) return;
-
-        const distance = Phaser.Math.Distance.Between(
-            this.x,
-            this.y,
-            this.targetX!,
-            this.targetY!
-        );
-
-        if (distance <= 5) {
-            this.setVelocity(0, 0);
-            this.isMoving = false;
-            this.targetX = undefined
-            this.targetY = undefined
-            this.idle();
-        }
-    }
-
-    useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, this.attackRange)) return
-        if(target == this.attackTarget) return
-
-        this.isAttacking = true
-        this.attackTarget = target
-        this.attack(target)
+        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
     }
 }

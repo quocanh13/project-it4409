@@ -12,21 +12,10 @@ import { ARCHER_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Archer extends Unit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
-    protected attackRange = ARCHER_PROPERTIES.ATTACK_RANGE
     damage = ARCHER_PROPERTIES.DAMAGE
-    protected speed = ARCHER_PROPERTIES.SPEED
     private color!: ArcherColor
 
-    private targetX?: number
-    private targetY?: number
-    isMoving: boolean = false
-
     private shootArrowCallback?: (
-        animation: Phaser.Animations.Animation,
-        frame: Phaser.Animations.AnimationFrame
-    ) => void;
-
-    private shootCompleteCallback?: (
         animation: Phaser.Animations.Animation,
         frame: Phaser.Animations.AnimationFrame
     ) => void;
@@ -54,31 +43,6 @@ export class Archer extends Unit {
         this.play(ARCHER_ANIMATIONS[color].IDLE)
     }
 
-    idle(){
-        this.play(ARCHER_ANIMATIONS[this.color]["IDLE"].key, true)
-        this.setVelocityX(0)
-        this.setVelocityY(0)
-    }
-
-    moveTo(x: number, y: number){
-        this.targetX = x
-        this.targetY = y
-        this.isMoving = true
-        this.attackTarget = undefined
-
-        if(this.isAttacking){
-            this.isAttacking = false
-        }
-
-        if(this.targetX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
-        this.play(ARCHER_ANIMATIONS[this.color]["RUN"].key, true)
-        if(this.isAttacking)
-            this.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback);
-        this.scene.physics.moveTo(this, x, y, this.speed);
-    }
-
     getDamage(): number {
         return this.damage
     }
@@ -90,6 +54,24 @@ export class Archer extends Unit {
     }
     getWidth(): number {
         return ARCHER_BASE_SPRITESHEET.size.width*ARCHER_BASE_SPRITESHEET.scale
+    }
+    getAttackRange(): number {
+        return ARCHER_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return ARCHER_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return ARCHER_PROPERTIES.ATTACK_DELAY
+    }
+    playIdle(){
+        this.play(ARCHER_ANIMATIONS[this.color]["IDLE"].key, true)
+    }
+    playMove(){
+        this.play(ARCHER_ANIMATIONS[this.color]["RUN"].key, true)
+    }
+    playUseAbility(){
+        this.anims.play(ARCHER_ANIMATIONS[this.color].SHOOT.key, true)
     }
     protected getHpBarScale() {
         return ARCHER_HP_BAR
@@ -110,11 +92,11 @@ export class Archer extends Unit {
         new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha);
     }
 
-    shoot(target: Entity){
-        if(this.attackTarget != target || !this.isAttacking) return
+    useAbility(target: Entity){
+        if(this.attackTarget != target || !this.isUsingAbility) return
         if(!this.canUseAbility(target)){
             this.idle()
-            this.cancelAttack()
+            this.cancelUseAbility()
             return
         }
         
@@ -124,14 +106,14 @@ export class Archer extends Unit {
         else 
             this.setFlipX(false)
 
-        this.anims.play(ARCHER_ANIMATIONS[this.color].SHOOT.key, true)
+        this.playUseAbility()
 
         this.shootArrowCallback = (
             animation: Phaser.Animations.Animation,
             frame: Phaser.Animations.AnimationFrame
         ) => {
             if(animation.key != ARCHER_ANIMATIONS[this.color].SHOOT.key) return;
-            if(this.attackTarget != target || !this.isAttacking) return
+            if(this.attackTarget != target || !this.isUsingAbility) return
 
             if(this.shootArrowCallback) this.once(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
 
@@ -140,54 +122,17 @@ export class Archer extends Unit {
             }
         }
 
-        this.shootCompleteCallback = (
+        this.useAbilityCompleCallback = (
             _animation: Phaser.Animations.Animation,
             _frame: Phaser.Animations.AnimationFrame
         ) => {
             this.idle()
-            if(this.attackTarget != target || !this.isAttacking) return
+            if(this.attackTarget != target || !this.isUsingAbility) return
 
-            setTimeout(()=>{this.shoot(target)}, ARCHER_PROPERTIES.ATTACK_DELAY)
+            setTimeout(()=>{this.useAbility(target)}, ARCHER_PROPERTIES.ATTACK_DELAY)
         }
 
         this.once(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.shootCompleteCallback)
-    }
-
-    private cancelAttack(){
-        this.isAttacking = false
-        this.attackTarget = undefined
-    }
-
-    die(){
-        this.destroy()
-    }
-
-    update(){
-        super.update()
-        if (!this.isMoving) return;
-
-        const distance = Phaser.Math.Distance.Between(
-            this.x,
-            this.y,
-            this.targetX!,
-            this.targetY!
-        );
-
-        if (distance <= 5) {
-            this.setVelocity(0, 0);
-            this.isMoving = false;
-            this.targetX = undefined
-            this.targetY = undefined
-            this.idle();
-        }
-    }
-
-    useAbility(target: Entity): void {
-        if(target == this.attackTarget) return
-        if(!this.isTargetInRange(target, this.attackRange)) return
-        this.isAttacking = true
-        this.attackTarget = target
-        this.shoot(target)
+        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
     }
 }

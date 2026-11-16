@@ -1,80 +1,80 @@
 export const ARCHER_PROPERTIES = {
     ARROW_FLYING_DURATION : 2,
-    MAX_HP: 100,
-    SPEED: 500,
-    DAMAGE: 20,
-    ATTACK_RANGE: 250,
-    ATTACK_DELAY: 100
+    MAX_HP: 300,
+    SPEED: 100,
+    DAMAGE: 30,
+    ATTACK_RANGE: 300,
+    ATTACK_DELAY: 500
 }
 
 export const WARRIOR_PROPERTIES = {
-    MAX_HP: 100,
-    SPEED: 500,
+    MAX_HP: 600,
+    SPEED: 80,
     DAMAGE: 20,
     ATTACK_RANGE: 5,
-    ATTACK_DELAY: 100
+    ATTACK_DELAY: 1000
 }
 
 export const MONK_PROPERTIES = {
-    MAX_HP: 100,
-    SPEED: 500,
+    MAX_HP: 300,
+    SPEED: 100,
     DAMAGE: 15,
     ATTACK_RANGE: 250,
-    ATTACK_DELAY: 100
+    ATTACK_DELAY: 500
 }
 
 export const LANCER_PROPERTIES = {
-    MAX_HP: 100,
-    SPEED: 500,
-    DAMAGE: 20,
+    MAX_HP: 400,
+    SPEED: 80,
+    DAMAGE: 25,
     ATTACK_RANGE: 100,
-    ATTACK_DELAY: 100
+    ATTACK_DELAY: 1000
 }
 
 export const PAWN_PROPERTIES = {
-    MAX_HP: 100,
-    SPEED: 500,
+    MAX_HP: 400,
+    SPEED: 150,
     DAMAGE: 20,
     ATTACK_RANGE: 5,
-    ATTACK_DELAY: 100
+    ATTACK_DELAY: 1000
 }
 
 export const BEAR_PROPERTIES = {
-    MAX_HP: 150,
-    SPEED: 400,
-    DAMAGE: 25,
+    MAX_HP: 1500,
+    SPEED: 80,
+    DAMAGE: 40,
     ATTACK_RANGE: 5,
-    ATTACK_DELAY: 100
+    ATTACK_DELAY: 1500
 }
 
 export const LIZARD_PROPERTIES = {
-    MAX_HP: 90,
-    SPEED: 500,
-    DAMAGE: 15,
+    MAX_HP: 400,
+    SPEED: 150,
+    DAMAGE: 20,
     ATTACK_RANGE: 5,
-    ATTACK_DELAY: 100
+    ATTACK_DELAY: 500
 }
 
 export const SNAKE_PROPERTIES = {
-    MAX_HP: 70,
-    SPEED: 450,
-    DAMAGE: 12,
+    MAX_HP: 400,
+    SPEED: 150,
+    DAMAGE: 15,
     ATTACK_RANGE: 5,
-    ATTACK_DELAY: 100
+    ATTACK_DELAY: 400
 }
 
 export const SPIDER_PROPERTIES = {
-    MAX_HP: 80,
-    SPEED: 550,
-    DAMAGE: 14,
+    MAX_HP: 500,
+    SPEED: 100,
+    DAMAGE: 20,
     ATTACK_RANGE: 5,
-    ATTACK_DELAY: 100
+    ATTACK_DELAY: 1000
 }
 
 export const TURTLE_PROPERTIES = {
-    MAX_HP: 200,
-    SPEED: 250,
-    DAMAGE: 20,
+    MAX_HP: 800,
+    SPEED: 50,
+    DAMAGE: 60,
     ATTACK_RANGE: 5,
-    ATTACK_DELAY: 120
+    ATTACK_DELAY: 2000
 }

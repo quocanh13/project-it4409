@@ -4,18 +4,13 @@ import { WarriorColor } from '../../types/units';
 import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
 import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
-import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 import { WARRIOR_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Warrior extends Unit {
     protected hp = WARRIOR_PROPERTIES.MAX_HP;
-    protected attackRange = WARRIOR_PROPERTIES.ATTACK_RANGE
     private color!: WarriorColor
-
-    private targetX?: number
-    private targetY?: number
-    private attackCompleteCallback?: () => void
+    
     isMoving: boolean = false
 
     constructor(
@@ -39,25 +34,6 @@ export class Warrior extends Unit {
         this.play(WARRIOR_ANIMATION[color].IDLE)
     }
 
-    idle(){
-        this.play(WARRIOR_ANIMATION[this.color]["IDLE"].key, true)
-        this.setVelocityX(0)
-        this.setVelocityY(0)
-    }
-
-    moveTo(x: number, y: number){
-        this.targetX = x
-        this.targetY = y
-        this.isMoving = true
-        this.isAttacking = false
-
-        if(this.targetX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
-        this.play(WARRIOR_ANIMATION[this.color]["RUN"].key, true)
-        this.scene.physics.moveTo(this, x, y, WARRIOR_PROPERTIES.SPEED);
-    }
-
     getDamage(): number {
         return WARRIOR_PROPERTIES.DAMAGE
     }
@@ -70,78 +46,29 @@ export class Warrior extends Unit {
     getWidth(): number {
         return WARRIOR_BASE_SPRITESHEET.size.width * WARRIOR_BASE_SPRITESHEET.scale
     }
-    protected getHpBarScale() {
+    getAttackRange(): number {
+        return WARRIOR_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return WARRIOR_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return WARRIOR_PROPERTIES.ATTACK_DELAY
+    }
+    getHpBarScale() {
         return WARRIOR_HP_BAR
     }
-    protected getHpBarTopDistanceRatio(): number {
+    getHpBarTopDistanceRatio(): number {
         return WARRIOR_HP_BAR.topDistanceRatio
     }
 
-    attack(target: Entity){
-        if(target != this.attackTarget || !this.isAttacking) return
-        if(!this.canUseAbility(target)){
-            this.idle()
-            this.cancelAttack()
-            return
-        }
-        const targetX = target.body!.x + target.body!.width / 2
-        if(targetX < this.body!.x)
-            this.setFlipX(true)
-        else 
-            this.setFlipX(false)
-
+    playIdle(){
+        this.play(WARRIOR_ANIMATION[this.color]["IDLE"].key, true)
+    }
+    playMove(){
+        this.play(WARRIOR_ANIMATION[this.color]["RUN"].key, true)
+    }
+    playUseAbility(){
         this.play(WARRIOR_ANIMATION[this.color]["ATTACK1"].key, true)
-
-        this.attackCompleteCallback = () => {
-            this.idle()
-            if(!this.canUseAbility(target)) return
-            target.takeDamage(this)
-            
-            setTimeout(()=>{
-                if(!this.attackCompleteCallback) return
-                this.attack(target)
-            }, WARRIOR_PROPERTIES.ATTACK_DELAY)
-            
-        }
-
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-    }
-
-    private cancelAttack(){
-        this.isAttacking = false
-        this.attackTarget = undefined
-    }
-
-    useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, this.attackRange)) return
-        if(target == this.attackTarget) return
-
-        this.isAttacking = true
-        this.attackTarget = target
-        this.attack(target)
-    }
-
-    die(){
-        this.destroy()
-    }
-
-    update(){
-        super.update()
-        if (!this.isMoving) return;
-
-        const distance = Phaser.Math.Distance.Between(
-            this.x,
-            this.y,
-            this.targetX!,
-            this.targetY!
-        );
-
-        if (distance <= 5) {
-            this.setVelocity(0, 0);
-            this.isMoving = false;
-            this.targetX = undefined
-            this.targetY = undefined
-            this.idle();
-        }
     }
 }

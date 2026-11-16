@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { PawnAction, PawnColor } from '../../types/units';
+import { PawnColor } from '../../types/units';
 import { PAWN_ANIMATIONS } from '../../configs/animations/units/pawn';
 import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../configs/spritesheets/units/pawn';
 import { PAWN_PROPERTIES } from '../../configs/properties/units';
@@ -14,15 +14,10 @@ import { PAWN_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
-    protected attackRange = PAWN_PROPERTIES.ATTACK_RANGE
     private color!: PawnColor
 
-    private targetX?: number
-    private targetY?: number
-    private attackCompleteCallback?: () => void
     private actionType: "TREE" | "SHEEP" | "GOLD" | "NONE"
     private isPicking = false
-    private isMoving: boolean = false
     
     constructor(
         scene: Phaser.Scene,
@@ -48,7 +43,7 @@ export class Pawn extends Unit {
         this.play(PAWN_ANIMATIONS[color].IDLE)
     }
 
-    idle(){
+    playIdle(){
         if(this.isPicking){
             if(this.actionType == "TREE")
                 this.play(PAWN_ANIMATIONS[this.color]["IDLE_WOOD"].key, true)
@@ -68,19 +63,8 @@ export class Pawn extends Unit {
             else 
                 this.play(PAWN_ANIMATIONS[this.color]["IDLE"].key, true)
         }
-        this.setVelocityX(0)
-        this.setVelocityY(0)
     }
-    moveTo(x: number, y: number){
-        this.cancelAttack()
-
-        this.targetX = x
-        this.targetY = y
-        this.isMoving = true
-
-        if(this.targetX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
+    playMove(){
         if(this.isPicking){
             if(this.actionType == "TREE")
                 this.play(PAWN_ANIMATIONS[this.color]["RUN_WOOD"].key, true)
@@ -100,7 +84,6 @@ export class Pawn extends Unit {
             else 
                 this.play(PAWN_ANIMATIONS[this.color]["RUN"].key, true)
         }
-        this.scene.physics.moveTo(this, x, y, PAWN_PROPERTIES.SPEED);
     }
 
     getDamage(): number {
@@ -115,6 +98,25 @@ export class Pawn extends Unit {
     getWidth(): number {
         return PAWN_BASE_SPRITESHEET.size.width * PAWN_BASE_SPRITESHEET.scale
     }
+    getAttackRange(): number {
+        return PAWN_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return PAWN_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return PAWN_PROPERTIES.ATTACK_DELAY
+    }
+    playUseAbility(){
+        if(this.actionType == "TREE")
+            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_AXE"].key, true)
+        else if(this.actionType == "SHEEP")
+            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
+        else if(this.actionType == "GOLD")
+            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_PICKAXE"].key, true)
+        else
+            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
+    }
     protected getHpBarScale() {
         return PAWN_HP_BAR
     }
@@ -124,19 +126,19 @@ export class Pawn extends Unit {
 
     canUseAbility(target: Entity){
         if(!(target instanceof Resource)) return false
-        if(target != this.attackTarget || !this.isAttacking || !target.active) return false
-        if(!this.isTargetInRange(target, this.attackRange)) return false
+        if(target != this.attackTarget || !this.isUsingAbility || !target.active) return false
+        if(!this.isTargetInRange(target, this.getAttackRange())) return false
         return true
     }
 
-    attack(target: Entity){
+    useAbility(target: Entity){
         if(!this.canUseAbility(target)){
             this.idle()
-            this.cancelAttack()
+            this.cancelUseAbility()
             return
         }
         this.isPicking = false
-        this.clearAttackCallback()
+        this.clearUseAbilityCallback()
 
         const targetX = target.body!.x + target.body!.width / 2
         if(targetX < this.body!.x)
@@ -145,52 +147,34 @@ export class Pawn extends Unit {
             this.setFlipX(false)
         if(target instanceof Tree){
             this.actionType = "TREE"
-            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_AXE"].key, true)
         } else if(target instanceof Sheep){
             this.actionType = "SHEEP"
-            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
         } else if(target instanceof Gold){
             this.actionType = "GOLD"
-            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_PICKAXE"].key, true)
         } else {
             this.actionType = "NONE"
-            this.play(PAWN_ANIMATIONS[this.color]["INTERACT_KNIFE"].key, true)
         }
+        this.playUseAbility()
 
-        this.attackCompleteCallback = () => {
+        this.useAbilityCompleCallback = () => {
             this.idle()
 
             if(!this.canUseAbility(target)) return
 
             if(target.takeDamage(this)){
                 this.isPicking = true
-                this.cancelAttack()
+                this.clearUseAbilityCallback()
+                this.cancelUseAbility()
             }
 
-            const callback = this.attackCompleteCallback
+            const callback = this.useAbilityCompleCallback
             setTimeout(()=>{
-                if(this.attackCompleteCallback !== callback) return
-                this.attack(target)
+                if(this.useAbilityCompleCallback !== callback) return
+                this.useAbility(target)
             }, PAWN_PROPERTIES.ATTACK_DELAY)
         }
 
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-    }
-
-    private clearAttackCallback(){
-        if(!this.attackCompleteCallback) return
-
-        this.off(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            this.attackCompleteCallback
-        )
-        this.attackCompleteCallback = undefined
-    }
-
-    private cancelAttack(){
-        this.clearAttackCallback()
-        this.isAttacking = false
-        this.attackTarget = undefined
+        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
     }
 
     takeDamage(enemy: Unit){
@@ -202,38 +186,5 @@ export class Pawn extends Unit {
             return true
         }
         return false
-    }
-
-    die(){
-        this.destroy()
-    }
-
-    update(){
-        super.update()
-        if (!this.isMoving) return;
-
-        const distance = Phaser.Math.Distance.Between(
-            this.x,
-            this.y,
-            this.targetX!,
-            this.targetY!
-        );
-
-        if (distance <= 5) {
-            this.setVelocity(0, 0);
-            this.isMoving = false;
-            this.targetX = undefined
-            this.targetY = undefined
-            this.idle();
-        }
-    }
-
-    useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, this.attackRange)) return
-        if(target == this.attackTarget) return
-
-        this.isAttacking = true
-        this.attackTarget = target
-        this.attack(target)
     }
 }

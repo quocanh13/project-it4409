@@ -3,18 +3,11 @@ import { SNAKE_SPRITESHEETS } from '../../configs/spritesheets/units/snake';
 import { SNAKE_ANIMATIONS } from '../../configs/animations/units/snake';
 import { SNAKE_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
-import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 import { SNAKE_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Snake extends Unit {
     protected hp = SNAKE_PROPERTIES.MAX_HP
-    protected attackRange = SNAKE_PROPERTIES.ATTACK_RANGE
-
-    private targetX?: number
-    private targetY?: number
-    private attackCompleteCallback?: () => void
-    isMoving: boolean = false
 
     constructor(
         scene: Phaser.Scene,
@@ -35,26 +28,6 @@ export class Snake extends Unit {
         this.play(SNAKE_ANIMATIONS.IDLE)
     }
 
-    idle(){
-        this.play(SNAKE_ANIMATIONS.IDLE.key, true)
-        this.setVelocityX(0)
-        this.setVelocityY(0)
-    }
-
-    moveTo(x: number, y: number){
-        this.cancelAttack()
-
-        this.targetX = x
-        this.targetY = y
-        this.isMoving = true
-
-        if(this.targetX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
-        this.play(SNAKE_ANIMATIONS.RUN.key, true)
-        this.scene.physics.moveTo(this, x, y, SNAKE_PROPERTIES.SPEED);
-    }
-
     getDamage(): number {
         return SNAKE_PROPERTIES.DAMAGE
     }
@@ -67,88 +40,28 @@ export class Snake extends Unit {
     getWidth(): number {
         return SNAKE_SPRITESHEETS.IDLE.size.width * SNAKE_SPRITESHEETS.IDLE.scale
     }
+    getAttackRange(): number {
+        return SNAKE_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return SNAKE_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return SNAKE_PROPERTIES.ATTACK_DELAY
+    }
+    playIdle(){
+        this.play(SNAKE_ANIMATIONS.IDLE.key, true)
+    }
+    playMove(){
+        this.play(SNAKE_ANIMATIONS.RUN.key, true)
+    }
+    playUseAbility(){
+        this.play(SNAKE_ANIMATIONS.ATTACK.key, true)
+    }
     protected getHpBarScale() {
         return SNAKE_HP_BAR
     }
     protected getHpBarTopDistanceRatio(): number {
         return SNAKE_HP_BAR.topDistanceRatio
-    }
-
-    attack(target: Entity){
-        if(target != this.attackTarget || !this.isAttacking) return
-        if(!this.canUseAbility(target)){
-            this.idle()
-            this.cancelAttack()
-            return
-        }
-        const targetX = target.body!.x + target.body!.width / 2
-        if(targetX < this.body!.x)
-            this.setFlipX(true)
-        else
-            this.setFlipX(false)
-
-        this.play(SNAKE_ANIMATIONS.ATTACK.key, true)
-
-        this.attackCompleteCallback = () => {
-            this.idle()
-            if(!this.canUseAbility(target)) return
-            target.takeDamage(this)
-
-            setTimeout(()=>{
-                if(!this.attackCompleteCallback) return
-                this.attack(target)
-            }, SNAKE_PROPERTIES.ATTACK_DELAY)
-        }
-
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-    }
-
-    protected clearAttackCallback(){
-        if(!this.attackCompleteCallback) return
-
-        this.off(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            this.attackCompleteCallback
-        )
-        this.attackCompleteCallback = undefined
-    }
-
-    private cancelAttack(){
-        this.clearAttackCallback()
-        this.isAttacking = false
-        this.attackTarget = undefined
-    }
-
-    useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, this.attackRange)) return
-        if(target == this.attackTarget) return
-
-        this.isAttacking = true
-        this.attackTarget = target
-        this.attack(target)
-    }
-
-    die(){
-        this.destroy()
-    }
-
-    update(){
-        super.update()
-        if (!this.isMoving) return;
-
-        const distance = Phaser.Math.Distance.Between(
-            this.x,
-            this.y,
-            this.targetX!,
-            this.targetY!
-        );
-
-        if (distance <= 5) {
-            this.setVelocity(0, 0);
-            this.isMoving = false;
-            this.targetX = undefined
-            this.targetY = undefined
-            this.idle();
-        }
     }
 }

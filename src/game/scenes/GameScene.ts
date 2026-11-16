@@ -128,6 +128,7 @@ export class GameScene extends Scene {
         }
 
         this.cameras.main.startFollow(pawn, true)
+        this.cameras.main.setZoom(0.8)
     }
 
     handleEntityClick(entity: Entity) {
@@ -146,7 +147,7 @@ export class GameScene extends Scene {
             return
         }
         if(this.selectedEntity instanceof Unit)
-            this.selectedEntity.useAbility(entity)
+            this.selectedEntity.interact(entity)
         this.selectedEntity = undefined
     }
 

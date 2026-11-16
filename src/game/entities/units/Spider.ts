@@ -3,18 +3,11 @@ import { SPIDER_SPRITESHEETS } from '../../configs/spritesheets/units/spider';
 import { SPIDER_ANIMATIONS } from '../../configs/animations/units/spider';
 import { SPIDER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
-import { Entity } from '../Entity';
 import { GameScene } from '../../scenes/GameScene';
 import { SPIDER_HP_BAR } from '../../ui/hp_bar/config/units';
 
 export class Spider extends Unit {
     protected hp = SPIDER_PROPERTIES.MAX_HP
-    protected attackRange = SPIDER_PROPERTIES.ATTACK_RANGE
-
-    private targetX?: number
-    private targetY?: number
-    private attackCompleteCallback?: () => void
-    isMoving: boolean = false
 
     constructor(
         scene: Phaser.Scene,
@@ -35,26 +28,6 @@ export class Spider extends Unit {
         this.play(SPIDER_ANIMATIONS.IDLE)
     }
 
-    idle(){
-        this.play(SPIDER_ANIMATIONS.IDLE.key, true)
-        this.setVelocityX(0)
-        this.setVelocityY(0)
-    }
-
-    moveTo(x: number, y: number){
-        this.cancelAttack()
-
-        this.targetX = x
-        this.targetY = y
-        this.isMoving = true
-
-        if(this.targetX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
-        this.play(SPIDER_ANIMATIONS.RUN.key, true)
-        this.scene.physics.moveTo(this, x, y, SPIDER_PROPERTIES.SPEED);
-    }
-
     getDamage(): number {
         return SPIDER_PROPERTIES.DAMAGE
     }
@@ -67,88 +40,28 @@ export class Spider extends Unit {
     getWidth(): number {
         return SPIDER_SPRITESHEETS.IDLE.size.width * SPIDER_SPRITESHEETS.IDLE.scale
     }
+    getAttackRange(): number {
+        return SPIDER_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return SPIDER_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return SPIDER_PROPERTIES.ATTACK_DELAY
+    }
+    playIdle(){
+        this.play(SPIDER_ANIMATIONS.IDLE.key, true)
+    }
+    playMove(){
+        this.play(SPIDER_ANIMATIONS.RUN.key, true)
+    }
+    playUseAbility(){
+        this.play(SPIDER_ANIMATIONS.ATTACK.key, true)
+    }
     protected getHpBarScale() {
         return SPIDER_HP_BAR
     }
     protected getHpBarTopDistanceRatio(): number {
         return SPIDER_HP_BAR.topDistanceRatio
-    }
-
-    attack(target: Entity){
-        if(target != this.attackTarget || !this.isAttacking) return
-        if(!this.canUseAbility(target)){
-            this.idle()
-            this.cancelAttack()
-            return
-        }
-        const targetX = target.body!.x + target.body!.width / 2
-        if(targetX < this.body!.x)
-            this.setFlipX(true)
-        else
-            this.setFlipX(false)
-
-        this.play(SPIDER_ANIMATIONS.ATTACK.key, true)
-
-        this.attackCompleteCallback = () => {
-            this.idle()
-            if(!this.canUseAbility(target)) return
-            target.takeDamage(this)
-
-            setTimeout(()=>{
-                if(!this.attackCompleteCallback) return
-                this.attack(target)
-            }, SPIDER_PROPERTIES.ATTACK_DELAY)
-        }
-
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.attackCompleteCallback)
-    }
-
-    protected clearAttackCallback(){
-        if(!this.attackCompleteCallback) return
-
-        this.off(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            this.attackCompleteCallback
-        )
-        this.attackCompleteCallback = undefined
-    }
-
-    private cancelAttack(){
-        this.clearAttackCallback()
-        this.isAttacking = false
-        this.attackTarget = undefined
-    }
-
-    useAbility(target: Entity): void {
-        if (!this.isTargetInRange(target, this.attackRange)) return
-        if(target == this.attackTarget) return
-
-        this.isAttacking = true
-        this.attackTarget = target
-        this.attack(target)
-    }
-
-    die(){
-        this.destroy()
-    }
-
-    update(){
-        super.update()
-        if (!this.isMoving) return;
-
-        const distance = Phaser.Math.Distance.Between(
-            this.x,
-            this.y,
-            this.targetX!,
-            this.targetY!
-        );
-
-        if (distance <= 5) {
-            this.setVelocity(0, 0);
-            this.isMoving = false;
-            this.targetX = undefined
-            this.targetY = undefined
-            this.idle();
-        }
     }
 }
