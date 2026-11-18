@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs";
-import { FRAMERATE_RATIO } from "../../../constants/game";
+import { FRAMERATE_RATIO } from "../../game";
 import { LancerAction, LancerColor, LANCER_ACTION, LANCER_COLOR } from "../../../types/units";
 import { LANCER_SPRITESHEETS } from "../../spritesheets/units/lancer";
 

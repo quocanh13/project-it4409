@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs"
-import { FRAMERATE_RATIO } from "../../../constants/game"
+import { FRAMERATE_RATIO } from "../../game"
 import { GOLD_STONE_SPRITESHEETS } from "../../spritesheets/resources/gold_stone"
 
 const BASE_ANIMATION_CONFIG = {

@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs"
-import { FRAMERATE_RATIO } from "../../../constants/game"
+import { FRAMERATE_RATIO } from "../../game"
 import { WATER_FOAM_ANIMATION_EDGE, WaterFoamAnimationEdge } from "../../../types/terrains"
 import { WATER_FOAM_SPRITESHEET } from "../../spritesheets/terrains/water_foam"
 

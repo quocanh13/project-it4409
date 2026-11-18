@@ -1,4 +1,4 @@
-import { SCALE } from "../../../constants/game";
+import { SCALE } from "../../game";
 import { SpritesheetConfig } from "../../../types/configs";
 
 export const WATER_FOAM_SPRITESHEET: SpritesheetConfig = {

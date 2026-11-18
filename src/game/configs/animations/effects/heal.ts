@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs";
-import { FRAMERATE_RATIO } from "../../../constants/game";
+import { FRAMERATE_RATIO } from "../../game";
 import { HEAL_SPRITESHEET } from "../../spritesheets/effects/heal";
 
 export const HEAL_ANIMATION: AnimationConfig = {

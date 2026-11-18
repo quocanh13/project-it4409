@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs";
-import { FRAMERATE_RATIO } from "../../../constants/game";
+import { FRAMERATE_RATIO } from "../../game";
 import { PawnAction, PawnColor, PAWN_ACTION, PAWN_COLOR } from "../../../types/units";
 import { PAWN_SPRITESHEETS } from "../../spritesheets/units/pawn";
 

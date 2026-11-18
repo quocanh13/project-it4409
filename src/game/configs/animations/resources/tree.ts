@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs"
-import { FRAMERATE_RATIO } from "../../../constants/game"
+import { FRAMERATE_RATIO } from "../../game"
 import { STUMP_SPRITESHEETS, TREE_SPRITESHEETS } from "../../spritesheets/resources/tree"
 
 const BASE_ANIMATION_CONFIG = {

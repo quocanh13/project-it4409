@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs";
-import { FRAMERATE_RATIO } from "../../../constants/game";
+import { FRAMERATE_RATIO } from "../../game";
 import { ArcherAction, ArcherColor, ARCHER_ACTION, ARCHER_COLOR } from "../../../types/units";
 import { ARCHER_SPRITESHEETS } from "../../spritesheets/units/archer";
 

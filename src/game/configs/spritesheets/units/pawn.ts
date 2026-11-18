@@ -1,4 +1,4 @@
-import { SCALE } from "../../../constants/game"
+import { SCALE } from "../../game"
 import { SpritesheetConfig } from "../../../types/configs"
 import { PawnColor, PawnAction, PAWN_ACTION, PAWN_COLOR } from "../../../types/units"
 

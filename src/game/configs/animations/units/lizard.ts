@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs"
-import { FRAMERATE_RATIO } from "../../../constants/game"
+import { FRAMERATE_RATIO } from "../../game"
 import { LizardAction, LIZARD_ACTION, LIZARD_SPRITESHEETS } from "../../spritesheets/units/lizard"
 
 const FRAME_COUNTS: Record<LizardAction, number> = {

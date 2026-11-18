@@ -1,4 +1,4 @@
-import { SCALE } from "../../constants/game"
+import { SCALE } from "../game"
 import { SpritesheetConfig } from "../../types/configs"
 import { BuildingColor, BuildingType, BUILDING_COLOR, BUILDING_TYPE } from "../../types/buildings"
 

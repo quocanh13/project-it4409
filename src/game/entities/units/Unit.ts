@@ -25,6 +25,32 @@ export abstract class Unit extends Entity{
     abstract playMove(): void
     abstract playUseAbility(): void
 
+    constructor(scene: Phaser.Scene, x: number, y: number, texture: string  ){
+        super(scene, x, y, texture)
+        this.setDepth(50)
+    }
+
+    idle(){
+        if(!this.active) return
+
+        this.playIdle()
+        this.setVelocityX(0)
+        this.setVelocityY(0)
+    }
+    moveTo(x: number, y: number){
+        this.clearUseAbilityCallback()
+        this.cancelUseAbility()
+
+        this.moveToX = x
+        this.moveToY = y
+        this.isMoving = true
+
+        if(this.moveToX < this.x) this.setFlipX(true)
+        else this.setFlipX(false)
+
+        this.playMove()
+        this.scene.physics.moveTo(this, x, y, this.getSpeed());
+    }
     protected isTargetInRange(
         target: Entity,
         range: number
@@ -46,35 +72,6 @@ export abstract class Unit extends Entity{
 
         return Math.hypot(gapX, gapY) <= range
     }
-
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string  ){
-        super(scene, x, y, texture)
-        this.setDepth(50)
-    }
-
-    idle(){
-        if(!this.active) return
-
-        this.playIdle()
-        this.setVelocityX(0)
-        this.setVelocityY(0)
-    }
-
-    moveTo(x: number, y: number){
-        this.clearUseAbilityCallback()
-        this.cancelUseAbility()
-
-        this.moveToX = x
-        this.moveToY = y
-        this.isMoving = true
-
-        if(this.moveToX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
-        this.playMove()
-        this.scene.physics.moveTo(this, x, y, this.getSpeed());
-    }
-
     canUseAbility(target: Entity): boolean {
         if(target != this.attackTarget || !this.isUsingAbility || !target.active) return false
         if(!(target instanceof Unit || target instanceof Building)) return false
@@ -169,7 +166,6 @@ export abstract class Unit extends Entity{
             this.idle();
         }
     }
-    
     die(){
         this.destroy()
     }

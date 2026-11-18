@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs";
-import { FRAMERATE_RATIO } from "../../../constants/game";
+import { FRAMERATE_RATIO } from "../../game";
 import { MonkAction, MonkColor, MONK_ACTION, MONK_COLOR } from "../../../types/units";
 import { MONK_SPRITESHEETS } from "../../spritesheets/units/monk";
 

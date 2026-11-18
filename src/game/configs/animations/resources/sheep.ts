@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs"
-import { FRAMERATE_RATIO } from "../../../constants/game"
+import { FRAMERATE_RATIO } from "../../game"
 import { SheepType } from "../../../types/resources"
 import {
     SHEEP_IDLE_SPRITESHEET,

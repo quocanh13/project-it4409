@@ -1,5 +1,5 @@
 import { AnimationConfig } from "../../../types/configs"
-import { FRAMERATE_RATIO } from "../../../constants/game"
+import { FRAMERATE_RATIO } from "../../game"
 import { TurtleAction, TURTLE_ACTION, TURTLE_SPRITESHEETS } from "../../spritesheets/units/turtle"
 
 const FRAME_COUNTS: Record<TurtleAction, number> = {

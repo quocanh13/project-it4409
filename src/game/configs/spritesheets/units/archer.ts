@@ -1,4 +1,4 @@
-import { SCALE } from "../../../constants/game"
+import { SCALE } from "../../game"
 import { SpritesheetConfig } from "../../../types/configs"
 import { ArcherColor, ArcherAction, ARCHER_ACTION, ARCHER_COLOR } from "../../../types/units"
 
