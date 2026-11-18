@@ -4,17 +4,17 @@ import { CAVE_SPRITESHEET } from "../../configs/spritesheets/buildings"
 import { CAVE_ANIMATION } from "../../configs/animations/buildings"
 import { CAVE_PROPERTIES } from "../../configs/properties/building"
 import { CAVE_HP_BAR } from "../../ui/hp_bar/config/buildings"
+import { SpritesheetConfig } from "../../types/configs"
 
 export class Cave extends Building {
-    constructor(scene: Phaser.Scene, x: number, y: number) {
-        super(scene, x, y, CAVE_SPRITESHEET.key)
-        scene.add.existing(this);
-        scene.physics.add.existing(this);
-        this.setSize(CAVE_SPRITESHEET.size.width, CAVE_SPRITESHEET.size.height)
-        this.setScale(CAVE_SPRITESHEET.scale)
-        this.play(CAVE_ANIMATION)
+    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number) {
+        super(scene, x, y, factionId)
+        this.init()
     }
 
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return CAVE_SPRITESHEET
+    }
     getHeight(): number {
         return CAVE_SPRITESHEET.size.height * CAVE_SPRITESHEET.scale
     }
@@ -29,6 +29,10 @@ export class Cave extends Building {
     }
     protected getHpBarScale() {
         return CAVE_HP_BAR
+    }
+
+    playIdle(){
+        this.play(CAVE_ANIMATION.key, true)
     }
 
     update(): void {

@@ -6,9 +6,9 @@ import { HEAL_SPRITESHEET } from '../../configs/spritesheets/effects/heal';
 import { HEAL_ANIMATION } from '../../configs/animations/effects/heal';
 import { MONK_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
-import { GameScene } from '../../scenes/GameScene';
 import { Entity } from '../Entity';
 import { MONK_HP_BAR } from '../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../types/configs';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
@@ -23,23 +23,16 @@ export class Monk extends Unit {
         scene: Phaser.Scene,
         x: number,
         y: number,
+        factionId: number,
         color: MonkColor
     ) {
-        const spritesheet = MONK_SPRITESHEETS[color].IDLE
-        super(scene, x, y, spritesheet.key);
-
+        super(scene, x, y, factionId);
         this.color = color
+        this.init()
+    }
 
-        const gameScene = scene as GameScene
-        gameScene.add.existing(this);
-        gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
-
-        this.setInteractive();
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        this.setCollideWorldBounds(true);
-        this.play(MONK_ANIMATIONS[color].IDLE)
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return MONK_SPRITESHEETS[this.color].IDLE
     }
 
     moveTo(x: number, y: number){
@@ -86,6 +79,7 @@ export class Monk extends Unit {
 
     canUseAbility(target: Entity){
         if(!(target instanceof Unit)) return false
+        if(target.factionId != this.factionId) return false
         if(target != this.healTarget || !this.isHealing || !target.active) return false
         if(!this.isTargetInRange(target, this.getAttackRange())) return false
         return true

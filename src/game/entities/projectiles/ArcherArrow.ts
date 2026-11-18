@@ -3,6 +3,7 @@ import { ARCHER_ARROW_SPRITESHEET } from "../../configs/spritesheets/projectiles
 import { Projectile } from './Projectile';
 import { GameScene } from '../../scenes/GameScene';
 import { Archer } from '../units/Archer';
+import { SpritesheetConfig } from '../../types/configs';
 
 export class ArcherArrow extends Projectile{
     static ACCELERATION_Y = 400
@@ -17,23 +18,23 @@ export class ArcherArrow extends Projectile{
         targetX: number,
         targetY: number,
         v: number,
-        alpha: number
+        alpha: number,
+        factionId: number
     ) {
         const spritesheet = ARCHER_ARROW_SPRITESHEET
-        super(scene, shooter.x, shooter.y, spritesheet.key);
+        super(scene, shooter.x, shooter.y, factionId, spritesheet.key);
 
-        this.scene.add.existing(this)
-        this.scene.physics.add.existing(this)
-        const gameScene = this.scene as GameScene
-        gameScene.projectiles.add(this)
+        this.init()
 
         this.shooter = shooter
         this.targetX = targetX
         this.targetY = targetY
         this.setAccelerationY(ArcherArrow.ACCELERATION_Y)
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
         this.setVelocity(Math.cos(alpha)*v, Math.sin(alpha)*v)
+    }
+    
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return ARCHER_ARROW_SPRITESHEET
     }
 
     update(): void {

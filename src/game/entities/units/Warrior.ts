@@ -4,8 +4,8 @@ import { WarriorColor } from '../../types/units';
 import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
 import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
-import { GameScene } from '../../scenes/GameScene';
 import { WARRIOR_HP_BAR } from '../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../types/configs';
 
 export class Warrior extends Unit {
     protected hp = WARRIOR_PROPERTIES.MAX_HP;
@@ -17,23 +17,17 @@ export class Warrior extends Unit {
         scene: Phaser.Scene, 
         x: number, 
         y: number,
+        factionId: number,
         color: WarriorColor
     ) {
-        const spritesheet = WARRIOR_SPRITESHEETS[color].IDLE
-        super(scene, x, y, spritesheet.key);
+        super(scene, x, y, factionId);
         this.color = color
-
-        const gameScene = scene as GameScene
-        gameScene.add.existing(this);
-        gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
-
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        this.setCollideWorldBounds(true);
-        this.play(WARRIOR_ANIMATION[color].IDLE)
+        this.init()
     }
 
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return WARRIOR_SPRITESHEETS[this.color].IDLE
+    }
     getDamage(): number {
         return WARRIOR_PROPERTIES.DAMAGE
     }

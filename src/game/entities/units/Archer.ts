@@ -3,12 +3,12 @@ import { ARCHER_SPRITESHEETS, ARCHER_BASE_SPRITESHEET} from '../../configs/sprit
 import { ARCHER_ANIMATIONS } from '../../configs/animations/units/archer';
 import { ArcherColor } from '../../types/units';
 import { ArcherArrow } from '../projectiles/ArcherArrow';
-import { GameScene } from '../../scenes/GameScene';
 import { calculateAlphaByTime } from '../../utils/physic';
 import { ARCHER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { ARCHER_HP_BAR } from '../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../types/configs';
 
 export class Archer extends Unit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
@@ -24,25 +24,17 @@ export class Archer extends Unit {
         scene: Phaser.Scene,
         x: number,
         y: number,
+        factionId: number,
         color: ArcherColor
     ) {
-        const spritesheet = ARCHER_SPRITESHEETS[color].IDLE
-        super(scene, x, y, spritesheet.key);
-
+        super(scene, x, y, factionId);
         this.color = color
-
-        const gameScene = scene as GameScene
-        gameScene.add.existing(this);
-        gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
-
-        this.setInteractive();
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        this.setCollideWorldBounds(true);
-        this.play(ARCHER_ANIMATIONS[color].IDLE)
+        this.init()
     }
 
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return ARCHER_SPRITESHEETS[this.color].IDLE
+    }
     getDamage(): number {
         return this.damage
     }
@@ -89,7 +81,7 @@ export class Archer extends Unit {
             ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
-        new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha);
+        new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId);
     }
 
     useAbility(target: Entity){

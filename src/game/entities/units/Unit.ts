@@ -1,8 +1,13 @@
 import * as Phaser from "phaser"
 import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
+import { SpritesheetConfig } from "../../types/configs"
+import { GameScene } from "../../scenes/GameScene"
+import { DEPTH } from "../../configs/game"
+import { FactionEntity } from "../FactionEntity"
 
-export abstract class Unit extends Entity{
+export abstract class Unit extends FactionEntity{
+    public factionId: number
     protected attackTarget?: Entity
     protected isUsingAbility: boolean = false
     protected isMoving = false
@@ -13,6 +18,7 @@ export abstract class Unit extends Entity{
         frame: Phaser.Animations.AnimationFrame
     ) => void
 
+    abstract getDefaultSpritesheet(): SpritesheetConfig
     abstract getDamage(): number
     abstract getMaxHp(): number
     abstract getHeight(): number
@@ -25,9 +31,25 @@ export abstract class Unit extends Entity{
     abstract playMove(): void
     abstract playUseAbility(): void
 
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string  ){
+    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture = ""){
         super(scene, x, y, texture)
-        this.setDepth(50)
+        this.factionId = factionId
+    }
+
+    init(){
+        const spritesheet = this.getDefaultSpritesheet()
+        this.setTexture(spritesheet.key, 0)
+        
+        const gameScene = this.scene as GameScene
+        gameScene.add.existing(this);
+        gameScene.physics.add.existing(this);
+        gameScene.entities.add(this)
+
+        this.setDepth(DEPTH.UNIT)
+        this.setSize(spritesheet.size.width, spritesheet.size.height)
+        this.setScale(spritesheet.scale)
+        this.setCollideWorldBounds(true);
+        this.playIdle()
     }
 
     idle(){
@@ -75,6 +97,7 @@ export abstract class Unit extends Entity{
     canUseAbility(target: Entity): boolean {
         if(target != this.attackTarget || !this.isUsingAbility || !target.active) return false
         if(!(target instanceof Unit || target instanceof Building)) return false
+        if(this.factionId == target.factionId) return false
         if(!this.isTargetInRange(target, this.getAttackRange())) return false
         return true
     }

@@ -3,8 +3,8 @@ import { SPIDER_SPRITESHEETS } from '../../configs/spritesheets/units/spider';
 import { SPIDER_ANIMATIONS } from '../../configs/animations/units/spider';
 import { SPIDER_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
-import { GameScene } from '../../scenes/GameScene';
 import { SPIDER_HP_BAR } from '../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../types/configs';
 
 export class Spider extends Unit {
     protected hp = SPIDER_PROPERTIES.MAX_HP
@@ -12,22 +12,16 @@ export class Spider extends Unit {
     constructor(
         scene: Phaser.Scene,
         x: number,
-        y: number
+        y: number,
+        factionId: number
     ) {
-        const spritesheet = SPIDER_SPRITESHEETS.IDLE
-        super(scene, x, y, spritesheet.key);
-
-        const gameScene = scene as GameScene
-        gameScene.add.existing(this);
-        gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
-
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        this.setCollideWorldBounds(true);
-        this.play(SPIDER_ANIMATIONS.IDLE)
+        super(scene, x, y, factionId);
+        this.init()
     }
 
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return SPIDER_SPRITESHEETS.IDLE
+    }
     getDamage(): number {
         return SPIDER_PROPERTIES.DAMAGE
     }

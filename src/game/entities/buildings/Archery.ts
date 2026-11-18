@@ -4,23 +4,27 @@ import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../con
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { ARCHERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
+import { SpritesheetConfig } from '../../types/configs';
 
 
 export class Archery extends Building {
+    private color: BuildingColor
+
     constructor(
         scene: Scene, 
         x: number, 
         y: number,
+        factionId: number,
         color: BuildingColor
     ) {
-        const spritesheet = BUILDINGS_SPRITESHEETS[color].ARCHERY
-        super(scene, x, y, spritesheet.key, color);
-        scene.add.existing(this);
-        scene.physics.add.existing(this);
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
+        super(scene, x, y, factionId)
+        this.color = color
+        this.init()
     }
 
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return BUILDINGS_SPRITESHEETS[this.color].ARCHERY
+    }
     getHeight() {
         return BUILDING_SIZE.ARCHERY.height * BUILDING_SCALE
     }

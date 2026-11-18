@@ -5,42 +5,34 @@ import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../configs/spritesh
 import { PAWN_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
-import { GameScene } from '../../scenes/GameScene';
 import { Resource } from '../resources/Resource';
 import { Tree } from '../resources/Tree';
 import { Sheep } from '../resources/Sheep';
 import { Gold } from '../resources/Gold';
 import { PAWN_HP_BAR } from '../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../types/configs';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
     private color!: PawnColor
 
-    private actionType: "TREE" | "SHEEP" | "GOLD" | "NONE"
+    private actionType: "TREE" | "SHEEP" | "GOLD" | "NONE" = "NONE"
     private isPicking = false
     
     constructor(
         scene: Phaser.Scene,
         x: number,
         y: number,
+        factionId: number,
         color: PawnColor
     ) {
-        const spritesheet = PAWN_SPRITESHEETS[color].IDLE
-        super(scene, x, y, spritesheet.key);
-        
+        super(scene, x, y, factionId);
         this.color = color
+        this.init()
+    }
 
-        const gameScene = scene as GameScene
-        gameScene.add.existing(this);
-        gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
-
-        this.setInteractive();
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        this.setCollideWorldBounds(true);
-        this.actionType = "NONE"
-        this.play(PAWN_ANIMATIONS[color].IDLE)
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return PAWN_SPRITESHEETS[this.color].IDLE
     }
 
     playIdle(){

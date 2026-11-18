@@ -7,8 +7,6 @@ import { EffectLoader } from '../loaders/effect';
 import { UILoader } from '../loaders/ui';
 import { ResourceLoader } from '../loaders/resource';
 import { Archer } from '../entities/units/Archer';
-import { Warrior } from '../entities/units/Warrior';
-import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
 import { Monk } from '../entities/units/Monk';
 import { Unit } from '../entities/units/Unit';
 import { Lancer } from '../entities/units/Lancer';
@@ -29,6 +27,8 @@ import { Snake } from '../entities/units/Snake';
 import { Spider } from '../entities/units/Spider';
 import { Turtle } from '../entities/units/Turtle';
 import { Gold } from '../entities/resources/Gold';
+import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
+import { Warrior } from '../entities/units/Warrior';
 
 export class GameScene extends Scene {
     projectiles!: Phaser.Physics.Arcade.Group
@@ -100,28 +100,28 @@ export class GameScene extends Scene {
             this.selectedEntity = undefined
         });
 
-        const archer = new Archer(this, 300, 200, "BLACK")
-        const warrior = new Warrior(this, 700, 500, "BLACK")
-        const warrior1 = new Warrior(this, 600, 500, "RED")
-        const monk = new Monk(this, 200, 200, "BLACK")
-        const lancer = new Lancer(this, 100, 100, "BLUE")
-        const pawn = new Pawn(this, 600, 600, "RED")
-        const archery = new Archery(this, 380, 570, 'BLUE')
-        const monarch = new Monastery(this, 500, 650, "YELLOW")
-        const barrack = new Barracks(this, 300, 300, "PURPLE")
-        const house1 = new House1(this, 900, 300, "RED")
-        const tower = new Tower(this, 900, 500, "BLUE")
-        const castle = new Castle(this, 900, 700, "PURPLE")
+        const warrior = new Warrior(this, 700, 500, 1, "BLACK")
+        const warrior1 = new Warrior(this, 600, 500, 1, "RED")
+        const archer = new Archer(this, 300, 200, 1, "BLACK")
+        const monk = new Monk(this, 200, 200, 1, "BLACK")
+        const lancer = new Lancer(this, 100, 100, 1, "BLUE")
+        const pawn = new Pawn(this, 600, 600, 1, "RED")
+        const archery = new Archery(this, 380, 570, 1, 'BLUE')
+        const monarch = new Monastery(this, 500, 650, 1, "YELLOW")
+        const barrack = new Barracks(this, 300, 300, 1, "PURPLE")
+        const house1 = new House1(this, 900, 300, 1, "RED")
+        const tower = new Tower(this, 900, 500, 1, "BLUE")
+        const castle = new Castle(this, 900, 700, 1, "PURPLE")
 
         const tree = new Tree(this, 1000, 300, 0)
         const sheep = new Sheep(this, 1100, 300)
 
-        new Cave(this, 1350, 300)
-        new Bear(this, 1100, 600)
-        new Lizard(this, 1000, 700)
-        new Snake(this, 1200, 700)
-        new Spider(this, 1300, 700)
-        new Turtle(this, 1150, 800)
+        new Cave(this, 1350, 300, 1)
+        new Bear(this, 1100, 600, 1)
+        new Lizard(this, 1000, 700, 1)
+        new Snake(this, 1200, 700, 1)
+        new Spider(this, 1300, 700, 1)
+        new Turtle(this, 1150, 800, 1)
 
         for(let i = 0; i < 6; i++){
             new Gold(this, 800 + 100*i, 400, i)

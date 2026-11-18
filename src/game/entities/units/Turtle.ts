@@ -3,8 +3,8 @@ import { TURTLE_SPRITESHEETS } from '../../configs/spritesheets/units/turtle';
 import { TURTLE_ANIMATIONS } from '../../configs/animations/units/turtle';
 import { TURTLE_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
-import { GameScene } from '../../scenes/GameScene';
 import { TURTLE_HP_BAR } from '../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../types/configs';
 
 export class Turtle extends Unit {
     protected hp = TURTLE_PROPERTIES.MAX_HP
@@ -12,20 +12,15 @@ export class Turtle extends Unit {
     constructor(
         scene: Phaser.Scene,
         x: number,
-        y: number
+        y: number,
+        factionId: number
     ) {
-        const spritesheet = TURTLE_SPRITESHEETS.IDLE
-        super(scene, x, y, spritesheet.key);
+        super(scene, x, y, factionId);
+        this.init()
+    }
 
-        const gameScene = scene as GameScene
-        gameScene.add.existing(this);
-        gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
-
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        this.setCollideWorldBounds(true);
-        this.play(TURTLE_ANIMATIONS.IDLE)
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return TURTLE_SPRITESHEETS.IDLE
     }
 
     guardIn(){

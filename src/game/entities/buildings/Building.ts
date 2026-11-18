@@ -1,27 +1,36 @@
 import * as Phaser from "phaser"
 import { Entity } from "../Entity"
 import { Unit } from "../units/Unit"
-import { BuildingColor } from "../../types/buildings"
-import { GameScene } from "../../scenes/GameScene"
+import { SpritesheetConfig } from "../../types/configs"
+import { FactionEntity } from "../FactionEntity"
 
-export abstract class Building extends Entity{
-    protected color?: BuildingColor
+export abstract class Building extends FactionEntity{
+    public factionId: number
     protected hp: number = this.getMaxHp()
 
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string, color?: BuildingColor){
-        super(scene, x, y, texture)
-
-        const gameScene = scene as GameScene
-        gameScene.entities.add(this)
-
-        this.color = color
-        this.setDepth(40)
-    }
-
+    abstract getDefaultSpritesheet(): SpritesheetConfig
     abstract getHeight(): number
     abstract getWidth(): number
     abstract update(): void
 
+    playIdle(): void {}
+
+    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture: string = ""){
+        super(scene, x, y, texture)
+        this.factionId = factionId
+    }
+
+    init(){
+        const spritesheet = this.getDefaultSpritesheet()
+        this.setTexture(spritesheet.key, 0)
+
+        this.scene.add.existing(this);
+        this.scene.physics.add.existing(this);
+
+        this.setSize(spritesheet.size.width, spritesheet.size.height)
+        this.setScale(spritesheet.scale)
+        this.playIdle()
+    }
     takeDamage(enemy: Unit){
         this.hp -= enemy.getDamage()
         this.updateHpBar()

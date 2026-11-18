@@ -3,8 +3,8 @@ import { BEAR_SPRITESHEETS } from '../../configs/spritesheets/units/bear';
 import { BEAR_ANIMATIONS } from '../../configs/animations/units/bear';
 import { BEAR_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
-import { GameScene } from '../../scenes/GameScene';
 import { BEAR_HP_BAR } from '../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../types/configs';
 
 export class Bear extends Unit {
     protected hp = BEAR_PROPERTIES.MAX_HP
@@ -12,22 +12,16 @@ export class Bear extends Unit {
     constructor(
         scene: Phaser.Scene,
         x: number,
-        y: number
+        y: number,
+        factionId: number
     ) {
-        const spritesheet = BEAR_SPRITESHEETS.IDLE
-        super(scene, x, y, spritesheet.key);
-
-        const gameScene = scene as GameScene
-        gameScene.add.existing(this);
-        gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
-
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        this.setCollideWorldBounds(true);
-        this.play(BEAR_ANIMATIONS.IDLE)
+        super(scene, x, y, factionId);
+        this.init()
     }
 
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return BEAR_SPRITESHEETS.IDLE
+    }
     getDamage(): number {
         return BEAR_PROPERTIES.DAMAGE
     }
