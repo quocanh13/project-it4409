@@ -5,6 +5,9 @@ import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { ARCHERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
+import { UNIT_COLOR, UnitType } from '../../types/units';
+import { Archer } from '../units/Archer';
+import { randomInt } from '../../utils/random';
 
 
 export class Archery extends Building {
@@ -40,9 +43,12 @@ export class Archery extends Building {
     protected getHpBarScale() {
         return ARCHERY_HP_BAR
     }
-
     update(): void {
         
     }
-    
+    spawnUnit(unitType: UnitType): void {
+        const colorIndex = randomInt(0, 4)
+        if(unitType == "ARCHER")
+            new Archer(this.scene, this.x, this.y, this.factionId, UNIT_COLOR[colorIndex])
+    }
 }

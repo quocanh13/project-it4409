@@ -5,6 +5,9 @@ import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { MONASTERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
+import { UNIT_COLOR, UnitType } from '../../types/units';
+import { Monk } from '../units/Monk';
+import { randomInt } from '../../utils/random';
 
 
 export class Monastery extends Building {
@@ -44,5 +47,9 @@ export class Monastery extends Building {
     update(): void {
         
     }
-    
+    spawnUnit(unitType: UnitType): void {
+        const colorIndex = randomInt(0, 4)
+        if(unitType == "MONK")
+            new Monk(this.scene, this.x, this.y, this.factionId, UNIT_COLOR[colorIndex])
+    }
 }

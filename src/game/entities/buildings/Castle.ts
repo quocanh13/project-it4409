@@ -5,6 +5,7 @@ import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { CASTLE_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
+import { UnitType } from '../../types/units';
 
 
 export class Castle extends Building {
@@ -42,5 +43,7 @@ export class Castle extends Building {
     update(): void {
         
     }
-    
+    spawnUnit(_unitType: UnitType): void {
+        
+    }
 }

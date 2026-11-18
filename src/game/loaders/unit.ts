@@ -6,7 +6,7 @@ import { SNAKE_SPRITESHEETS } from "../configs/spritesheets/units/snake";
 import { SPIDER_SPRITESHEETS } from "../configs/spritesheets/units/spider";
 import { TURTLE_SPRITESHEETS } from "../configs/spritesheets/units/turtle";
 import { AnimationConfig, SpritesheetConfig } from "../types/configs";
-import { UnitType, UNIT_TYPE } from "../types/units";
+import { HumanUnitType, HUMAN_UNIT_TYPE } from "../types/units";
 import { UNITS_ANIMATIONS } from "../configs/animations/units/unit";
 import { BEAR_ANIMATIONS_ARRAY } from "../configs/animations/units/bear";
 import { LIZARD_ANIMATIONS_ARRAY } from "../configs/animations/units/lizard";
@@ -33,7 +33,7 @@ const CAVEBORN_ANIMATIONS_ARRAY: AnimationConfig[] = [
 export class UnitLoader {
     static loadSpritesheets(
         scene: Phaser.Scene,
-        units: UnitType[] = UNIT_TYPE.slice(0)
+        units: HumanUnitType[] = HUMAN_UNIT_TYPE.slice(0)
     ): void {
         for(const unit of units){
             for (const [_color, actions] of Object.entries(UNITS_SPRITESHEETS[unit])) {
@@ -64,7 +64,7 @@ export class UnitLoader {
 
     static createAnimations(
         scene: Phaser.Scene,
-        units: UnitType[] = UNIT_TYPE.slice(0)
+        units: HumanUnitType[] = HUMAN_UNIT_TYPE.slice(0)
     ): void {
         for(const unit of units){
             for (const [_color, actions] of Object.entries(UNITS_ANIMATIONS[unit])) {

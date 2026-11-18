@@ -1,3 +1,15 @@
+import { Archer } from "../entities/units/Archer"
+import { Bear } from "../entities/units/Bear"
+import { Lancer } from "../entities/units/Lancer"
+import { Lizard } from "../entities/units/Lizard"
+import { Monk } from "../entities/units/Monk"
+import { Pawn } from "../entities/units/Pawn"
+import { Snake } from "../entities/units/Snake"
+import { Spider } from "../entities/units/Spider"
+import { Turtle } from "../entities/units/Turtle"
+import { Unit } from "../entities/units/Unit"
+import { Warrior } from "../entities/units/Warrior"
+
 export const WARRIOR_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
 export const WARRIOR_ACTION = ["IDLE", "RUN", "ATTACK1", "ATTACK2", "GUARD"] as const
 export type WarriorColor = typeof WARRIOR_COLOR[number]
@@ -59,13 +71,14 @@ export type LancerColor = typeof LANCER_COLOR[number]
 export type LancerDirection = typeof LANCER_DIRECTION[number]
 export type LancerAction = typeof LANCER_ACTION[number]
 
-export const UNIT_TYPE = ["PAWN", "WARRIOR", "MONK", "ARCHER", "LANCER"] as const
-export type UnitType = typeof UNIT_TYPE[number]
 export const UNIT_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
 export type UnitColor = typeof UNIT_COLOR[number]
 
 export const CAVEBORN_UNIT_TYPE = ["BEAR", "LIZARD", "SNAKE", "SPIDER", "TURTLE"] as const
 export type CavebornUnitType = typeof CAVEBORN_UNIT_TYPE[number]
+
+export const HUMAN_UNIT_TYPE = ["PAWN", "WARRIOR", "MONK", "ARCHER", "LANCER"] as const
+export type HumanUnitType = typeof HUMAN_UNIT_TYPE[number]
 
 export const CAVEBORN_ACTION = [
     "IDLE",
@@ -76,3 +89,19 @@ export const CAVEBORN_ACTION = [
     "GUARD_OUT"
 ] as const
 export type CavebornAction = typeof CAVEBORN_ACTION[number]
+
+export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE"] as const
+export type UnitType = typeof UNIT_TYPES[number]
+export const UNIT_MAPPING: Record<UnitType, typeof Unit> = {
+    ARCHER: Archer,
+    WARRIOR: Warrior,
+    LANCER: Lancer,
+    MONK: Monk,
+    PAWN: Pawn,
+    BEAR: Bear,
+    LIZARD: Lizard,
+    TURTLE: Turtle,
+    SNAKE: Snake,
+    SPIDER: Spider
+}
+

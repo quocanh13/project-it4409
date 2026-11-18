@@ -1,3 +1,5 @@
+import { UnitType } from "./units"
+
 export const BUILDING_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
 export type BuildingColor = typeof BUILDING_COLOR[number]
 
@@ -13,6 +15,8 @@ export const BUILDING_TYPE = [
 ] as const
 export type BuildingType = typeof BUILDING_TYPE[number]
 
-export interface BuildingBasicProperty {
-    hp: number
+export interface BuildingProperty {
+    MAX_HP: number,
+    MAX_CAPACITY: number,
+    CAN_SPAWN: UnitType[]
 }

@@ -5,6 +5,10 @@ import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { BARRACKS_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
+import { UNIT_COLOR, UnitType } from '../../types/units';
+import { Warrior } from '../units/Warrior';
+import { Lancer } from '../units/Lancer';
+import { randomInt } from '../../utils/random';
 
 
 export class Barracks extends Building {
@@ -43,5 +47,11 @@ export class Barracks extends Building {
     update(): void {
         
     }
-    
+    spawnUnit(unitType: UnitType): void {
+        const colorIndex = randomInt(0, 4)
+        if(unitType == "WARRIOR")
+            new Warrior(this.scene, this.x, this.y, this.factionId, UNIT_COLOR[colorIndex])
+        if(unitType == "LANCER")
+            new Lancer(this.scene, this.x, this.y, this.factionId, UNIT_COLOR[colorIndex])
+    }
 }

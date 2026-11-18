@@ -1,8 +1,8 @@
 import * as Phaser from "phaser"
-import { Entity } from "../Entity"
 import { Unit } from "../units/Unit"
 import { SpritesheetConfig } from "../../types/configs"
 import { FactionEntity } from "../FactionEntity"
+import { UnitType } from "../../types/units"
 
 export abstract class Building extends FactionEntity{
     public factionId: number
@@ -12,6 +12,7 @@ export abstract class Building extends FactionEntity{
     abstract getHeight(): number
     abstract getWidth(): number
     abstract update(): void
+    abstract spawnUnit(unitType: UnitType): void
 
     playIdle(): void {}
 

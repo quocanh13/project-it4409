@@ -5,6 +5,12 @@ import { CAVE_ANIMATION } from "../../configs/animations/buildings"
 import { CAVE_PROPERTIES } from "../../configs/properties/building"
 import { CAVE_HP_BAR } from "../../ui/hp_bar/config/buildings"
 import { SpritesheetConfig } from "../../types/configs"
+import { UnitType } from "../../types/units"
+import { Bear } from "../units/Bear"
+import { Lizard } from "../units/Lizard"
+import { Snake } from "../units/Snake"
+import { Spider } from "../units/Spider"
+import { Turtle } from "../units/Turtle"
 
 export class Cave extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, factionId: number) {
@@ -37,5 +43,17 @@ export class Cave extends Building {
 
     update(): void {
 
+    }
+    spawnUnit(unitType: UnitType): void {
+        if(unitType == "BEAR")
+            new Bear(this.scene, this.x, this.y, this.factionId)
+        if(unitType == "SNAKE")
+            new Snake(this.scene, this.x, this.y, this.factionId)
+        if(unitType == "SPIDER")
+            new Spider(this.scene, this.x, this.y, this.factionId)
+        if(unitType == "TURTLE")
+            new Turtle(this.scene, this.x, this.y, this.factionId)
+        if(unitType == "LIZARD")
+            new Lizard(this.scene, this.x, this.y, this.factionId)
     }
 }
