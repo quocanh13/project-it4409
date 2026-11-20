@@ -90,7 +90,7 @@ export class Pawn extends Unit {
     getWidth(): number {
         return PAWN_BASE_SPRITESHEET.size.width * PAWN_BASE_SPRITESHEET.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return PAWN_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {
@@ -116,67 +116,32 @@ export class Pawn extends Unit {
         return PAWN_HP_BAR.topDistanceRatio
     }
 
-    canUseAbility(target: Entity){
-        if(!(target instanceof Resource)) return false
-        if(target != this.attackTarget || !this.isUsingAbility || !target.active) return false
-        if(!this.isTargetInRange(target, this.getAttackRange())) return false
-        return true
+    isValidTarget(target: Entity): boolean {
+        if(!target.active) return false
+        return target instanceof Resource
     }
 
-    useAbility(target: Entity){
-        if(!this.canUseAbility(target)){
-            this.idle()
-            this.cancelUseAbility()
-            return
-        }
-        this.isPicking = false
-        this.clearUseAbilityCallback()
-
-        const targetX = target.body!.x + target.body!.width / 2
-        if(targetX < this.body!.x)
-            this.setFlipX(true)
-        else
-            this.setFlipX(false)
-        if(target instanceof Tree){
-            this.actionType = "TREE"
-        } else if(target instanceof Sheep){
-            this.actionType = "SHEEP"
-        } else if(target instanceof Gold){
-            this.actionType = "GOLD"
-        } else {
-            this.actionType = "NONE"
-        }
-        this.playUseAbility()
-
-        this.useAbilityCompleCallback = () => {
-            this.idle()
-
-            if(!this.canUseAbility(target)) return
-
-            if(target.takeDamage(this)){
-                this.isPicking = true
-                this.clearUseAbilityCallback()
-                this.cancelUseAbility()
-            }
-
-            const callback = this.useAbilityCompleCallback
-            setTimeout(()=>{
-                if(this.useAbilityCompleCallback !== callback) return
-                this.useAbility(target)
-            }, PAWN_PROPERTIES.ATTACK_DELAY)
-        }
-
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-    }
-
-    takeDamage(enemy: Unit){
-        const enemyDamage = enemy.getDamage()
-        this.hp -= enemyDamage
-        this.updateHpBar()
-        if(this.hp <= 0){
-            this.die()
-            return true
-        }
+    canCounter(): boolean {
         return false
+    }
+
+    changeToUseAbilityState(target: Entity){
+        this.isPicking = false
+        if(target instanceof Tree)
+            this.actionType = "TREE"
+        else if(target instanceof Sheep)
+            this.actionType = "SHEEP"
+        else if(target instanceof Gold)
+            this.actionType = "GOLD"
+        else
+            this.actionType = "NONE"
+        super.changeToUseAbilityState(target)
+    }
+
+    useAbilityOnTarget(target: Entity): boolean {
+        if(!(target instanceof Resource)) return true
+        const destroyed = target.takeDamage(this)
+        if(destroyed) this.isPicking = true
+        return destroyed
     }
 }

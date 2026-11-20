@@ -96,12 +96,12 @@ export class GameScene extends Scene {
             this.hideHpBar()
             if (!this.selectedEntity) return;
             if(this.selectedEntity instanceof Unit)
-                this.selectedEntity.moveTo(pointer.worldX, pointer.worldY);
+                this.selectedEntity.changeToMoveSate(pointer.worldX, pointer.worldY);
             this.selectedEntity = undefined
         });
 
-        const warrior = new Warrior(this, 700, 500, 1, "BLACK")
-        const warrior1 = new Warrior(this, 600, 500, 1, "RED")
+        const warrior = new Warrior(this, 700, 500, 2, "BLACK")
+        const warrior1 = new Warrior(this, 600, 500, 2, "RED")
         const archer = new Archer(this, 300, 200, 1, "BLACK")
         const monk = new Monk(this, 200, 200, 1, "BLACK")
         const lancer = new Lancer(this, 100, 100, 1, "BLUE")
@@ -147,7 +147,7 @@ export class GameScene extends Scene {
             return
         }
         if(this.selectedEntity instanceof Unit)
-            this.selectedEntity.interact(entity)
+            this.selectedEntity.changeToUseAbilityState(entity, true)
         this.selectedEntity = undefined
     }
 

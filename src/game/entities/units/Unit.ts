@@ -5,14 +5,12 @@ import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
 import { DEPTH } from "../../configs/game"
 import { FactionEntity } from "../FactionEntity"
+import { ApproachingTargetState, DeathState, IdleState, MoveState, UnitState, UseAbilityState } from "./states/UnitState"
 
 export abstract class Unit extends FactionEntity{
+    protected unitState!: UnitState
     public factionId: number
-    protected attackTarget?: Entity
-    protected isUsingAbility: boolean = false
-    protected isMoving = false
-    protected moveToX?: number
-    protected moveToY?: number
+
     protected useAbilityCompleCallback?: (
         animation: Phaser.Animations.Animation,
         frame: Phaser.Animations.AnimationFrame
@@ -24,7 +22,7 @@ export abstract class Unit extends FactionEntity{
     abstract getHeight(): number
     abstract getWidth(): number
     abstract getSpeed(): number
-    abstract getAttackRange(): number
+    abstract getUseAbilityRange(): number
     abstract getUseAbilityDelay(): number
     
     abstract playIdle(): void
@@ -34,6 +32,7 @@ export abstract class Unit extends FactionEntity{
     constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture = ""){
         super(scene, x, y, texture)
         this.factionId = factionId
+        this.unitState = new IdleState(this)
     }
 
     init(){
@@ -51,34 +50,28 @@ export abstract class Unit extends FactionEntity{
         this.setCollideWorldBounds(true);
         this.playIdle()
     }
-
-    idle(){
-        if(!this.active) return
-
-        this.playIdle()
-        this.setVelocityX(0)
-        this.setVelocityY(0)
-    }
-    moveTo(x: number, y: number){
-        this.clearUseAbilityCallback()
-        this.cancelUseAbility()
-
-        this.moveToX = x
-        this.moveToY = y
-        this.isMoving = true
-
-        if(this.moveToX < this.x) this.setFlipX(true)
-        else this.setFlipX(false)
-
+    moveStraightTo(x: number, y: number){
         this.playMove()
         this.scene.physics.moveTo(this, x, y, this.getSpeed());
     }
-    protected isTargetInRange(
-        target: Entity,
-        range: number
+    faceToward(x: number){
+        if(!this.body) return
+        if(this.body!.x > x) this.setFlipX(true)
+        else this.setFlipX(false)
+    }
+    
+    isValidTarget(target?: Entity): boolean{
+        if(!target || !target.active) return false
+        if(!(target instanceof Unit) && !(target instanceof Building)) return false
+        if(target.factionId == this.factionId) return false
+        return true
+    }
+    isTargetInRange(
+        target?: Entity,
     ): boolean {
-        if(!this.body || !target.body) return false
+        if(!this.body || !target || !target.body) return false
 
+        const range = this.getUseAbilityRange()
         const selfLeft = this.body.x
         const selfRight = this.body.x + this.body.width
         const selfTop = this.body.y
@@ -94,54 +87,15 @@ export abstract class Unit extends FactionEntity{
 
         return Math.hypot(gapX, gapY) <= range
     }
-    canUseAbility(target: Entity): boolean {
-        if(target != this.attackTarget || !this.isUsingAbility || !target.active) return false
-        if(!(target instanceof Unit || target instanceof Building)) return false
-        if(this.factionId == target.factionId) return false
-        if(!this.isTargetInRange(target, this.getAttackRange())) return false
+    canUseAbility(target?: Entity): boolean {
+        if(!this.isValidTarget(target)) return false
+        if(!this.isTargetInRange(target)) return false
         return true
     }
-    useAbility(target: Entity){
-        if(target != this.attackTarget || !this.isUsingAbility) return
-        if(!this.canUseAbility(target)){
-            this.idle()
-            this.cancelUseAbility()
-            return
-        }
-        const moveToX = target.body!.x + target.body!.width / 2
-        if(moveToX < this.body!.x)
-            this.setFlipX(true)
-        else 
-            this.setFlipX(false)
-
-        this.playUseAbility()
-        this.useAbilityCompleCallback = () => {
-            this.idle()
-            if(!this.canUseAbility(target)) return
-            target.takeDamage(this)
-            
-            setTimeout(()=>{
-                if(!this.useAbilityCompleCallback) return
-                this.useAbility(target)
-            }, this.getUseAbilityDelay())
-            
-        }
-
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+    useAbilityOnTarget(target: Entity): boolean {
+        return target.takeDamage(this)
     }
-    protected cancelUseAbility(){
-        this.isUsingAbility = false
-        this.attackTarget = undefined
-    }
-    protected clearUseAbilityCallback(){
-        if(!this.useAbilityCompleCallback) return
 
-        this.off(
-            Phaser.Animations.Events.ANIMATION_COMPLETE,
-            this.useAbilityCompleCallback
-        )
-        this.useAbilityCompleCallback = undefined
-    }
 
     updateHpBar(){
         const p = this.hp/this.getMaxHp()
@@ -151,6 +105,10 @@ export abstract class Unit extends FactionEntity{
         this.hp = Math.min(this.hp + healedHp, this.getMaxHp())
         this.updateHpBar()
     }
+    canCounter(){
+        if(this.unitState instanceof MoveState || this.unitState instanceof UseAbilityState) return false
+        return true
+    }
     takeDamage(attacker: Unit): boolean {
         this.hp -= attacker.getDamage()
         this.updateHpBar()
@@ -158,42 +116,41 @@ export abstract class Unit extends FactionEntity{
             this.destroy()
             return true
         }
-        if(!this.isUsingAbility) this.interact(attacker)
+        if(this.canCounter()) this.changeToUseAbilityState(attacker, true)
         return false
     }
 
-    interact(target: Entity): void {
-        if (!this.isTargetInRange(target, this.getAttackRange())) return
-        if(target == this.attackTarget) return
-
-        this.isUsingAbility = true
-        this.attackTarget = target
-        this.useAbility(target)
-    }
     update(){
         super.update()
-        if (!this.isMoving) return;
-
-        const distance = Phaser.Math.Distance.Between(
-            this.x,
-            this.y,
-            this.moveToX!,
-            this.moveToY!
-        );
-
-        if (distance <= 5) {
-            this.setVelocity(0, 0);
-            this.isMoving = false;
-            this.moveToX = undefined
-            this.moveToY = undefined
-            this.idle();
-        }
-    }
-    die(){
-        this.destroy()
+        this.unitState.update()
     }
     destroy(fromScene?: boolean){
+        this.unitState?.exit()
         this.hpBar?.destroy()
+        this.active = false
         super.destroy(fromScene)
+    }
+    changeState(unitState: UnitState){
+        if(!this.active) return
+        this.unitState.exit()
+        this.unitState = unitState
+        this.unitState.enter()
+    }
+    changeToIdleState(){
+        this.changeState(new IdleState(this))
+    }
+    changeToMoveSate(x: number, y: number){
+        this.changeState(new MoveState(this, x, y))
+    }
+    changeToUseAbilityState(target: Entity, isChasingTarget = false){
+        this.changeState(new UseAbilityState(this, target, isChasingTarget))
+    }
+    changeToDeathState(){
+        const unitState = new DeathState(this)
+        this.changeState(unitState)
+    }
+    changeToApproachingTarget(target: Entity){
+        const approachingState = new ApproachingTargetState(this, target)
+        this.changeState(approachingState)
     }
 }

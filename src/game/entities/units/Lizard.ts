@@ -39,7 +39,7 @@ export class Lizard extends Unit {
     getWidth(): number {
         return LIZARD_SPRITESHEETS.IDLE.size.width * LIZARD_SPRITESHEETS.IDLE.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return LIZARD_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {

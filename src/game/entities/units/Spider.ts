@@ -34,7 +34,7 @@ export class Spider extends Unit {
     getWidth(): number {
         return SPIDER_SPRITESHEETS.IDLE.size.width * SPIDER_SPRITESHEETS.IDLE.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return SPIDER_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {

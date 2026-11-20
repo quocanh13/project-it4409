@@ -1,15 +1,3 @@
-import { Archer } from "../entities/units/Archer"
-import { Bear } from "../entities/units/Bear"
-import { Lancer } from "../entities/units/Lancer"
-import { Lizard } from "../entities/units/Lizard"
-import { Monk } from "../entities/units/Monk"
-import { Pawn } from "../entities/units/Pawn"
-import { Snake } from "../entities/units/Snake"
-import { Spider } from "../entities/units/Spider"
-import { Turtle } from "../entities/units/Turtle"
-import { Unit } from "../entities/units/Unit"
-import { Warrior } from "../entities/units/Warrior"
-
 export const WARRIOR_COLOR = ["BLUE", "BLACK", "PURPLE", "YELLOW", "RED"] as const
 export const WARRIOR_ACTION = ["IDLE", "RUN", "ATTACK1", "ATTACK2", "GUARD"] as const
 export type WarriorColor = typeof WARRIOR_COLOR[number]
@@ -92,16 +80,4 @@ export type CavebornAction = typeof CAVEBORN_ACTION[number]
 
 export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE"] as const
 export type UnitType = typeof UNIT_TYPES[number]
-export const UNIT_MAPPING: Record<UnitType, typeof Unit> = {
-    ARCHER: Archer,
-    WARRIOR: Warrior,
-    LANCER: Lancer,
-    MONK: Monk,
-    PAWN: Pawn,
-    BEAR: Bear,
-    LIZARD: Lizard,
-    TURTLE: Turtle,
-    SNAKE: Snake,
-    SPIDER: Spider
-}
 

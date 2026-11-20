@@ -10,8 +10,6 @@ import { SpritesheetConfig } from '../../types/configs';
 export class Warrior extends Unit {
     protected hp = WARRIOR_PROPERTIES.MAX_HP;
     private color!: WarriorColor
-    
-    isMoving: boolean = false
 
     constructor(
         scene: Phaser.Scene, 
@@ -40,7 +38,7 @@ export class Warrior extends Unit {
     getWidth(): number {
         return WARRIOR_BASE_SPRITESHEET.size.width * WARRIOR_BASE_SPRITESHEET.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return WARRIOR_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {

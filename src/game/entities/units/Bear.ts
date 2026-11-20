@@ -34,7 +34,7 @@ export class Bear extends Unit {
     getWidth(): number {
         return BEAR_SPRITESHEETS.IDLE.size.width * BEAR_SPRITESHEETS.IDLE.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return BEAR_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {

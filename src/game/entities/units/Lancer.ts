@@ -69,7 +69,7 @@ export class Lancer extends Unit {
     getWidth(): number {
         return LANCER_BASE_SPRITESHEET.size.width * LANCER_BASE_SPRITESHEET.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return LANCER_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {
@@ -95,33 +95,8 @@ export class Lancer extends Unit {
         return LANCER_HP_BAR.topDistanceRatio
     }
 
-    useAbility(target: Entity){
-        if(!this.canUseAbility(target)){
-            this.idle()
-            this.cancelUseAbility()
-            return
-        }
-
-        this.clearUseAbilityCallback()
-
+    changeToUseAbilityState(target: Entity){
         this.attackDirection = this.getDirectionTo(target)
-
-        this.playUseAbility()
-
-        this.useAbilityCompleCallback = () => {
-            this.defend(this.attackDirection)
-
-            if(!this.canUseAbility(target)) return
-
-            target.takeDamage(this)
-
-            const callback = this.useAbilityCompleCallback
-            setTimeout(()=>{
-                if(this.useAbilityCompleCallback !== callback) return
-                this.useAbility(target)
-            }, LANCER_PROPERTIES.ATTACK_DELAY)
-        }
-
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        super.changeToUseAbilityState(target)
     }
 }

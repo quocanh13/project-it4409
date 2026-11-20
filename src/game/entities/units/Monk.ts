@@ -14,8 +14,6 @@ export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
     private color!: MonkColor
 
-    isHealing: boolean = false
-
     private healTarget?: Unit
     private healEffect?: Phaser.GameObjects.Sprite
 
@@ -34,12 +32,6 @@ export class Monk extends Unit {
     getDefaultSpritesheet(): SpritesheetConfig {
         return MONK_SPRITESHEETS[this.color].IDLE
     }
-
-    moveTo(x: number, y: number){
-        this.cancelHeal()
-        super.moveTo(x, y)
-    }
-
     getDamage(): number {
         return MONK_PROPERTIES.DAMAGE
     }
@@ -52,7 +44,7 @@ export class Monk extends Unit {
     getWidth(): number {
         return MONK_BASE_SPRITESHEET.size.width * MONK_BASE_SPRITESHEET.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return MONK_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {
@@ -77,25 +69,16 @@ export class Monk extends Unit {
         return MONK_HP_BAR.topDistanceRatio
     }
 
-    canUseAbility(target: Entity){
+    isValidTarget(target: Entity): boolean {
+        if(!target.active) return false
         if(!(target instanceof Unit)) return false
-        if(target.factionId != this.factionId) return false
-        if(target != this.healTarget || !this.isHealing || !target.active) return false
-        if(!this.isTargetInRange(target, this.getAttackRange())) return false
-        return true
+        return target.factionId == this.factionId
     }
 
-    useAbility(target: Entity){
-        if(!this.canUseAbility(target)){
-            this.idle()
-            this.cancelHeal()
-            return
-        }
+    useAbilityOnTarget(target: Entity): boolean {
+        if(!(target instanceof Unit)) return true
 
-        this.clearUseAbilityCallback()
-
-        this.playUseAbility()
-
+        this.healTarget = target
         this.healEffect?.destroy()
 
         const healEffect = this.scene.add.sprite(
@@ -114,51 +97,21 @@ export class Monk extends Unit {
             healEffect.destroy()
         })
 
-        this.useAbilityCompleCallback = () => {
-            this.idle()
-
-            if(!this.canUseAbility(target)) return
-            const unit = target as Unit
-            unit.takeHealing(MONK_PROPERTIES.DAMAGE)
-            const callback = this.useAbilityCompleCallback
-            setTimeout(()=>{
-                if(this.useAbilityCompleCallback !== callback) return
-                this.useAbility(target)
-            }, MONK_PROPERTIES.ATTACK_DELAY)
-        }
-
-        this.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        target.takeHealing(MONK_PROPERTIES.DAMAGE)
+        return false
     }
 
     cancelHeal(){
-        this.clearUseAbilityCallback()
-        this.isHealing = false
+        this.healEffect?.destroy()
+        this.healEffect = undefined
         this.healTarget = undefined
-    }
-
-    takeDamage(attacker: Unit): boolean {
-        this.hp -= attacker.getDamage()
-        this.updateHpBar()
-        if(this.hp <= 0){
-            this.destroy()
-            return true
-        }
-        return false
+        this.changeToIdleState()
     }
 
     update(){
         super.update()
-        if (this.isHealing && this.healEffect && this.healTarget) {
+        if (this.healEffect && this.healTarget) {
             this.healEffect.setPosition(this.healTarget.x, this.healTarget.y)
         }
-    }
-
-    interact(target: Entity): void {
-        if(!(target instanceof Unit)) return
-        if (!this.isTargetInRange(target, this.getAttackRange())) return
-        if(target == this.healTarget) return
-        this.isHealing = true
-        this.healTarget = target
-        this.useAbility(target)
     }
 }

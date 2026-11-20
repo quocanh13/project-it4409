@@ -34,7 +34,7 @@ export class Snake extends Unit {
     getWidth(): number {
         return SNAKE_SPRITESHEETS.IDLE.size.width * SNAKE_SPRITESHEETS.IDLE.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return SNAKE_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {

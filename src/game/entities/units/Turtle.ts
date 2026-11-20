@@ -43,7 +43,7 @@ export class Turtle extends Unit {
     getWidth(): number {
         return TURTLE_SPRITESHEETS.IDLE.size.width * TURTLE_SPRITESHEETS.IDLE.scale
     }
-    getAttackRange(): number {
+    getUseAbilityRange(): number {
         return TURTLE_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {
