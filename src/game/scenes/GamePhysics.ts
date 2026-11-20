@@ -41,7 +41,7 @@ export class GamePhysics{
             ) => {
                 const arrow = object1 as Projectile
                 const target = object2 as Entity
-                if(target == arrow.shooter) return
+                if(target == arrow.shooter || target != arrow.target) return
                 target.takeDamage(arrow.shooter)
                 arrow.destroy()
         }

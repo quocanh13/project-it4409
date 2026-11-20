@@ -1,9 +1,9 @@
 import * as Phaser from 'phaser';
 import { ARCHER_ARROW_SPRITESHEET } from "../../configs/spritesheets/projectiles/archer_arrow";
 import { Projectile } from './Projectile';
-import { GameScene } from '../../scenes/GameScene';
 import { Archer } from '../units/Archer';
 import { SpritesheetConfig } from '../../types/configs';
+import { Entity } from '../Entity';
 
 export class ArcherArrow extends Projectile{
     static ACCELERATION_Y = 400
@@ -18,10 +18,11 @@ export class ArcherArrow extends Projectile{
         targetY: number,
         v: number,
         alpha: number,
-        factionId: number
+        factionId: number,
+        target: Entity | undefined = undefined, texture = ""
     ) {
         const spritesheet = ARCHER_ARROW_SPRITESHEET
-        super(scene, shooter, shooter.x, shooter.y, factionId, spritesheet.key);
+        super(scene, shooter, shooter.x, shooter.y, factionId, target, spritesheet.key);
 
         this.init()
 

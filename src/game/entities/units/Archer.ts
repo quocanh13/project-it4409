@@ -76,7 +76,7 @@ export class Archer extends Unit {
             ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
-        new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId);
+        new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId, target);
     }
 
     changeToUseAbilityState(target: Entity): void {
