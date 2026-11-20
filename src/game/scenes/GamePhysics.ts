@@ -6,11 +6,11 @@ import { Resource } from "../entities/resources/Resource"
 import { Building } from "../entities/buildings/Building"
 
 export class GamePhysics{
-    private units: Phaser.Physics.Arcade.Group
-    private projectiles: Phaser.Physics.Arcade.Group
-    private resources: Phaser.Physics.Arcade.Group
-    private buildings: Phaser.Physics.Arcade.Group
-    private entities: Phaser.Physics.Arcade.Group
+    public units: Phaser.Physics.Arcade.Group
+    public projectiles: Phaser.Physics.Arcade.Group
+    public resources: Phaser.Physics.Arcade.Group
+    public buildings: Phaser.Physics.Arcade.Group
+    public entities: Phaser.Physics.Arcade.Group
 
     constructor(
         private scene: Phaser.Scene

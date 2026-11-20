@@ -1,6 +1,8 @@
 import * as Phaser from "phaser"
 import { Entity } from "../../Entity";
 import { Unit } from "../Unit";
+import { Building } from "../../buildings/Building";
+import { Resource } from "../../resources/Resource";
 
 export interface UnitState {
     enter(): void
@@ -49,36 +51,33 @@ export class UseAbilityState implements UnitState {
     constructor(
         private unit: Unit, 
         private target?: Entity,
-        private isChaseTarget = false
+        private isChaseTarget = false,
+        private isFindNewTarget = false
     ) {
         this.target = target
         this.useAbilityCompleCallback = () => {
             if(!this.unit.isValidTarget(this.target))
-                return this.unit.changeToIdleState()
-            if(!this.unit.isTargetInRange(this.target)){
-                if(this.isChaseTarget) 
-                    return this.unit.changeToApproachingTarget(this.target!)
-                else 
-                    return this.unit.changeToIdleState()
-            }
-            if(!this.unit.canUseAbility(this.target) || this.unit.useAbilityOnTarget(this.target!))
-                return this.unit.changeToIdleState()
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.unit.canUseAbility(this.target) || this.unit.useAbilityOnTarget(this.target!)) 
+                return this.handleCannotUseAbilityOnTarget()
+
             this.unit.faceToward(this.target!.x)
             this.unit.playIdle()
 
             this.timer = setTimeout(()=> {
-                if(!this.unit.isValidTarget(this.target))
-                    return this.unit.changeToIdleState()
+                if(!this.unit.isValidTarget(this.target)) 
+                    return this.handleCannotUseAbilityOnTarget()
 
-                if(!this.unit.isTargetInRange(this.target)){
-                    if(this.isChaseTarget) 
-                        return this.unit.changeToApproachingTarget(this.target!)
-                    else 
-                        return this.unit.changeToIdleState()
-                }
+                if(!this.unit.isTargetInRange(this.target))
+                    return this.handleTargetNotInRange()
 
-                if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target)) 
-                    return this.unit.changeToIdleState()
+                if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
+                    return this.handleCannotUseAbilityOnTarget()
+
                 this.unit.playUseAbility()
                 this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
             }, this.unit.getUseAbilityDelay())
@@ -86,23 +85,46 @@ export class UseAbilityState implements UnitState {
         }
     }
 
+    private handleTargetNotInRange(){
+        if(this.isChaseTarget) 
+            return this.unit.changeToApproachingTarget(this.target!, this.isChaseTarget)
+        else 
+            return this.unit.changeToIdleState()
+    }
+
+    private handleCannotUseAbilityOnTarget(){
+        if(!this.target) return
+        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
+        let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
+        if(this.target instanceof Unit) 
+            targetType = Unit
+        else if(this.target instanceof Building)
+            targetType = Building
+        else 
+            targetType = Unit
+        const target = this.unit.findTarget(targetType)
+
+        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
+        else return this.unit.changeToIdleState()
+    }
+
     enter(){
         if(!this.unit.isValidTarget(this.target))
-            return this.unit.changeToIdleState()
+            return this.handleCannotUseAbilityOnTarget()
 
-        if(!this.unit.isTargetInRange(this.target)){
-            if(this.isChaseTarget) 
-                return this.unit.changeToApproachingTarget(this.target!)
-            else 
-                return this.unit.changeToIdleState()
-        }
-        if(!this.useAbilityCompleCallback) return this.unit.changeToIdleState()
+        if(!this.unit.isTargetInRange(this.target))
+            return this.handleTargetNotInRange()
+        
+        if(!this.useAbilityCompleCallback) 
+            return this.unit.changeToIdleState()
 
         if(this.unit.canUseAbility(this.target)) {
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
             this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-        } else this.unit.changeToIdleState()
+        } 
+        else 
+            return this.handleCannotUseAbilityOnTarget()
     }
     update(){
     }
@@ -122,14 +144,14 @@ export class ApproachingTargetState implements UnitState {
     private y: number
     constructor(
         private unit: Unit,
-        private target: Entity
+        private target: Entity,
+        private isFindNewTarget = false
     ){}
 
     enter(): void {
-        console.log("APPROACHING")
         this.x = this.target.x
         this.y = this.target.y
-        this.x = this.x - (this.x < this.unit.x? -this.target.body!.halfWidth : this.target.body!.halfWidth)
+        this.x = this.x - (this.x < this.unit.x? - this.target.body!.halfWidth : this.target.body!.halfWidth)
         this.unit.faceToward(this.x)
         this.unit.moveStraightTo(this.x, this.y)
     }
@@ -137,7 +159,7 @@ export class ApproachingTargetState implements UnitState {
         const body = this.unit.body as Phaser.Physics.Arcade.Body
         const distance = Phaser.Math.Distance.Between(body.center.x, body.center.y, this.x, this.y)
         if(distance <= this.unit.getUseAbilityRange()/2){
-            this.unit.changeToUseAbilityState(this.target, true)
+            this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
         }
     }
     exit(): void {

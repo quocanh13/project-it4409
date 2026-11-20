@@ -3,9 +3,10 @@ import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
-import { DEPTH } from "../../configs/game"
+import { DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
 import { FactionEntity } from "../FactionEntity"
 import { ApproachingTargetState, DeathState, IdleState, MoveState, UnitState, UseAbilityState } from "./states/UnitState"
+import { Resource } from "../resources/Resource"
 
 export abstract class Unit extends FactionEntity{
     protected unitState!: UnitState
@@ -68,10 +69,11 @@ export abstract class Unit extends FactionEntity{
     }
     isTargetInRange(
         target?: Entity,
+        range?: number
     ): boolean {
         if(!this.body || !target || !target.body) return false
 
-        const range = this.getUseAbilityRange()
+        range = range? range : this.getUseAbilityRange()
         const selfLeft = this.body.x
         const selfRight = this.body.x + this.body.width
         const selfTop = this.body.y
@@ -92,10 +94,23 @@ export abstract class Unit extends FactionEntity{
         if(!this.isTargetInRange(target)) return false
         return true
     }
+    getFindTargetRange(): number{
+        return FINDING_TARGET_RANGE + this.getUseAbilityRange()
+    }
+    findTarget(
+        TargetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
+    ): Entity | undefined{
+        const gameScene =  this.scene as GameScene
+        const range = this.getFindTargetRange()
+        for(const object of gameScene.gamePhysics.entities.getChildren()){
+            const entity = object as Entity
+            if(entity instanceof TargetType && this.isTargetInRange(entity, range) && this.isValidTarget(entity)) 
+                return entity
+        }
+    }
     useAbilityOnTarget(target: Entity): boolean {
         return target.takeDamage(this)
     }
-
 
     updateHpBar(){
         const p = this.hp/this.getMaxHp()
@@ -142,15 +157,15 @@ export abstract class Unit extends FactionEntity{
     changeToMoveSate(x: number, y: number){
         this.changeState(new MoveState(this, x, y))
     }
-    changeToUseAbilityState(target: Entity, isChasingTarget = false){
-        this.changeState(new UseAbilityState(this, target, isChasingTarget))
+    changeToUseAbilityState(target: Entity, isChasingTarget = false, isFindNewTarget = false){
+        this.changeState(new UseAbilityState(this, target, isChasingTarget, isFindNewTarget))
     }
     changeToDeathState(){
         const unitState = new DeathState(this)
         this.changeState(unitState)
     }
-    changeToApproachingTarget(target: Entity){
-        const approachingState = new ApproachingTargetState(this, target)
+    changeToApproachingTarget(target: Entity, isFindNewTarget = false){
+        const approachingState = new ApproachingTargetState(this, target, isFindNewTarget)
         this.changeState(approachingState)
     }
 }
