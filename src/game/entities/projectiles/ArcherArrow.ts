@@ -10,7 +10,6 @@ export class ArcherArrow extends Projectile{
     private targetX!: number
     private targetY!: number
     private destroyed = false
-    public shooter!: Archer
 
     constructor(
         scene: Phaser.Scene,
@@ -22,7 +21,7 @@ export class ArcherArrow extends Projectile{
         factionId: number
     ) {
         const spritesheet = ARCHER_ARROW_SPRITESHEET
-        super(scene, shooter.x, shooter.y, factionId, spritesheet.key);
+        super(scene, shooter, shooter.x, shooter.y, factionId, spritesheet.key);
 
         this.init()
 

@@ -22,7 +22,7 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
                 event.stopPropagation();
 
                 const gameScene = scene as GameScene;
-                gameScene.handleEntityClick(this);
+                gameScene.gameController.handleEntityClick(this);
             }
         );
         if(isCreateHpBar) this.createHpBar()

@@ -3,6 +3,7 @@ import { Unit } from "../units/Unit"
 import { SpritesheetConfig } from "../../types/configs"
 import { FactionEntity } from "../FactionEntity"
 import { UnitType } from "../../types/units"
+import { GameScene } from "../../scenes/GameScene"
 
 export abstract class Building extends FactionEntity{
     public factionId: number
@@ -19,6 +20,8 @@ export abstract class Building extends FactionEntity{
     constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture: string = ""){
         super(scene, x, y, texture)
         this.factionId = factionId
+        const gameScene = scene as GameScene
+        gameScene.gamePhysics.addBuilding(this)
     }
 
     init(){

@@ -42,7 +42,7 @@ export abstract class Unit extends FactionEntity{
         const gameScene = this.scene as GameScene
         gameScene.add.existing(this);
         gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
+        gameScene.gamePhysics.addUnit(this)
 
         this.setDepth(DEPTH.UNIT)
         this.setSize(spritesheet.size.width, spritesheet.size.height)

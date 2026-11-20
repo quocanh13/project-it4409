@@ -8,11 +8,9 @@ import { UILoader } from '../loaders/ui';
 import { ResourceLoader } from '../loaders/resource';
 import { Archer } from '../entities/units/Archer';
 import { Monk } from '../entities/units/Monk';
-import { Unit } from '../entities/units/Unit';
 import { Lancer } from '../entities/units/Lancer';
 import { Pawn } from '../entities/units/Pawn';
 import { Archery } from '../entities/buildings/Archery';
-import { Entity } from '../entities/Entity';
 import { Monastery } from '../entities/buildings/Monastery';
 import { Barracks } from '../entities/buildings/Barracks';
 import { House1 } from '../entities/buildings/House1';
@@ -29,12 +27,14 @@ import { Turtle } from '../entities/units/Turtle';
 import { Gold } from '../entities/resources/Gold';
 import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
 import { Warrior } from '../entities/units/Warrior';
+import { GamePhysics } from './GamePhysics';
+import { GameState } from './GameState';
+import { GameController } from './GameController';
 
 export class GameScene extends Scene {
-    projectiles!: Phaser.Physics.Arcade.Group
-    entities!: Phaser.Physics.Arcade.Group
-    selectedEntity?: Entity
-    private hpBarEntity?: Entity
+    gamePhysics: GamePhysics
+    gameState: GameState
+    gameController: GameController
 
     constructor() {
         super('GameScene');
@@ -48,14 +48,7 @@ export class GameScene extends Scene {
                 file.src
             );
         });
-
-        UnitLoader.loadSpritesheets(this)
-        BuildingLoader.loadSpritesheets(this)
-        ProjectileLoader.loadSpritesheets(this)
-        EffectLoader.loadSpritesheets(this)
-        UILoader.loadSpritesheets(this)
-        ResourceLoader.loadSpritesheets(this)
-        TerrainLoader.loadSpritesheets(this)
+        this.loadSpritesheets()
     }
 
     create() {
@@ -68,37 +61,10 @@ export class GameScene extends Scene {
         const textureKeys = this.textures.getTextureKeys()
         console.log(textureKeys)
 
-        this.projectiles = this.physics.add.group({
-            classType: ArcherArrow,
-            runChildUpdate: true
-        })
-
-        this.entities = this.physics.add.group({
-            classType: Entity,
-            runChildUpdate: true
-        })
-
-        this.physics.add.overlap(
-            this.projectiles,
-            this.entities,
-            this.handleProjectileHit,
-            undefined,
-            this
-        )
-
-        TerrainLoader.createAnimation(this)
-        UnitLoader.createAnimations(this)
-        BuildingLoader.createAnimations(this)
-        EffectLoader.createAnimations(this)
-        ResourceLoader.createAnimations(this)
-
-        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            this.hideHpBar()
-            if (!this.selectedEntity) return;
-            if(this.selectedEntity instanceof Unit)
-                this.selectedEntity.changeToMoveSate(pointer.worldX, pointer.worldY);
-            this.selectedEntity = undefined
-        });
+        this.gameState = new GameState(this, 1)
+        this.gamePhysics = new GamePhysics(this)
+        this.gameController = new GameController(this)
+        this.createAnimations()
 
         const warrior = new Warrior(this, 700, 500, 2, "BLACK")
         const warrior1 = new Warrior(this, 600, 500, 2, "RED")
@@ -108,7 +74,7 @@ export class GameScene extends Scene {
         const pawn = new Pawn(this, 600, 600, 1, "RED")
         const archery = new Archery(this, 380, 570, 1, 'BLUE')
         const monarch = new Monastery(this, 500, 650, 1, "YELLOW")
-        const barrack = new Barracks(this, 300, 300, 1, "PURPLE")
+        const barrack = new Barracks(this, 300, 300, 3, "PURPLE")
         const house1 = new House1(this, 900, 300, 1, "RED")
         const tower = new Tower(this, 900, 500, 1, "BLUE")
         const castle = new Castle(this, 900, 700, 1, "PURPLE")
@@ -131,39 +97,21 @@ export class GameScene extends Scene {
         this.cameras.main.setZoom(0.8)
     }
 
-    handleEntityClick(entity: Entity) {
-        this.hpBarEntity?.hideHpBar()
-        entity.showHpBar()
-        this.hpBarEntity = entity
-
-        if(this.selectedEntity === undefined){
-            this.selectedEntity = entity
-            return
-        }
-
-        if(this.selectedEntity === entity){
-            if(entity instanceof Monk) entity.cancelHeal()
-            this.selectedEntity = undefined
-            return
-        }
-        if(this.selectedEntity instanceof Unit)
-            this.selectedEntity.changeToUseAbilityState(entity, true)
-        this.selectedEntity = undefined
+    private loadSpritesheets(){
+        UnitLoader.loadSpritesheets(this)
+        BuildingLoader.loadSpritesheets(this)
+        ProjectileLoader.loadSpritesheets(this)
+        EffectLoader.loadSpritesheets(this)
+        UILoader.loadSpritesheets(this)
+        ResourceLoader.loadSpritesheets(this)
+        TerrainLoader.loadSpritesheets(this)
+    }
+    private createAnimations(){
+        TerrainLoader.createAnimation(this)
+        UnitLoader.createAnimations(this)
+        BuildingLoader.createAnimations(this)
+        EffectLoader.createAnimations(this)
+        ResourceLoader.createAnimations(this)
     }
 
-    private hideHpBar(){
-        this.hpBarEntity?.hideHpBar()
-        this.hpBarEntity = undefined
-    }
-
-    private handleProjectileHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (
-        object1,
-        object2
-    ) => {
-        const arrow = object1 as ArcherArrow
-        const target = object2 as Entity
-        if(target == arrow.shooter) return
-        target.takeDamage(arrow.shooter)
-        arrow.destroy()
-    }
 }

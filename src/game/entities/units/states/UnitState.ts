@@ -52,22 +52,17 @@ export class UseAbilityState implements UnitState {
         private isChaseTarget = false
     ) {
         this.target = target
-        console.log(this.isChaseTarget)
         this.useAbilityCompleCallback = () => {
-            console.log(1)
             if(!this.unit.isValidTarget(this.target))
                 return this.unit.changeToIdleState()
-            console.log(2)
             if(!this.unit.isTargetInRange(this.target)){
                 if(this.isChaseTarget) 
                     return this.unit.changeToApproachingTarget(this.target!)
                 else 
                     return this.unit.changeToIdleState()
             }
-            console.log(3)
             if(!this.unit.canUseAbility(this.target) || this.unit.useAbilityOnTarget(this.target!))
                 return this.unit.changeToIdleState()
-            console.log(4)
             this.unit.faceToward(this.target!.x)
             this.unit.playIdle()
 
