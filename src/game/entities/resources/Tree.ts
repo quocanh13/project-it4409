@@ -24,7 +24,7 @@ export class Tree extends Resource{
         const gameScene = scene as GameScene
         gameScene.add.existing(this);
         gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
+        gameScene.gamePhysics.addResource(this)
 
         this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
@@ -43,6 +43,9 @@ export class Tree extends Resource{
     }
     getWidth(): number {
         return this.spritesheet.size.width*this.spritesheet.scale
+    }
+    getResource(): number {
+        return TREE_PROPERTY.WOOD
     }
     private get spritesheet() {
         return TREE_SPRITESHEETS[this.variant]
@@ -74,7 +77,7 @@ export class Tree extends Resource{
         this.createHpBar()
         this.hp = TREE_PROPERTY.MAX_HP
     }
-    destroy(fromScene?: boolean): void {
+    destroy(_fromScene?: boolean): void {
         this.stump()
         this.active = false
         this.hpBar.destroy()

@@ -15,7 +15,7 @@ export class Sheep extends Resource{
         const gameScene = scene as GameScene
         gameScene.add.existing(this);
         gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
+        gameScene.gamePhysics.addResource(this)
 
         this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
@@ -32,6 +32,9 @@ export class Sheep extends Resource{
     }
     getWidth(): number {
         return SHEEP_IDLE_SPRITESHEET.size.width*SHEEP_IDLE_SPRITESHEET.scale
+    }
+    getResource(): number {
+        return SHEEP_PROPERTY.MEAT
     }
     protected getHpBarTopDistanceRatio(): number {
         return SHEEP_HP_BAR.topDistanceRatio

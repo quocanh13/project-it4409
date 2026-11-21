@@ -24,7 +24,7 @@ export class Gold extends Resource{
         const gameScene = scene as GameScene
         gameScene.add.existing(this);
         gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
+        gameScene.gamePhysics.addResource(this)
 
         this.variant = variant
         this.checkpoint = this.hp = GOLD_PROPERTY[variant].MAX_HP
