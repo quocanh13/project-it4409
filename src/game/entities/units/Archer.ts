@@ -79,8 +79,8 @@ export class Archer extends Unit {
         new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId, target);
     }
 
-    changeToUseAbilityState(target: Entity): void {
-        const useAbilityState = new ArcherUseAbilityState(this, target, true)
+    changeToUseAbilityState(target: Entity, isChaseTarget = true, isFindNewTarget = false): void {
+        const useAbilityState = new ArcherUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
         this.changeState(useAbilityState)
     }
 }

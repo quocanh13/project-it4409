@@ -2,6 +2,10 @@ import * as Phaser from "phaser"
 import { Entity } from "../../Entity";
 import { Archer } from "../Archer";
 import { UnitState } from "./UnitState";
+import { Unit } from "../Unit";
+import { Building } from "../../buildings/Building";
+import { Resource } from "../../resources/Resource";
+import { FactionEntity } from "../../FactionEntity";
 
 export class ArcherUseAbilityState implements UnitState{
     private useAbilityCompleCallback?: () => void
@@ -14,12 +18,14 @@ export class ArcherUseAbilityState implements UnitState{
     constructor(
         private archer: Archer, 
         private target?: Entity,
-        private isChaseTarget = false
+        private isChaseTarget = false,
+        private isFindNewTarget = false
     ) {
         this.target = target
 
         this.shootArrowCallback = (_animation, frame) => {
-            if(!this.archer.isValidTarget(this.target)) return this.archer.changeToIdleState()
+            if(!this.archer.isValidTarget(this.target)) 
+                return this.handleCannotUseAbilityOnTarget()
             if(frame.index != 6) return
 
             this.archer.shootArrow(this.target!)
@@ -28,65 +34,81 @@ export class ArcherUseAbilityState implements UnitState{
 
         this.useAbilityCompleCallback = () => {
             if(!this.archer.isValidTarget(this.target))
-                return this.archer.changeToIdleState()
+                return this.handleCannotUseAbilityOnTarget()
 
-            if(!this.archer.isTargetInRange(this.target)){
-                if(this.isChaseTarget) 
-                    return this.archer.changeToApproachingTarget(this.target!)
-                else 
-                    return this.archer.changeToIdleState()
-            }
+            if(!this.archer.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
 
             if(!this.archer.canUseAbility(this.target!))
-                return this.archer.changeToIdleState()
+                return this.handleCannotUseAbilityOnTarget()
+
             this.archer.faceToward(this.target!.x)
             this.archer.playIdle()
 
             this.timer = setTimeout(()=> {
                 if(!this.archer.isValidTarget(this.target))
-                    return this.archer.changeToIdleState()
+                    return this.handleCannotUseAbilityOnTarget()
 
-                if(!this.archer.isTargetInRange(this.target)){
-                    if(this.isChaseTarget) 
-                        return this.archer.changeToApproachingTarget(this.target!)
-                    else 
-                        return this.archer.changeToIdleState()
-                }
+                if(!this.archer.isTargetInRange(this.target))
+                    return this.handleTargetNotInRange()
 
-                if(!this.useAbilityCompleCallback || !this.archer.canUseAbility(this.target!) || !this.shootArrowCallback) 
-                    return this.archer.changeToIdleState()
+                if(!this.useAbilityCompleCallback || !this.shootArrowCallback || !this.archer.canUseAbility(this.target!)) 
+                    return this.handleCannotUseAbilityOnTarget()
                 this.archer.playUseAbility()
 
                 this.archer.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
-
                 this.archer.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
             }, this.archer.getUseAbilityDelay())
             
         }
     }
 
-    enter(){
-        if(!this.archer.isValidTarget(this.target))
+    private handleTargetNotInRange(){
+        if(!this.target) return this.archer.changeToIdleState()
+        if(this.isChaseTarget) 
+            return this.archer.changeToApproachingTarget(this.target, this.isFindNewTarget)
+        else 
             return this.archer.changeToIdleState()
+    }
 
-        if(!this.archer.isTargetInRange(this.target)){
-            if(this.isChaseTarget) 
-                return this.archer.changeToApproachingTarget(this.target!)
-            else 
-                return this.archer.changeToIdleState()
+    private handleCannotUseAbilityOnTarget(){
+        if(!this.target) return
+        if(!this.isFindNewTarget) return this.archer.changeToIdleState()
+        let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
+        if(this.target instanceof Unit) 
+            targetType = Unit
+        else if(this.target instanceof Building)
+            targetType = Building
+        else 
+            targetType = Unit
+        const target = this.archer.findTarget(targetType)
+
+        if(target) return this.archer.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
+        else return this.archer.changeToIdleState()
+    }
+
+    enter(){
+        if(this.archer.isValidTarget(this.target)){
+            if(this.archer.isAlly(this.target as FactionEntity)) return this.archer.changeToIdleState()
         }
+
+        if(!this.archer.isValidTarget(this.target))
+            return this.handleCannotUseAbilityOnTarget()
+
+        if(!this.archer.isTargetInRange(this.target))
+            return this.handleTargetNotInRange()
 
         if(!this.useAbilityCompleCallback || !this.shootArrowCallback) 
             return this.archer.changeToIdleState()
 
-        if(this.archer.canUseAbility(this.target!)) {
+        if(this.archer.canUseAbility(this.target)) {
             this.archer.faceToward(this.target!.x)
             this.archer.playUseAbility()
 
             this.archer.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
             this.archer.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
         } else 
-            this.archer.changeToIdleState()
+            return this.handleCannotUseAbilityOnTarget()
     }
     update(){
     }
@@ -94,8 +116,8 @@ export class ArcherUseAbilityState implements UnitState{
         if(this.timer) clearTimeout(this.timer)
         this.timer = undefined
 
-        this.archer.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-        this.archer.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+        if(this.useAbilityCompleCallback) this.archer.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        if(this.shootArrowCallback) this.archer.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
 
         this.target = undefined
         this.useAbilityCompleCallback = undefined

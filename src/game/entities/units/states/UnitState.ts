@@ -3,6 +3,7 @@ import { Entity } from "../../Entity";
 import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
+import { FactionEntity } from "../../FactionEntity";
 
 export interface UnitState {
     enter(): void
@@ -109,6 +110,10 @@ export class UseAbilityState implements UnitState {
     }
 
     enter(){
+        if(this.unit.isValidTarget(this.target)){
+            if(this.unit.isAlly(this.target as FactionEntity)) return this.unit.changeToIdleState()
+        }
+    
         if(!this.unit.isValidTarget(this.target))
             return this.handleCannotUseAbilityOnTarget()
 

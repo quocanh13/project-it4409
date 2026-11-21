@@ -64,8 +64,10 @@ export abstract class Unit extends FactionEntity{
     isValidTarget(target?: Entity): boolean{
         if(!target || !target.active) return false
         if(!(target instanceof Unit) && !(target instanceof Building)) return false
-        if(target.factionId == this.factionId) return false
         return true
+    }
+    isAlly(target: FactionEntity){
+        return this.factionId === target.factionId
     }
     isTargetInRange(
         target?: Entity,
