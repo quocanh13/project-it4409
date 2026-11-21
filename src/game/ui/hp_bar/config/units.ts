@@ -16,6 +16,8 @@ import { SKULL_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/sk
 import { THIEF_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/thief"
 import { HARPOON_SHARK_SPRITESHEETS } from "../../../configs/spritesheets/units/fishes/harpoon_shark"
 import { BOMB_FISH_SPRITESHEETS } from "../../../configs/spritesheets/units/fishes/bomb_fish"
+import { SPEAR_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spear_goblin"
+import { TORCH_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/torch_goblin"
 import { HpBarConfig } from "../../../types/hp_bar"
 
 export const WARRIOR_HP_BAR: HpBarConfig = {
@@ -123,5 +125,17 @@ export const HARPOON_SHARK_HP_BAR: HpBarConfig = {
 export const BOMB_FISH_HP_BAR: HpBarConfig = {
     scaleX: 1.4*BOMB_FISH_SPRITESHEETS.IDLE.scale,
     scaleY: 2*BOMB_FISH_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const SPEAR_GOBLIN_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*SPEAR_GOBLIN_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*SPEAR_GOBLIN_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const TORCH_GOBLIN_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*TORCH_GOBLIN_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*TORCH_GOBLIN_SPRITESHEETS.IDLE.scale,
     topDistanceRatio: 0.8
 }

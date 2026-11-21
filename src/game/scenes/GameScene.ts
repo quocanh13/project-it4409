@@ -38,6 +38,12 @@ import { Snake } from '../entities/units/animals/Snake';
 import { Spider } from '../entities/units/animals/Spider';
 import { Turtle } from '../entities/units/animals/Turtle';
 import { Panda } from '../entities/units/animals/Panda';
+import { SpearGoblin } from '../entities/units/elves/SpearGoblin';
+import { TorchGoblin } from '../entities/units/elves/TorchGoblin';
+import { GoblinHut } from '../entities/buildings/GoblinHut';
+import { WoodenFence } from '../entities/buildings/WoodenFence';
+import { FishHut } from '../entities/buildings/FishHut';
+import { PirateTower } from '../entities/buildings/PirateTower';
 
 export class GameScene extends Scene {
     gamePhysics: GamePhysics
@@ -88,12 +94,19 @@ export class GameScene extends Scene {
         new Gnome(this, 400, 790, 1)
         new BombFish(this, 950, 200, 2)
         new HarpoonShark(this, 200, 650, 1)
+        new SpearGoblin(this, 1050, 550, 2)
+        new SpearGoblin(this, 1120, 550, 2, "PIG_RIDER")
+        new TorchGoblin(this, 1200, 550, 2)
         new Cave(this, 1350, 300, 2)
         new Bear(this, 1100, 600, 1)
         new Lizard(this, 1000, 700, 2)
         new Snake(this, 1200, 700, 1)
         new Spider(this, 1300, 700, 2)
         new Turtle(this, 1150, 800, 1)
+        new GoblinHut(this, 1450, 550, 2)
+        new WoodenFence(this, 1380, 550, 2)
+        new FishHut(this, 1450, 750, 1)
+        new PirateTower(this, 1550, 750, 1)
 
         const archery = new Archery(this, 380, 570, 2, 'BLUE')
         const monarch = new Monastery(this, 500, 650, 1, "YELLOW")

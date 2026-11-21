@@ -45,3 +45,27 @@ export const CAVE_PROPERTIES: BuildingProperty = {
     MAX_CAPACITY: 5,
     CAN_SPAWN: ["BEAR", "SNAKE", "SPIDER", "TURTLE", "LIZARD"]
 }
+
+export const GOBLIN_HUT_PROPERTIES: BuildingProperty = {
+    MAX_HP: 4000,
+    MAX_CAPACITY: 8,
+    CAN_SPAWN: ["SPEAR_GOBLIN", "TORCH_GOBLIN"]
+}
+
+export const WOODEN_FENCE_PROPERTIES: BuildingProperty = {
+    MAX_HP: 1500,
+    MAX_CAPACITY: 0,
+    CAN_SPAWN: []
+}
+
+export const FISH_HUT_PROPERTIES: BuildingProperty = {
+    MAX_HP: 4000,
+    MAX_CAPACITY: 6,
+    CAN_SPAWN: ["BOMB_FISH", "HARPOON_SHARK"]
+}
+
+export const PIRATE_TOWER_PROPERTIES: BuildingProperty = {
+    MAX_HP: 5000,
+    MAX_CAPACITY: 0,
+    CAN_SPAWN: []
+}

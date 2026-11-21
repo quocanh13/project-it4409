@@ -54,3 +54,27 @@ export const TOWER_HP_BAR: HpBarConfig = {
     scaleY: 1.4*BUILDING_SCALE,
     topDistanceRatio: 0.4
 }
+
+export const GOBLIN_HUT_HP_BAR: HpBarConfig = {
+    scaleX: 3*BUILDING_SCALE,
+    scaleY: 1.4*BUILDING_SCALE,
+    topDistanceRatio: 0.45
+}
+
+export const WOODEN_FENCE_HP_BAR: HpBarConfig = {
+    scaleX: 1.2*0.5,
+    scaleY: 1*0.5,
+    topDistanceRatio: 0.5
+}
+
+export const FISH_HUT_HP_BAR: HpBarConfig = {
+    scaleX: 3*BUILDING_SCALE,
+    scaleY: 1.4*BUILDING_SCALE,
+    topDistanceRatio: 0.45
+}
+
+export const PIRATE_TOWER_HP_BAR: HpBarConfig = {
+    scaleX: 2.2*BUILDING_SCALE,
+    scaleY: 1.4*BUILDING_SCALE,
+    topDistanceRatio: 0.4
+}

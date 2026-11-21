@@ -148,3 +148,19 @@ export const BOMB_FISH_PROPERTIES = {
     BOMB_FLYING_DURATION: 1.5,
     SHOOT_FRAME: 4
 }
+
+export const SPEAR_GOBLIN_PROPERTIES = {
+    MAX_HP: 320,
+    SPEED: 105,
+    DAMAGE: 24,
+    ATTACK_RANGE: 75,
+    ATTACK_DELAY: 800
+}
+
+export const TORCH_GOBLIN_PROPERTIES = {
+    MAX_HP: 280,
+    SPEED: 115,
+    DAMAGE: 22,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 700
+}

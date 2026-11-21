@@ -29,6 +29,11 @@ import { SKULL_ANIMATIONS_ARRAY } from "../configs/animations/units/skull";
 import { THIEF_ANIMATIONS_ARRAY } from "../configs/animations/units/thief";
 import { HARPOON_SHARK_ANIMATIONS_ARRAY } from "../configs/animations/units/harpoon_shark";
 import { BOMB_FISH_ANIMATIONS_ARRAY } from "../configs/animations/units/bomb_fish";
+import { SPEAR_GOBLIN_SPRITESHEETS } from "../configs/spritesheets/units/elves/spear_goblin";
+import { PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS } from "../configs/spritesheets/units/elves/spear_goblin";
+import { TORCH_GOBLIN_SPRITESHEETS } from "../configs/spritesheets/units/elves/torch_goblin";
+import { SPEAR_GOBLIN_ANIMATIONS_ARRAY } from "../configs/animations/units/elves/spear_goblin";
+import { TORCH_GOBLIN_ANIMATIONS_ARRAY } from "../configs/animations/units/elves/torch_goblin";
 
 const CAVEBORN_SPRITESHEETS_ARRAY: SpritesheetConfig[] = [
     ...Object.values(BEAR_SPRITESHEETS),
@@ -54,7 +59,10 @@ const ENEMY_SPRITESHEETS_ARRAY: SpritesheetConfig[] = [
     ...Object.values(SKULL_SPRITESHEETS),
     ...Object.values(THIEF_SPRITESHEETS),
     ...Object.values(HARPOON_SHARK_SPRITESHEETS),
-    ...Object.values(BOMB_FISH_SPRITESHEETS)
+    ...Object.values(BOMB_FISH_SPRITESHEETS),
+    ...Object.values(SPEAR_GOBLIN_SPRITESHEETS),
+    ...Object.values(PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS),
+    ...Object.values(TORCH_GOBLIN_SPRITESHEETS)
 ]
 
 const ENEMY_ANIMATIONS_ARRAY: AnimationConfig[] = [
@@ -65,7 +73,9 @@ const ENEMY_ANIMATIONS_ARRAY: AnimationConfig[] = [
     ...SKULL_ANIMATIONS_ARRAY,
     ...THIEF_ANIMATIONS_ARRAY,
     ...HARPOON_SHARK_ANIMATIONS_ARRAY,
-    ...BOMB_FISH_ANIMATIONS_ARRAY
+    ...BOMB_FISH_ANIMATIONS_ARRAY,
+    ...SPEAR_GOBLIN_ANIMATIONS_ARRAY,
+    ...TORCH_GOBLIN_ANIMATIONS_ARRAY
 ]
 
 export class UnitLoader {
