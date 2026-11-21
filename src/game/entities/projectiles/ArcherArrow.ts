@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { ARCHER_ARROW_SPRITESHEET } from "../../configs/spritesheets/projectiles/archer_arrow";
 import { Projectile } from './Projectile';
-import { Archer } from '../units/Archer';
+import { Archer } from '../units/soldiers/Archer';
 import { SpritesheetConfig } from '../../types/configs';
 import { Entity } from '../Entity';
 

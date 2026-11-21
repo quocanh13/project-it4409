@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { THIEF_SPRITESHEETS } from '../../configs/spritesheets/units/thief';
-import { THIEF_ANIMATIONS } from '../../configs/animations/units/thief';
-import { THIEF_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
-import { THIEF_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
+import { THIEF_SPRITESHEETS } from '../../../configs/spritesheets/units/thief';
+import { THIEF_ANIMATIONS } from '../../../configs/animations/units/thief';
+import { THIEF_PROPERTIES } from '../../../configs/properties/units';
+import { Unit } from '../Unit';
+import { THIEF_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
 
 export class Thief extends Unit {
     protected hp = THIEF_PROPERTIES.MAX_HP

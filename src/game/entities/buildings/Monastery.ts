@@ -6,7 +6,7 @@ import { Building } from './Building';
 import { MONASTERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UNIT_COLOR, UnitType } from '../../types/units';
-import { Monk } from '../units/Monk';
+import { Monk } from '../units/soldiers/Monk';
 import { randomInt } from '../../utils/random';
 
 

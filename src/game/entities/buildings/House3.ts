@@ -6,7 +6,7 @@ import { Building } from './Building';
 import { HOUSE3_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UNIT_COLOR, UnitType } from '../../types/units';
-import { Pawn } from '../units/Pawn';
+import { Pawn } from '../units/soldiers/Pawn';
 import { randomInt } from '../../utils/random';
 
 

@@ -1,14 +1,14 @@
 import * as Phaser from 'phaser';
-import { ARCHER_SPRITESHEETS, ARCHER_BASE_SPRITESHEET} from '../../configs/spritesheets/units/archer';
-import { ARCHER_ANIMATIONS } from '../../configs/animations/units/archer';
-import { ArcherColor } from '../../types/units';
-import { ArcherArrow } from '../projectiles/ArcherArrow';
-import { calculateAlphaByTime } from '../../utils/physic';
-import { ARCHER_PROPERTIES } from '../../configs/properties/units';
-import { Entity } from '../Entity';
-import { ARCHER_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
-import { LaunchProjectileUnit } from './LaunchProjectileUnit';
+import { ARCHER_SPRITESHEETS, ARCHER_BASE_SPRITESHEET} from '../../../configs/spritesheets/units/archer';
+import { ARCHER_ANIMATIONS } from '../../../configs/animations/units/archer';
+import { ArcherColor } from '../../../types/units';
+import { ArcherArrow } from '../../projectiles/ArcherArrow';
+import { calculateAlphaByTime } from '../../../utils/physic';
+import { ARCHER_PROPERTIES } from '../../../configs/properties/units';
+import { Entity } from '../../Entity';
+import { ARCHER_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
+import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
 
 export class Archer extends LaunchProjectileUnit {
     protected hp = ARCHER_PROPERTIES.MAX_HP

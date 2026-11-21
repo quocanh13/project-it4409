@@ -1,12 +1,12 @@
 import * as Phaser from 'phaser';
-import { GNOLL_SPRITESHEETS } from '../../configs/spritesheets/units/gnoll';
-import { GNOLL_ANIMATIONS } from '../../configs/animations/units/gnoll';
-import { GNOLL_PROPERTIES } from '../../configs/properties/units';
-import { Entity } from '../Entity';
-import { GNOLL_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
-import { GnollBone } from '../projectiles/GnollBone';
-import { LaunchProjectileUnit } from './LaunchProjectileUnit';
+import { GNOLL_SPRITESHEETS } from '../../../configs/spritesheets/units/gnoll';
+import { GNOLL_ANIMATIONS } from '../../../configs/animations/units/gnoll';
+import { GNOLL_PROPERTIES } from '../../../configs/properties/units';
+import { Entity } from '../../Entity';
+import { GNOLL_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
+import { GnollBone } from '../../projectiles/GnollBone';
+import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
 
 export class Gnoll extends LaunchProjectileUnit {
     protected hp = GNOLL_PROPERTIES.MAX_HP

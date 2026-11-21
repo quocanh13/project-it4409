@@ -6,7 +6,7 @@ import { Building } from './Building';
 import { ARCHERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UNIT_COLOR, UnitType } from '../../types/units';
-import { Archer } from '../units/Archer';
+import { Archer } from '../units/soldiers/Archer';
 import { randomInt } from '../../utils/random';
 
 

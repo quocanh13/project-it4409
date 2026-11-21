@@ -1,14 +1,14 @@
 import * as Phaser from 'phaser';
-import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../configs/spritesheets/units/monk';
-import { MONK_ANIMATIONS } from '../../configs/animations/units/monk';
-import { MonkColor } from '../../types/units';
-import { MONK_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
-import { Entity } from '../Entity';
-import { MONK_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
-import { MonkUseAbilityState } from './states/MonkState';
-import { MonkHeal } from '../../effects/MonkHeal';
+import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/monk';
+import { MONK_ANIMATIONS } from '../../../configs/animations/units/monk';
+import { MonkColor } from '../../../types/units';
+import { MONK_PROPERTIES } from '../../../configs/properties/units';
+import { Unit } from '../Unit';
+import { Entity } from '../../Entity';
+import { MONK_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
+import { MonkUseAbilityState } from '../states/MonkState';
+import { MonkHeal } from '../../../effects/MonkHeal';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP

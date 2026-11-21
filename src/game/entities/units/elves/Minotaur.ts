@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { MINOTAUR_SPRITESHEETS } from '../../configs/spritesheets/units/minotaur';
-import { MINOTAUR_ANIMATIONS } from '../../configs/animations/units/minotaur';
-import { MINOTAUR_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
-import { MINOTAUR_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
+import { MINOTAUR_SPRITESHEETS } from '../../../configs/spritesheets/units/minotaur';
+import { MINOTAUR_ANIMATIONS } from '../../../configs/animations/units/minotaur';
+import { MINOTAUR_PROPERTIES } from '../../../configs/properties/units';
+import { Unit } from '../Unit';
+import { MINOTAUR_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
 
 export class Minotaur extends Unit {
     protected hp = MINOTAUR_PROPERTIES.MAX_HP

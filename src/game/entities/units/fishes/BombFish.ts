@@ -1,13 +1,13 @@
 import * as Phaser from 'phaser';
-import { BOMB_FISH_SPRITESHEETS } from '../../configs/spritesheets/units/bomb_fish';
-import { BOMB_FISH_ANIMATIONS } from '../../configs/animations/units/bomb_fish';
-import { BOMB_FISH_PROPERTIES } from '../../configs/properties/units';
-import { Entity } from '../Entity';
-import { Bomb } from '../projectiles/Bomb';
-import { calculateAlphaByTime } from '../../utils/physic';
-import { BOMB_FISH_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
-import { LaunchProjectileUnit } from './LaunchProjectileUnit';
+import { BOMB_FISH_SPRITESHEETS } from '../../../configs/spritesheets/units/bomb_fish';
+import { BOMB_FISH_ANIMATIONS } from '../../../configs/animations/units/bomb_fish';
+import { BOMB_FISH_PROPERTIES } from '../../../configs/properties/units';
+import { Entity } from '../../Entity';
+import { Bomb } from '../../projectiles/Bomb';
+import { calculateAlphaByTime } from '../../../utils/physic';
+import { BOMB_FISH_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
+import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
 
 export class BombFish extends LaunchProjectileUnit {
     protected hp = BOMB_FISH_PROPERTIES.MAX_HP

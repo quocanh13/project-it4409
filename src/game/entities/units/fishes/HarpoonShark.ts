@@ -1,13 +1,13 @@
 import * as Phaser from 'phaser';
-import { HARPOON_SHARK_SPRITESHEETS } from '../../configs/spritesheets/units/harpoon_shark';
-import { HARPOON_SHARK_ANIMATIONS } from '../../configs/animations/units/harpoon_shark';
-import { HARPOON_SHARK_PROPERTIES } from '../../configs/properties/units';
-import { Entity } from '../Entity';
-import { Harpoon } from '../projectiles/Harpoon';
-import { calculateAlphaByTime } from '../../utils/physic';
-import { HARPOON_SHARK_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
-import { LaunchProjectileUnit } from './LaunchProjectileUnit';
+import { HARPOON_SHARK_SPRITESHEETS } from '../../../configs/spritesheets/units/harpoon_shark';
+import { HARPOON_SHARK_ANIMATIONS } from '../../../configs/animations/units/harpoon_shark';
+import { HARPOON_SHARK_PROPERTIES } from '../../../configs/properties/units';
+import { Entity } from '../../Entity';
+import { Harpoon } from '../../projectiles/Harpoon';
+import { calculateAlphaByTime } from '../../../utils/physic';
+import { HARPOON_SHARK_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
+import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
 
 export class HarpoonShark extends LaunchProjectileUnit {
     protected hp = HARPOON_SHARK_PROPERTIES.MAX_HP

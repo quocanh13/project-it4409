@@ -1,16 +1,16 @@
 import * as Phaser from 'phaser';
-import { PawnColor } from '../../types/units';
-import { PAWN_ANIMATIONS } from '../../configs/animations/units/pawn';
-import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../configs/spritesheets/units/pawn';
-import { PAWN_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
-import { Entity } from '../Entity';
-import { Resource } from '../resources/Resource';
-import { Tree } from '../resources/Tree';
-import { Sheep } from '../resources/Sheep';
-import { Gold } from '../resources/Gold';
-import { PAWN_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
+import { PawnColor } from '../../../types/units';
+import { PAWN_ANIMATIONS } from '../../../configs/animations/units/pawn';
+import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/pawn';
+import { PAWN_PROPERTIES } from '../../../configs/properties/units';
+import { Unit } from '../Unit';
+import { Entity } from '../../Entity';
+import { Resource } from '../../resources/Resource';
+import { Tree } from '../../resources/Tree';
+import { Sheep } from '../../resources/Sheep';
+import { Gold } from '../../resources/Gold';
+import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP

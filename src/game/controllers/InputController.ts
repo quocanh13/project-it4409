@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { Warrior } from "../entities/units/Warrior";
+import { Warrior } from "../entities/units/soldiers/Warrior";
 
 export class InputController {
     private keys: {

@@ -6,8 +6,8 @@ import { Building } from './Building';
 import { BARRACKS_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UNIT_COLOR, UnitType } from '../../types/units';
-import { Warrior } from '../units/Warrior';
-import { Lancer } from '../units/Lancer';
+import { Warrior } from '../units/soldiers/Warrior';
+import { Lancer } from '../units/soldiers/Lancer';
 import { randomInt } from '../../utils/random';
 
 

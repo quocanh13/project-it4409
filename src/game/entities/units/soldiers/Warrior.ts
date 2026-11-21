@@ -1,11 +1,11 @@
 import * as Phaser from 'phaser';
-import { WARRIOR_SPRITESHEETS, WARRIOR_BASE_SPRITESHEET } from '../../configs/spritesheets/units/warrior';
-import { WarriorColor } from '../../types/units';
-import { WARRIOR_ANIMATION } from '../../configs/animations/units/warrior';
-import { WARRIOR_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
-import { WARRIOR_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
+import { WARRIOR_SPRITESHEETS, WARRIOR_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/warrior';
+import { WarriorColor } from '../../../types/units';
+import { WARRIOR_ANIMATION } from '../../../configs/animations/units/warrior';
+import { WARRIOR_PROPERTIES } from '../../../configs/properties/units';
+import { Unit } from '../Unit';
+import { WARRIOR_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
 
 export class Warrior extends Unit {
     protected hp = WARRIOR_PROPERTIES.MAX_HP;
