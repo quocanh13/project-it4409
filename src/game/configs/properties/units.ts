@@ -27,7 +27,7 @@ export const LANCER_PROPERTIES = {
     MAX_HP: 400,
     SPEED: 80,
     DAMAGE: 25,
-    ATTACK_RANGE: 100,
+    ATTACK_RANGE: 75,
     ATTACK_DELAY: 1000
 }
 

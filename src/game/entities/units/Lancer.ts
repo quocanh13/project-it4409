@@ -95,8 +95,8 @@ export class Lancer extends Unit {
         return LANCER_HP_BAR.topDistanceRatio
     }
 
-    changeToUseAbilityState(target: Entity){
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false){
         this.attackDirection = this.getDirectionTo(target)
-        super.changeToUseAbilityState(target)
+        super.changeToUseAbilityState(target, isChaseTarget, isFindNewTarget)
     }
 }

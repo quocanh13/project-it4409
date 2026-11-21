@@ -25,7 +25,6 @@ import { Snake } from '../entities/units/Snake';
 import { Spider } from '../entities/units/Spider';
 import { Turtle } from '../entities/units/Turtle';
 import { Gold } from '../entities/resources/Gold';
-import { ArcherArrow } from '../entities/projectiles/ArcherArrow';
 import { Warrior } from '../entities/units/Warrior';
 import { GamePhysics } from './GamePhysics';
 import { GameState } from './GameState';
@@ -70,7 +69,7 @@ export class GameScene extends Scene {
         const warrior1 = new Warrior(this, 600, 500, 2, "RED")
         const archer = new Archer(this, 300, 200, 1, "BLACK")
         const monk = new Monk(this, 200, 200, 1, "BLACK")
-        const lancer = new Lancer(this, 100, 100, 1, "BLUE")
+        const lancer = new Lancer(this, 200, 250, 1, "BLUE")
         const pawn = new Pawn(this, 600, 600, 1, "RED")
         const archery = new Archery(this, 380, 570, 1, 'BLUE')
         const monarch = new Monastery(this, 500, 650, 1, "YELLOW")
@@ -95,6 +94,12 @@ export class GameScene extends Scene {
 
         this.cameras.main.startFollow(pawn, true)
         this.cameras.main.setZoom(0.8)
+        const camera = this.cameras.main
+        console.log({
+            zoom: camera.zoom,
+            width: camera.width,
+            height: camera.height
+        })
     }
 
     private loadSpritesheets(){
@@ -113,5 +118,4 @@ export class GameScene extends Scene {
         EffectLoader.createAnimations(this)
         ResourceLoader.createAnimations(this)
     }
-
 }
