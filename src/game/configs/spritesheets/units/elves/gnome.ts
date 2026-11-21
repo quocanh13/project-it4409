@@ -1,5 +1,5 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
 
 export const GNOME_ACTION = ["IDLE", "RUN", "ATTACK"] as const
 export type GnomeAction = typeof GNOME_ACTION[number]

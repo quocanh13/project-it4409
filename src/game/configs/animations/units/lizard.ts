@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { LizardAction, LIZARD_ACTION, LIZARD_SPRITESHEETS } from "../../spritesheets/units/lizard"
+import { LizardAction, LIZARD_ACTION, LIZARD_SPRITESHEETS } from "../../spritesheets/units/animals/lizard"
 
 const FRAME_COUNTS: Record<LizardAction, number> = {
     IDLE: 7,

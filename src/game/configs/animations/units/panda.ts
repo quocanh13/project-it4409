@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { PandaAction, PANDA_ACTION, PANDA_SPRITESHEETS } from "../../spritesheets/units/panda"
+import { PandaAction, PANDA_ACTION, PANDA_SPRITESHEETS } from "../../spritesheets/units/animals/panda"
 
 const FRAME_COUNTS: Record<PandaAction, number> = {
     IDLE: 10,

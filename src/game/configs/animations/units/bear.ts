@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { BearAction, BEAR_ACTION, BEAR_SPRITESHEETS } from "../../spritesheets/units/bear"
+import { BearAction, BEAR_ACTION, BEAR_SPRITESHEETS } from "../../spritesheets/units/animals/bear"
 
 const FRAME_COUNTS: Record<BearAction, number> = {
     IDLE: 8,

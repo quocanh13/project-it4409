@@ -1,5 +1,5 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
 
 export const GNOLL_ACTION = ["IDLE", "RUN", "ATTACK", "HIT"] as const
 export type GnollAction = typeof GNOLL_ACTION[number]

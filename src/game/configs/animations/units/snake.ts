@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { SnakeAction, SNAKE_ACTION, SNAKE_SPRITESHEETS } from "../../spritesheets/units/snake"
+import { SnakeAction, SNAKE_ACTION, SNAKE_SPRITESHEETS } from "../../spritesheets/units/animals/snake"
 
 const FRAME_COUNTS: Record<SnakeAction, number> = {
     IDLE: 8,

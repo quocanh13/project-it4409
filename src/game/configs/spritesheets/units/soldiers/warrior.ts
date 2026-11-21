@@ -1,6 +1,6 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
-import { WarriorColor, WarriorAction, WARRIOR_ACTION, WARRIOR_COLOR } from "../../../types/units"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
+import { WarriorColor, WarriorAction, WARRIOR_ACTION, WARRIOR_COLOR } from "../../../../types/units"
 
 export const WARRIOR_BASE_SPRITESHEET = {
     spriteSize: {

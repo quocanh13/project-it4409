@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { GnollAction, GNOLL_ACTION, GNOLL_SPRITESHEETS } from "../../spritesheets/units/gnoll"
+import { GnollAction, GNOLL_ACTION, GNOLL_SPRITESHEETS } from "../../spritesheets/units/elves/gnoll"
 
 const FRAME_COUNTS: Record<GnollAction, number> = {
     IDLE: 6,

@@ -151,12 +151,11 @@ export abstract class Unit extends FactionEntity{
     takeDamage(attacker: Unit): boolean {
         this.hp -= attacker.getDamage()
         this.updateHpBar()
-        if(this.canCallForHelp){
-            console.log("CALL FOR HELP")
-            this.canCallForHelp = false
-            this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
-            this.callForHelp(this, attacker)
-        }
+        // if(this.canCallForHelp){
+        //     this.canCallForHelp = false
+        //     this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
+        //     this.callForHelp(this, attacker)
+        // }
         if(this.hp <= 0){
             this.destroy()
             return true

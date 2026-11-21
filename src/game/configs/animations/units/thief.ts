@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { ThiefAction, THIEF_ACTION, THIEF_SPRITESHEETS } from "../../spritesheets/units/thief"
+import { ThiefAction, THIEF_ACTION, THIEF_SPRITESHEETS } from "../../spritesheets/units/elves/thief"
 
 const FRAME_COUNTS: Record<ThiefAction, number> = {
     IDLE: 6,

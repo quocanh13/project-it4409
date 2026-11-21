@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { BEAR_SPRITESHEETS } from '../../configs/spritesheets/units/bear';
-import { BEAR_ANIMATIONS } from '../../configs/animations/units/bear';
-import { BEAR_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
-import { BEAR_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
+import { BEAR_SPRITESHEETS } from '../../../configs/spritesheets/units/animals/bear';
+import { BEAR_ANIMATIONS } from '../../../configs/animations/units/bear';
+import { BEAR_PROPERTIES } from '../../../configs/properties/units';
+import { Unit } from '../Unit';
+import { BEAR_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
 
 export class Bear extends Unit {
     protected hp = BEAR_PROPERTIES.MAX_HP

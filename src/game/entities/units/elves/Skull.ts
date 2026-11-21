@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { SKULL_SPRITESHEETS } from '../../../configs/spritesheets/units/skull';
+import { SKULL_SPRITESHEETS } from '../../../configs/spritesheets/units/elves/skull';
 import { SKULL_ANIMATIONS } from '../../../configs/animations/units/skull';
 import { SKULL_PROPERTIES } from '../../../configs/properties/units';
 import { Unit } from '../Unit';

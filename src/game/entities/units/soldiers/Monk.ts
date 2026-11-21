@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/monk';
+import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/soldiers/monk';
 import { MONK_ANIMATIONS } from '../../../configs/animations/units/monk';
 import { MonkColor } from '../../../types/units';
 import { MONK_PROPERTIES } from '../../../configs/properties/units';

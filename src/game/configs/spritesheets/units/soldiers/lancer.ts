@@ -1,6 +1,6 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
-import { LancerColor, LancerAction, LANCER_ACTION, LANCER_COLOR } from "../../../types/units"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
+import { LancerColor, LancerAction, LANCER_ACTION, LANCER_COLOR } from "../../../../types/units"
 
 export const LANCER_BASE_SPRITESHEET = {
     spriteSize: {

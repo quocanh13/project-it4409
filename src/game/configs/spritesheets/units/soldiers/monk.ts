@@ -1,6 +1,6 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
-import { MonkColor, MonkAction, MONK_ACTION, MONK_COLOR } from "../../../types/units"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
+import { MonkColor, MonkAction, MONK_ACTION, MONK_COLOR } from "../../../../types/units"
 
 export const MONK_BASE_SPRITESHEET = {
     spriteSize: {

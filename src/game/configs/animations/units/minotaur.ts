@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { MinotaurAction, MINOTAUR_ACTION, MINOTAUR_SPRITESHEETS } from "../../spritesheets/units/minotaur"
+import { MinotaurAction, MINOTAUR_ACTION, MINOTAUR_SPRITESHEETS } from "../../spritesheets/units/elves/minotaur"
 
 const FRAME_COUNTS: Record<MinotaurAction, number> = {
     IDLE: 16,

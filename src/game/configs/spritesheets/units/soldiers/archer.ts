@@ -1,6 +1,6 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
-import { ArcherColor, ArcherAction, ARCHER_ACTION, ARCHER_COLOR } from "../../../types/units"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
+import { ArcherColor, ArcherAction, ARCHER_ACTION, ARCHER_COLOR } from "../../../../types/units"
 
 export const ARCHER_BASE_SPRITESHEET = {
     spriteSize: {

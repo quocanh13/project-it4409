@@ -1,5 +1,5 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
 
 export const SKULL_ACTION = ["IDLE", "RUN", "ATTACK", "GUARD"] as const
 export type SkullAction = typeof SKULL_ACTION[number]

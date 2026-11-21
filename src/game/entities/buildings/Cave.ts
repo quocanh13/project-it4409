@@ -6,11 +6,11 @@ import { CAVE_PROPERTIES } from "../../configs/properties/building"
 import { CAVE_HP_BAR } from "../../ui/hp_bar/config/buildings"
 import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
-import { Bear } from "../units/Bear"
-import { Lizard } from "../units/Lizard"
-import { Snake } from "../units/Snake"
-import { Spider } from "../units/Spider"
-import { Turtle } from "../units/Turtle"
+import { Bear } from "../units/animals/Bear"
+import { Lizard } from "../units/animals/Lizard"
+import { Snake } from "../units/animals/Snake"
+import { Spider } from "../units/animals/Spider"
+import { Turtle } from "../units/animals/Turtle"
 
 export class Cave extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, factionId: number) {

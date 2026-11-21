@@ -1,5 +1,5 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
 
 export const BOMB_FISH_ACTION = ["IDLE", "RUN", "ATTACK"] as const
 export type BombFishAction = typeof BOMB_FISH_ACTION[number]

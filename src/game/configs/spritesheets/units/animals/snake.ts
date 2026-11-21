@@ -1,5 +1,5 @@
-import { SCALE } from "../../game"
-import { SpritesheetConfig } from "../../../types/configs"
+import { SCALE } from "../../../game"
+import { SpritesheetConfig } from "../../../../types/configs"
 
 export const SNAKE_ACTION = ["IDLE", "RUN", "ATTACK"] as const
 export type SnakeAction = typeof SNAKE_ACTION[number]

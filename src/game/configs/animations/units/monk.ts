@@ -1,7 +1,7 @@
 import { AnimationConfig } from "../../../types/configs";
 import { FRAMERATE_RATIO } from "../../game";
 import { MonkAction, MonkColor, MONK_ACTION, MONK_COLOR } from "../../../types/units";
-import { MONK_SPRITESHEETS } from "../../spritesheets/units/monk";
+import { MONK_SPRITESHEETS } from "../../spritesheets/units/soldiers/monk";
 
 const BASE_ANIMATION_CONFIG = {
     repeat: -1,

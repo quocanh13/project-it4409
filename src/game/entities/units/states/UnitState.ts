@@ -56,7 +56,6 @@ export class UseAbilityState implements UnitState {
         protected isFindNewTarget = false
     ) {
         this.target = target
-        console.log("USE ABILITY", isChaseTarget, isFindNewTarget)
     }
 
     protected handleTargetNotInRange(){

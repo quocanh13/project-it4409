@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { MINOTAUR_SPRITESHEETS } from '../../../configs/spritesheets/units/minotaur';
+import { MINOTAUR_SPRITESHEETS } from '../../../configs/spritesheets/units/elves/minotaur';
 import { MINOTAUR_ANIMATIONS } from '../../../configs/animations/units/minotaur';
 import { MINOTAUR_PROPERTIES } from '../../../configs/properties/units';
 import { Unit } from '../Unit';

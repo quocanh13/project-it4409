@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { GnomeAction, GNOME_ACTION, GNOME_SPRITESHEETS } from "../../spritesheets/units/gnome"
+import { GnomeAction, GNOME_ACTION, GNOME_SPRITESHEETS } from "../../spritesheets/units/elves/gnome"
 
 const FRAME_COUNTS: Record<GnomeAction, number> = {
     IDLE: 8,

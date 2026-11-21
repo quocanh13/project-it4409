@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { HarpoonSharkAction, HARPOON_SHARK_ACTION, HARPOON_SHARK_SPRITESHEETS } from "../../spritesheets/units/harpoon_shark"
+import { HarpoonSharkAction, HARPOON_SHARK_ACTION, HARPOON_SHARK_SPRITESHEETS } from "../../spritesheets/units/fishes/harpoon_shark"
 
 const FRAME_COUNTS: Record<HarpoonSharkAction, number> = {
     IDLE: 8,

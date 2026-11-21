@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GNOME_SPRITESHEETS } from '../../../configs/spritesheets/units/gnome';
+import { GNOME_SPRITESHEETS } from '../../../configs/spritesheets/units/elves/gnome';
 import { GNOME_ANIMATIONS } from '../../../configs/animations/units/gnome';
 import { GNOME_PROPERTIES } from '../../../configs/properties/units';
 import { Unit } from '../Unit';

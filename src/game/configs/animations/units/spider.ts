@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { SpiderAction, SPIDER_ACTION, SPIDER_SPRITESHEETS } from "../../spritesheets/units/spider"
+import { SpiderAction, SPIDER_ACTION, SPIDER_SPRITESHEETS } from "../../spritesheets/units/animals/spider"
 
 const FRAME_COUNTS: Record<SpiderAction, number> = {
     IDLE: 8,

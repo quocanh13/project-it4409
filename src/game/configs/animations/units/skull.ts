@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { SkullAction, SKULL_ACTION, SKULL_SPRITESHEETS } from "../../spritesheets/units/skull"
+import { SkullAction, SKULL_ACTION, SKULL_SPRITESHEETS } from "../../spritesheets/units/elves/skull"
 
 const FRAME_COUNTS: Record<SkullAction, number> = {
     IDLE: 8,

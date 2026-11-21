@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { BOMB_FISH_SPRITESHEETS } from '../../../configs/spritesheets/units/bomb_fish';
+import { BOMB_FISH_SPRITESHEETS } from '../../../configs/spritesheets/units/fishes/bomb_fish';
 import { BOMB_FISH_ANIMATIONS } from '../../../configs/animations/units/bomb_fish';
 import { BOMB_FISH_PROPERTIES } from '../../../configs/properties/units';
 import { Entity } from '../../Entity';
@@ -73,6 +73,7 @@ export class BombFish extends LaunchProjectileUnit {
             Bomb.ACCELERATION_Y, BOMB_FISH_PROPERTIES.BOMB_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
-        new Bomb(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId, target)
+        const bomb = new Bomb(this.scene, this, this.factionId);
+        bomb.changeToFlyingState(targetX, targetY, a.v, a.alpha, target)
     }
 }

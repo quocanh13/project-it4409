@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { LANCER_SPRITESHEETS, LANCER_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/lancer';
+import { LANCER_SPRITESHEETS, LANCER_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/soldiers/lancer';
 import { LANCER_ANIMATIONS } from '../../../configs/animations/units/lancer';
 import { LancerAction, LancerColor, LancerDirection } from '../../../types/units';
 import { LANCER_PROPERTIES } from '../../../configs/properties/units';

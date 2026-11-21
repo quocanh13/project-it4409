@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { HARPOON_SHARK_SPRITESHEETS } from '../../../configs/spritesheets/units/harpoon_shark';
+import { HARPOON_SHARK_SPRITESHEETS } from '../../../configs/spritesheets/units/fishes/harpoon_shark';
 import { HARPOON_SHARK_ANIMATIONS } from '../../../configs/animations/units/harpoon_shark';
 import { HARPOON_SHARK_PROPERTIES } from '../../../configs/properties/units';
 import { Entity } from '../../Entity';
@@ -73,6 +73,7 @@ export class HarpoonShark extends LaunchProjectileUnit {
             Harpoon.ACCELERATION_Y, HARPOON_SHARK_PROPERTIES.HARPOON_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
-        new Harpoon(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId, target)
+        const harpoon = new Harpoon(this.scene, this, this.factionId)
+        harpoon.changeToFlyingState(targetX, targetY, a.v, a.alpha, target)
     }
 }

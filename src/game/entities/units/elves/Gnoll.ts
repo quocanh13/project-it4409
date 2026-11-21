@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { GNOLL_SPRITESHEETS } from '../../../configs/spritesheets/units/gnoll';
+import { GNOLL_SPRITESHEETS } from '../../../configs/spritesheets/units/elves/gnoll';
 import { GNOLL_ANIMATIONS } from '../../../configs/animations/units/gnoll';
 import { GNOLL_PROPERTIES } from '../../../configs/properties/units';
 import { Entity } from '../../Entity';

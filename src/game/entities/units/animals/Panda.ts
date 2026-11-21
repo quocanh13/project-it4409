@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { PANDA_SPRITESHEETS } from '../../configs/spritesheets/units/panda';
-import { PANDA_ANIMATIONS } from '../../configs/animations/units/panda';
-import { PANDA_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
-import { PANDA_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
+import { PANDA_SPRITESHEETS } from '../../../configs/spritesheets/units/animals/panda';
+import { PANDA_ANIMATIONS } from '../../../configs/animations/units/panda';
+import { PANDA_PROPERTIES } from '../../../configs/properties/units';
+import { Unit } from '../Unit';
+import { PANDA_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
 
 export class Panda extends Unit {
     protected hp = PANDA_PROPERTIES.MAX_HP

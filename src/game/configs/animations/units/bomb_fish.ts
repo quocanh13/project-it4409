@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { BombFishAction, BOMB_FISH_ACTION, BOMB_FISH_SPRITESHEETS } from "../../spritesheets/units/bomb_fish"
+import { BombFishAction, BOMB_FISH_ACTION, BOMB_FISH_SPRITESHEETS } from "../../spritesheets/units/fishes/bomb_fish"
 
 const FRAME_COUNTS: Record<BombFishAction, number> = {
     IDLE: 8,

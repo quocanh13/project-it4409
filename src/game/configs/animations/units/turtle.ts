@@ -1,6 +1,6 @@
 import { AnimationConfig } from "../../../types/configs"
 import { FRAMERATE_RATIO } from "../../game"
-import { TurtleAction, TURTLE_ACTION, TURTLE_SPRITESHEETS } from "../../spritesheets/units/turtle"
+import { TurtleAction, TURTLE_ACTION, TURTLE_SPRITESHEETS } from "../../spritesheets/units/animals/turtle"
 
 const FRAME_COUNTS: Record<TurtleAction, number> = {
     IDLE: 10,

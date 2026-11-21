@@ -1,10 +1,10 @@
 import * as Phaser from 'phaser';
-import { SPIDER_SPRITESHEETS } from '../../configs/spritesheets/units/spider';
-import { SPIDER_ANIMATIONS } from '../../configs/animations/units/spider';
-import { SPIDER_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
-import { SPIDER_HP_BAR } from '../../ui/hp_bar/config/units';
-import { SpritesheetConfig } from '../../types/configs';
+import { SPIDER_SPRITESHEETS } from '../../../configs/spritesheets/units/animals/spider';
+import { SPIDER_ANIMATIONS } from '../../../configs/animations/units/spider';
+import { SPIDER_PROPERTIES } from '../../../configs/properties/units';
+import { Unit } from '../Unit';
+import { SPIDER_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
 
 export class Spider extends Unit {
     protected hp = SPIDER_PROPERTIES.MAX_HP

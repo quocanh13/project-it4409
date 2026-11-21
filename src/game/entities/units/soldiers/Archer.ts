@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser';
-import { ARCHER_SPRITESHEETS, ARCHER_BASE_SPRITESHEET} from '../../../configs/spritesheets/units/archer';
+import { ARCHER_SPRITESHEETS, ARCHER_BASE_SPRITESHEET} from '../../../configs/spritesheets/units/soldiers/archer';
 import { ARCHER_ANIMATIONS } from '../../../configs/animations/units/archer';
 import { ArcherColor } from '../../../types/units';
 import { ArcherArrow } from '../../projectiles/ArcherArrow';
@@ -9,6 +9,7 @@ import { Entity } from '../../Entity';
 import { ARCHER_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
+import { GRAVITY } from '../../../configs/game';
 
 export class Archer extends LaunchProjectileUnit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
@@ -75,9 +76,10 @@ export class Archer extends LaunchProjectileUnit {
         const targetY = target.y
         const a = calculateAlphaByTime(
             this.x, this.y, targetX, targetY, 
-            ArcherArrow.ACCELERATION_Y, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
+            GRAVITY, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
-        new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId, target);
+        const arrow = new ArcherArrow(this.scene, this, this.factionId);
+        arrow.changeToFlyingState(targetX, targetY, a.v, a.alpha, target)
     }
 }
