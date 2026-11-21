@@ -57,7 +57,7 @@ export abstract class Unit extends FactionEntity{
     }
     faceToward(x: number){
         if(!this.body) return
-        if(this.body!.x > x) this.setFlipX(true)
+        if(this.x > x) this.setFlipX(true)
         else this.setFlipX(false)
     }
     
