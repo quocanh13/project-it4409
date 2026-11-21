@@ -118,13 +118,16 @@ export abstract class Unit extends FactionEntity{
     canHelp(unit: Unit){
         return unit.factionId == this.factionId && unit.active && unit.unitState instanceof IdleState
     }
-    callForHelp(target: Unit, range?: number){
+    helpAlly(_ally: Unit, enemy: Unit){
+        this.changeToUseAbilityState(enemy, true, false)
+    }
+    callForHelp(_ally: Unit, enemy: Unit, range?: number){
         if(!range) range = CALL_FOR_HELP_RANGE
         const gameScene = this.scene as GameScene
         for(const obj of gameScene.gamePhysics.units.getChildren()){
             const unit = obj as Unit
             if(this.canHelp(unit)) 
-                unit.changeToUseAbilityState(target, true, false)
+                unit.helpAlly(this, enemy)
         }
     }
 
@@ -147,7 +150,7 @@ export abstract class Unit extends FactionEntity{
             console.log("CALL FOR HELP")
             this.canCallForHelp = false
             this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
-            this.callForHelp(attacker)
+            this.callForHelp(this, attacker)
         }
         if(this.hp <= 0){
             this.destroy()
@@ -179,8 +182,8 @@ export abstract class Unit extends FactionEntity{
     changeToMoveSate(x: number, y: number){
         this.changeState(new MoveState(this, x, y))
     }
-    changeToUseAbilityState(target: Entity, isChasingTarget = false, isFindNewTarget = false){
-        this.changeState(new UseAbilityState(this, target, isChasingTarget, isFindNewTarget))
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false){
+        this.changeState(new UseAbilityState(this, target, isChaseTarget, isFindNewTarget))
     }
     changeToDeathState(){
         const unitState = new DeathState(this)

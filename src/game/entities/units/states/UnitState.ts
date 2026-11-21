@@ -56,6 +56,7 @@ export class UseAbilityState implements UnitState {
         protected isFindNewTarget = false
     ) {
         this.target = target
+        console.log("USE ABILITY", isChaseTarget, isFindNewTarget)
     }
 
     protected handleTargetNotInRange(){
@@ -79,6 +80,13 @@ export class UseAbilityState implements UnitState {
 
         if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
         else return this.unit.changeToIdleState()
+    }
+
+    protected canStartUseAbility(): boolean{
+        if(this.unit.isValidTarget(this.target)){
+            if(this.unit.isAlly(this.target as FactionEntity)) return false
+        }
+        return true
     }
 
     enter(){
@@ -111,9 +119,7 @@ export class UseAbilityState implements UnitState {
             
         }
 
-        if(this.unit.isValidTarget(this.target)){
-            if(this.unit.isAlly(this.target as FactionEntity)) return this.unit.changeToIdleState()
-        }
+        if(!this.canStartUseAbility()) return this.unit.changeToIdleState()
 
         if(!this.unit.isValidTarget(this.target))
             return this.handleCannotUseAbilityOnTarget()

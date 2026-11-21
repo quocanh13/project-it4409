@@ -9,6 +9,7 @@ import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { MONK_HP_BAR } from '../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../types/configs';
+import { MonkUseAbilityState } from './states/MonkState';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
@@ -107,7 +108,13 @@ export class Monk extends Unit {
         this.healTarget = undefined
         this.changeToIdleState()
     }
-
+    helpAlly(ally: Unit, _enemy: Unit): void {
+        this.changeToUseAbilityState(ally, true, false)
+    }
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
+        const useAbilityState = new MonkUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
+        this.changeState(useAbilityState)
+    }
     update(){
         super.update()
         if (this.healEffect && this.healTarget) {

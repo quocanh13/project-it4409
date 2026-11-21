@@ -35,7 +35,6 @@ export class GameController{
         }
 
         if(this.selectedEntity === entity){
-            if(entity instanceof Monk) entity.cancelHeal()
             this.selectedEntity = undefined
             return
         }
