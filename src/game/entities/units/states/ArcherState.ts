@@ -1,26 +1,26 @@
 import * as Phaser from "phaser"
 import { Entity } from "../../Entity";
 import { Archer } from "../Archer";
-import { UnitState } from "./UnitState";
+import { UnitState, UseAbilityState } from "./UnitState";
 import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
 import { FactionEntity } from "../../FactionEntity";
 
-export class ArcherUseAbilityState implements UnitState{
-    private useAbilityCompleCallback?: () => void
+export class ArcherUseAbilityState extends UseAbilityState{
+    protected useAbilityCompleCallback?: () => void
     private shootArrowCallback?:(
         animation: Phaser.Animations.Animation,
         frame: Phaser.Animations.AnimationFrame
     )=>void
-    private timer?: ReturnType<typeof setTimeout>
 
     constructor(
-        private archer: Archer, 
-        private target?: Entity,
-        private isChaseTarget = false,
-        private isFindNewTarget = false
+        protected archer: Archer, 
+        protected target?: Entity,
+        protected isChaseTarget = false,
+        protected isFindNewTarget = false
     ) {
+        super(archer, target, isChaseTarget, isFindNewTarget)
         this.target = target
 
         this.shootArrowCallback = (_animation, frame) => {
@@ -63,7 +63,7 @@ export class ArcherUseAbilityState implements UnitState{
         }
     }
 
-    private handleTargetNotInRange(){
+    protected handleTargetNotInRange(){
         if(!this.target) return this.archer.changeToIdleState()
         if(this.isChaseTarget) 
             return this.archer.changeToApproachingTarget(this.target, this.isFindNewTarget)
@@ -71,7 +71,7 @@ export class ArcherUseAbilityState implements UnitState{
             return this.archer.changeToIdleState()
     }
 
-    private handleCannotUseAbilityOnTarget(){
+    protected handleCannotUseAbilityOnTarget(){
         if(!this.target) return
         if(!this.isFindNewTarget) return this.archer.changeToIdleState()
         let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource

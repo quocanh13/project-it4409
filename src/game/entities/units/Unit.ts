@@ -3,7 +3,7 @@ import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
-import { DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
+import { CALL_FOR_HELP_DELAY, CALL_FOR_HELP_RANGE, DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
 import { FactionEntity } from "../FactionEntity"
 import { ApproachingTargetState, DeathState, IdleState, MoveState, UnitState, UseAbilityState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
@@ -11,6 +11,7 @@ import { Resource } from "../resources/Resource"
 export abstract class Unit extends FactionEntity{
     protected unitState!: UnitState
     public factionId: number
+    protected canCallForHelp = true
 
     protected useAbilityCompleCallback?: (
         animation: Phaser.Animations.Animation,
@@ -114,6 +115,19 @@ export abstract class Unit extends FactionEntity{
         return target.takeDamage(this)
     }
 
+    canHelp(unit: Unit){
+        return unit.factionId == this.factionId && unit.active && unit.unitState instanceof IdleState
+    }
+    callForHelp(target: Unit, range?: number){
+        if(!range) range = CALL_FOR_HELP_RANGE
+        const gameScene = this.scene as GameScene
+        for(const obj of gameScene.gamePhysics.units.getChildren()){
+            const unit = obj as Unit
+            if(this.canHelp(unit)) 
+                unit.changeToUseAbilityState(target, true, false)
+        }
+    }
+
     updateHpBar(){
         const p = this.hp/this.getMaxHp()
         this.hpBar.setFill(p)
@@ -129,6 +143,12 @@ export abstract class Unit extends FactionEntity{
     takeDamage(attacker: Unit): boolean {
         this.hp -= attacker.getDamage()
         this.updateHpBar()
+        if(this.canCallForHelp){
+            console.log("CALL FOR HELP")
+            this.canCallForHelp = false
+            this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
+            this.callForHelp(attacker)
+        }
         if(this.hp <= 0){
             this.destroy()
             return true

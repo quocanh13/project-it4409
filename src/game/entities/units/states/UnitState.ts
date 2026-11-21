@@ -46,16 +46,42 @@ update(){
 }
 
 export class UseAbilityState implements UnitState {
-    private useAbilityCompleCallback?: () => void
-    private timer?: ReturnType<typeof setTimeout>
+    protected useAbilityCompleCallback?: () => void
+    protected timer?: ReturnType<typeof setTimeout>
 
     constructor(
-        private unit: Unit, 
-        private target?: Entity,
-        private isChaseTarget = false,
-        private isFindNewTarget = false
+        protected unit: Unit, 
+        protected target?: Entity,
+        protected isChaseTarget = false,
+        protected isFindNewTarget = false
     ) {
         this.target = target
+    }
+
+    protected handleTargetNotInRange(){
+        if(this.isChaseTarget) 
+            return this.unit.changeToApproachingTarget(this.target!, this.isChaseTarget)
+        else 
+            return this.unit.changeToIdleState()
+    }
+
+    protected handleCannotUseAbilityOnTarget(){
+        if(!this.target) return
+        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
+        let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
+        if(this.target instanceof Unit) 
+            targetType = Unit
+        else if(this.target instanceof Building)
+            targetType = Building
+        else 
+            targetType = Unit
+        const target = this.unit.findTarget(targetType)
+
+        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
+        else return this.unit.changeToIdleState()
+    }
+
+    enter(){
         this.useAbilityCompleCallback = () => {
             if(!this.unit.isValidTarget(this.target))
                 return this.handleCannotUseAbilityOnTarget()
@@ -84,36 +110,11 @@ export class UseAbilityState implements UnitState {
             }, this.unit.getUseAbilityDelay())
             
         }
-    }
 
-    private handleTargetNotInRange(){
-        if(this.isChaseTarget) 
-            return this.unit.changeToApproachingTarget(this.target!, this.isChaseTarget)
-        else 
-            return this.unit.changeToIdleState()
-    }
-
-    private handleCannotUseAbilityOnTarget(){
-        if(!this.target) return
-        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
-        let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
-        if(this.target instanceof Unit) 
-            targetType = Unit
-        else if(this.target instanceof Building)
-            targetType = Building
-        else 
-            targetType = Unit
-        const target = this.unit.findTarget(targetType)
-
-        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
-        else return this.unit.changeToIdleState()
-    }
-
-    enter(){
         if(this.unit.isValidTarget(this.target)){
             if(this.unit.isAlly(this.target as FactionEntity)) return this.unit.changeToIdleState()
         }
-    
+
         if(!this.unit.isValidTarget(this.target))
             return this.handleCannotUseAbilityOnTarget()
 

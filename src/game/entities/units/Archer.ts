@@ -10,6 +10,7 @@ import { Entity } from '../Entity';
 import { ARCHER_HP_BAR } from '../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../types/configs';
 import { ArcherUseAbilityState } from './states/ArcherState';
+import { MoveState } from './states/UnitState';
 
 export class Archer extends Unit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
@@ -78,8 +79,7 @@ export class Archer extends Unit {
         if(a == null) throw new Error("calculateAlphaByTime return null")
         new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId, target);
     }
-
-    changeToUseAbilityState(target: Entity, isChaseTarget = true, isFindNewTarget = false): void {
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
         const useAbilityState = new ArcherUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
         this.changeState(useAbilityState)
     }

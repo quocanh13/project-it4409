@@ -36,6 +36,7 @@ export class Lancer extends Unit {
     }
 
     private getDirectionTo(target: Entity): LancerDirection {
+        if(!target.active) return 'RIGHT'
         const w0 = this.body!.width/2
         const h0 = this.body!.height/2
         const x0 = this.body!.x + w0
