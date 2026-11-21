@@ -9,5 +9,6 @@ export const DEPTH = {
     UNIT: 50,
     BULDING: 40,
     TERRAIN: 10,
-    RESOURCE: 40
+    RESOURCE: 40,
+    EFFECT: 60
 }

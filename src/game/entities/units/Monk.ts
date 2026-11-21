@@ -2,21 +2,20 @@ import * as Phaser from 'phaser';
 import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../configs/spritesheets/units/monk';
 import { MONK_ANIMATIONS } from '../../configs/animations/units/monk';
 import { MonkColor } from '../../types/units';
-import { HEAL_SPRITESHEET } from '../../configs/spritesheets/effects/heal';
-import { HEAL_ANIMATION } from '../../configs/animations/effects/heal';
 import { MONK_PROPERTIES } from '../../configs/properties/units';
 import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { MONK_HP_BAR } from '../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../types/configs';
 import { MonkUseAbilityState } from './states/MonkState';
+import { MonkHeal } from '../../effects/MonkHeal';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
     private color!: MonkColor
 
     private healTarget?: Unit
-    private healEffect?: Phaser.GameObjects.Sprite
+    private healEffect?: MonkHeal
 
     constructor(
         scene: Phaser.Scene,
@@ -82,21 +81,13 @@ export class Monk extends Unit {
         this.healTarget = target
         this.healEffect?.destroy()
 
-        const healEffect = this.scene.add.sprite(
+        this.healEffect = new MonkHeal(
+            this.scene,
             target.x,
             target.y,
-            HEAL_SPRITESHEET.key
+            target.getWidth(),
+            target.getHeight()
         )
-        this.healEffect = healEffect
-
-        healEffect.setScale(HEAL_SPRITESHEET.scale)
-        healEffect.play(HEAL_ANIMATION.key)
-        healEffect.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
-            if (this.healEffect === healEffect) {
-                this.healEffect = undefined
-            }
-            healEffect.destroy()
-        })
 
         target.takeHealing(MONK_PROPERTIES.DAMAGE)
         return false
@@ -117,8 +108,14 @@ export class Monk extends Unit {
     }
     update(){
         super.update()
-        if (this.healEffect && this.healTarget) {
-            this.healEffect.setPosition(this.healTarget.x, this.healTarget.y)
+        if(!this.healEffect) return
+
+        if(!this.healEffect.active){
+            this.healEffect = undefined
+            return
         }
+
+        if(this.healTarget)
+            this.healEffect.setPosition(this.healTarget.x, this.healTarget.y)
     }
 }
