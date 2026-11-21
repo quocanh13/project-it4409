@@ -1,0 +1,61 @@
+import * as Phaser from 'phaser';
+import { THIEF_SPRITESHEETS } from '../../configs/spritesheets/units/thief';
+import { THIEF_ANIMATIONS } from '../../configs/animations/units/thief';
+import { THIEF_PROPERTIES } from '../../configs/properties/units';
+import { Unit } from './Unit';
+import { THIEF_HP_BAR } from '../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../types/configs';
+
+export class Thief extends Unit {
+    protected hp = THIEF_PROPERTIES.MAX_HP
+
+    constructor(
+        scene: Phaser.Scene,
+        x: number,
+        y: number,
+        factionId: number
+    ) {
+        super(scene, x, y, factionId);
+        this.init()
+    }
+
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return THIEF_SPRITESHEETS.IDLE
+    }
+    getDamage(): number {
+        return THIEF_PROPERTIES.DAMAGE
+    }
+    getMaxHp(): number {
+        return THIEF_PROPERTIES.MAX_HP
+    }
+    getHeight(): number {
+        return THIEF_SPRITESHEETS.IDLE.size.height * THIEF_SPRITESHEETS.IDLE.scale
+    }
+    getWidth(): number {
+        return THIEF_SPRITESHEETS.IDLE.size.width * THIEF_SPRITESHEETS.IDLE.scale
+    }
+    getUseAbilityRange(): number {
+        return THIEF_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return THIEF_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return THIEF_PROPERTIES.ATTACK_DELAY
+    }
+    playIdle(){
+        this.play(THIEF_ANIMATIONS.IDLE.key, true)
+    }
+    playMove(){
+        this.play(THIEF_ANIMATIONS.RUN.key, true)
+    }
+    playUseAbility(){
+        this.play(THIEF_ANIMATIONS.ATTACK.key, true)
+    }
+    protected getHpBarScale() {
+        return THIEF_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return THIEF_HP_BAR.topDistanceRatio
+    }
+}

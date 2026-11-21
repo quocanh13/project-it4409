@@ -72,7 +72,8 @@ export class Monk extends Unit {
     isValidTarget(target: Entity): boolean {
         if(!target.active) return false
         if(!(target instanceof Unit)) return false
-        return target.factionId == this.factionId
+        if(target.factionId != this.factionId) return false
+        return !target.isFullHp()
     }
 
     useAbilityOnTarget(target: Entity): boolean {
@@ -89,8 +90,7 @@ export class Monk extends Unit {
             target.getHeight()
         )
 
-        target.takeHealing(MONK_PROPERTIES.DAMAGE)
-        return false
+        return target.takeHealing(MONK_PROPERTIES.DAMAGE)
     }
 
     cancelHeal(){

@@ -29,6 +29,15 @@ import { Warrior } from '../entities/units/Warrior';
 import { GamePhysics } from './GamePhysics';
 import { GameState } from './GameState';
 import { GameController } from './GameController';
+import { Skull } from '../entities/units/Skull';
+import { Panda } from '../entities/units/Panda';
+import { Thief } from '../entities/units/Thief';
+import { Minotaur } from '../entities/units/Minotaur';
+import { Gnoll } from '../entities/units/Gnoll';
+import { Gnome } from '../entities/units/Gnome';
+import { BombFish } from '../entities/units/BombFish';
+import { Harpoon } from '../entities/projectiles/Harpoon';
+import { HarpoonShark } from '../entities/units/HarpoonShark';
 
 export class GameScene extends Scene {
     gamePhysics: GamePhysics
@@ -71,16 +80,14 @@ export class GameScene extends Scene {
         const monk = new Monk(this, 200, 200, 1, "BLACK")
         const lancer = new Lancer(this, 200, 250, 2, "BLUE")
         const pawn = new Pawn(this, 600, 600, 1, "RED")
-        const archery = new Archery(this, 380, 570, 2, 'BLUE')
-        const monarch = new Monastery(this, 500, 650, 1, "YELLOW")
-        const barrack = new Barracks(this, 300, 300, 2, "PURPLE")
-        const house1 = new House1(this, 900, 300, 1, "RED")
-        const tower = new Tower(this, 900, 500, 2, "BLUE")
-        const castle = new Castle(this, 900, 700, 1, "PURPLE")
-
-        const tree = new Tree(this, 1000, 300, 0)
-        const sheep = new Sheep(this, 1100, 300)
-
+        new Skull(this, 350, 450, 2)
+        new Panda(this, 680, 730, 1)
+        new Thief(this, 850, 400, 2)
+        new Minotaur(this, 550, 200, 1)
+        new Gnoll(this, 750, 950, 2)
+        new Gnome(this, 400, 790, 1)
+        new BombFish(this, 950, 200, 2)
+        new HarpoonShark(this, 200, 650, 1)
         new Cave(this, 1350, 300, 2)
         new Bear(this, 1100, 600, 1)
         new Lizard(this, 1000, 700, 2)
@@ -88,6 +95,16 @@ export class GameScene extends Scene {
         new Spider(this, 1300, 700, 2)
         new Turtle(this, 1150, 800, 1)
 
+        const archery = new Archery(this, 380, 570, 2, 'BLUE')
+        const monarch = new Monastery(this, 500, 650, 1, "YELLOW")
+        const barrack = new Barracks(this, 300, 300, 2, "PURPLE")
+        const house1 = new House1(this, 900, 300, 1, "RED")
+        const tower = new Tower(this, 900, 500, 2, "BLUE")
+        const castle = new Castle(this, 900, 700, 1, "PURPLE")
+
+
+        const tree = new Tree(this, 1000, 300, 0)
+        const sheep = new Sheep(this, 1100, 300)
         for(let i = 0; i < 6; i++){
             new Gold(this, 800 + 100*i, 400, i)
         }
@@ -116,6 +133,7 @@ export class GameScene extends Scene {
         UnitLoader.createAnimations(this)
         BuildingLoader.createAnimations(this)
         EffectLoader.createAnimations(this)
+        ProjectileLoader.createAnimations(this)
         ResourceLoader.createAnimations(this)
     }
 }

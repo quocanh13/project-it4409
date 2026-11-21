@@ -65,6 +65,9 @@ export type UnitColor = typeof UNIT_COLOR[number]
 export const CAVEBORN_UNIT_TYPE = ["BEAR", "LIZARD", "SNAKE", "SPIDER", "TURTLE"] as const
 export type CavebornUnitType = typeof CAVEBORN_UNIT_TYPE[number]
 
+export const ENEMY_UNIT_TYPE = ["GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH"] as const
+export type EnemyUnitType = typeof ENEMY_UNIT_TYPE[number]
+
 export const HUMAN_UNIT_TYPE = ["PAWN", "WARRIOR", "MONK", "ARCHER", "LANCER"] as const
 export type HumanUnitType = typeof HUMAN_UNIT_TYPE[number]
 
@@ -78,6 +81,6 @@ export const CAVEBORN_ACTION = [
 ] as const
 export type CavebornAction = typeof CAVEBORN_ACTION[number]
 
-export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE"] as const
+export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE", "GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH"] as const
 export type UnitType = typeof UNIT_TYPES[number]
 

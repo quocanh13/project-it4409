@@ -5,6 +5,14 @@ import { LIZARD_SPRITESHEETS } from "../configs/spritesheets/units/lizard";
 import { SNAKE_SPRITESHEETS } from "../configs/spritesheets/units/snake";
 import { SPIDER_SPRITESHEETS } from "../configs/spritesheets/units/spider";
 import { TURTLE_SPRITESHEETS } from "../configs/spritesheets/units/turtle";
+import { GNOLL_SPRITESHEETS } from "../configs/spritesheets/units/gnoll";
+import { GNOME_SPRITESHEETS } from "../configs/spritesheets/units/gnome";
+import { MINOTAUR_SPRITESHEETS } from "../configs/spritesheets/units/minotaur";
+import { PANDA_SPRITESHEETS } from "../configs/spritesheets/units/panda";
+import { SKULL_SPRITESHEETS } from "../configs/spritesheets/units/skull";
+import { THIEF_SPRITESHEETS } from "../configs/spritesheets/units/thief";
+import { HARPOON_SHARK_SPRITESHEETS } from "../configs/spritesheets/units/harpoon_shark";
+import { BOMB_FISH_SPRITESHEETS } from "../configs/spritesheets/units/bomb_fish";
 import { AnimationConfig, SpritesheetConfig } from "../types/configs";
 import { HumanUnitType, HUMAN_UNIT_TYPE } from "../types/units";
 import { UNITS_ANIMATIONS } from "../configs/animations/units/unit";
@@ -13,6 +21,14 @@ import { LIZARD_ANIMATIONS_ARRAY } from "../configs/animations/units/lizard";
 import { SNAKE_ANIMATIONS_ARRAY } from "../configs/animations/units/snake";
 import { SPIDER_ANIMATIONS_ARRAY } from "../configs/animations/units/spider";
 import { TURTLE_ANIMATIONS_ARRAY } from "../configs/animations/units/turtle";
+import { GNOLL_ANIMATIONS_ARRAY } from "../configs/animations/units/gnoll";
+import { GNOME_ANIMATIONS_ARRAY } from "../configs/animations/units/gnome";
+import { MINOTAUR_ANIMATIONS_ARRAY } from "../configs/animations/units/minotaur";
+import { PANDA_ANIMATIONS_ARRAY } from "../configs/animations/units/panda";
+import { SKULL_ANIMATIONS_ARRAY } from "../configs/animations/units/skull";
+import { THIEF_ANIMATIONS_ARRAY } from "../configs/animations/units/thief";
+import { HARPOON_SHARK_ANIMATIONS_ARRAY } from "../configs/animations/units/harpoon_shark";
+import { BOMB_FISH_ANIMATIONS_ARRAY } from "../configs/animations/units/bomb_fish";
 
 const CAVEBORN_SPRITESHEETS_ARRAY: SpritesheetConfig[] = [
     ...Object.values(BEAR_SPRITESHEETS),
@@ -28,6 +44,28 @@ const CAVEBORN_ANIMATIONS_ARRAY: AnimationConfig[] = [
     ...SNAKE_ANIMATIONS_ARRAY,
     ...SPIDER_ANIMATIONS_ARRAY,
     ...TURTLE_ANIMATIONS_ARRAY
+]
+
+const ENEMY_SPRITESHEETS_ARRAY: SpritesheetConfig[] = [
+    ...Object.values(GNOLL_SPRITESHEETS),
+    ...Object.values(GNOME_SPRITESHEETS),
+    ...Object.values(MINOTAUR_SPRITESHEETS),
+    ...Object.values(PANDA_SPRITESHEETS),
+    ...Object.values(SKULL_SPRITESHEETS),
+    ...Object.values(THIEF_SPRITESHEETS),
+    ...Object.values(HARPOON_SHARK_SPRITESHEETS),
+    ...Object.values(BOMB_FISH_SPRITESHEETS)
+]
+
+const ENEMY_ANIMATIONS_ARRAY: AnimationConfig[] = [
+    ...GNOLL_ANIMATIONS_ARRAY,
+    ...GNOME_ANIMATIONS_ARRAY,
+    ...MINOTAUR_ANIMATIONS_ARRAY,
+    ...PANDA_ANIMATIONS_ARRAY,
+    ...SKULL_ANIMATIONS_ARRAY,
+    ...THIEF_ANIMATIONS_ARRAY,
+    ...HARPOON_SHARK_ANIMATIONS_ARRAY,
+    ...BOMB_FISH_ANIMATIONS_ARRAY
 ]
 
 export class UnitLoader {
@@ -60,6 +98,17 @@ export class UnitLoader {
                 }
             );
         }
+
+        for (const spritesheet of ENEMY_SPRITESHEETS_ARRAY) {
+            scene.load.spritesheet(
+                spritesheet.key,
+                spritesheet.path,
+                {
+                    frameWidth: spritesheet.spriteSize.frameWidth,
+                    frameHeight: spritesheet.spriteSize.frameHeight
+                }
+            );
+        }
     }
 
     static createAnimations(
@@ -81,6 +130,18 @@ export class UnitLoader {
         }
 
         for (const animation of CAVEBORN_ANIMATIONS_ARRAY) {
+            scene.anims.create({
+                key: animation.key,
+                frameRate: animation.frameRate,
+                repeat: animation.repeat,
+                frames: scene.anims.generateFrameNumbers(
+                    animation.spritesheetKey,
+                    { frames: animation.framesConfigArray }
+                )
+            })
+        }
+
+        for (const animation of ENEMY_ANIMATIONS_ARRAY) {
             scene.anims.create({
                 key: animation.key,
                 frameRate: animation.frameRate,

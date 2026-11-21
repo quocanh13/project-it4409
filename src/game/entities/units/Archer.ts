@@ -5,14 +5,12 @@ import { ArcherColor } from '../../types/units';
 import { ArcherArrow } from '../projectiles/ArcherArrow';
 import { calculateAlphaByTime } from '../../utils/physic';
 import { ARCHER_PROPERTIES } from '../../configs/properties/units';
-import { Unit } from './Unit';
 import { Entity } from '../Entity';
 import { ARCHER_HP_BAR } from '../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../types/configs';
-import { ArcherUseAbilityState } from './states/ArcherState';
-import { MoveState } from './states/UnitState';
+import { LaunchProjectileUnit } from './LaunchProjectileUnit';
 
-export class Archer extends Unit {
+export class Archer extends LaunchProjectileUnit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
     damage = ARCHER_PROPERTIES.DAMAGE
     private color!: ArcherColor
@@ -53,6 +51,9 @@ export class Archer extends Unit {
     getUseAbilityDelay(): number {
         return ARCHER_PROPERTIES.ATTACK_DELAY
     }
+    getLaunchFrame(): number {
+        return 6
+    }
     playIdle(){
         this.play(ARCHER_ANIMATIONS[this.color]["IDLE"].key, true)
     }
@@ -69,7 +70,7 @@ export class Archer extends Unit {
         return ARCHER_HP_BAR.topDistanceRatio
     }
 
-    shootArrow(target: Entity){
+    launchProjectile(target: Entity){
         const targetX = target.x
         const targetY = target.y
         const a = calculateAlphaByTime(
@@ -78,9 +79,5 @@ export class Archer extends Unit {
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
         new ArcherArrow(this.scene, this, targetX, targetY, a.v, a.alpha, this.factionId, target);
-    }
-    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
-        const useAbilityState = new ArcherUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
-        this.changeState(useAbilityState)
     }
 }

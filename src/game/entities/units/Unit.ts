@@ -131,13 +131,18 @@ export abstract class Unit extends FactionEntity{
         }
     }
 
+    isFullHp(){
+        return this.hp >= this.getMaxHp()
+    }
     updateHpBar(){
         const p = this.hp/this.getMaxHp()
         this.hpBar.setFill(p)
     }
-    takeHealing(healedHp: number){
+    takeHealing(healedHp: number): boolean{
         this.hp = Math.min(this.hp + healedHp, this.getMaxHp())
         this.updateHpBar()
+        if(this.hp >= this.getMaxHp()) return true
+        return false
     }
     canCounter(){
         if(this.unitState instanceof MoveState || this.unitState instanceof UseAbilityState) return false

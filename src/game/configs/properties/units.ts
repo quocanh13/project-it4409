@@ -78,3 +78,73 @@ export const TURTLE_PROPERTIES = {
     ATTACK_RANGE: 5,
     ATTACK_DELAY: 2000
 }
+
+export const GNOLL_PROPERTIES = {
+    MAX_HP: 350,
+    SPEED: 100,
+    DAMAGE: 25,
+    ATTACK_RANGE: 300,
+    ATTACK_DELAY: 800,
+    BONE_FLYING_DURATION: 1,
+    THROW_FRAME: 5
+}
+
+export const GNOME_PROPERTIES = {
+    MAX_HP: 250,
+    SPEED: 130,
+    DAMAGE: 15,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 500
+}
+
+export const MINOTAUR_PROPERTIES = {
+    MAX_HP: 1800,
+    SPEED: 60,
+    DAMAGE: 60,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 2000
+}
+
+export const PANDA_PROPERTIES = {
+    MAX_HP: 1200,
+    SPEED: 80,
+    DAMAGE: 45,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 1500
+}
+
+export const SKULL_PROPERTIES = {
+    MAX_HP: 250,
+    SPEED: 130,
+    DAMAGE: 20,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 600
+}
+
+export const THIEF_PROPERTIES = {
+    MAX_HP: 300,
+    SPEED: 160,
+    DAMAGE: 18,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 500
+}
+
+export const HARPOON_SHARK_PROPERTIES = {
+    MAX_HP: 450,
+    SPEED: 90,
+    DAMAGE: 30,
+    ATTACK_RANGE: 320,
+    ATTACK_DELAY: 1000,
+    HARPOON_FLYING_DURATION: 1.5,
+    THROW_FRAME: 5
+}
+
+export const BOMB_FISH_PROPERTIES = {
+    MAX_HP: 400,
+    SPEED: 90,
+    DAMAGE: 35,
+    ATTACK_RANGE: 300,
+    ATTACK_DELAY: 1200,
+    BOMB_FLYING_DURATION: 1.5,
+    SHOOT_FRAME: 4
+}
