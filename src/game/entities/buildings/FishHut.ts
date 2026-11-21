@@ -8,6 +8,7 @@ import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
 import { BombFish } from "../units/fishes/BombFish"
 import { HarpoonShark } from "../units/fishes/HarpoonShark"
+import { PaddleShark } from "../units/fishes/PaddleShark"
 
 export class FishHut extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, factionId: number) {
@@ -42,5 +43,7 @@ export class FishHut extends Building {
             new BombFish(this.scene, this.x, this.y, this.factionId)
         if(unitType === "HARPOON_SHARK")
             new HarpoonShark(this.scene, this.x, this.y, this.factionId)
+        if(unitType === "PADDLE_SHARK")
+            new PaddleShark(this.scene, this.x, this.y, this.factionId)
     }
 }

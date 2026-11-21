@@ -61,7 +61,7 @@ export const WOODEN_FENCE_PROPERTIES: BuildingProperty = {
 export const FISH_HUT_PROPERTIES: BuildingProperty = {
     MAX_HP: 4000,
     MAX_CAPACITY: 6,
-    CAN_SPAWN: ["BOMB_FISH", "HARPOON_SHARK"]
+    CAN_SPAWN: ["BOMB_FISH", "HARPOON_SHARK", "PADDLE_SHARK"]
 }
 
 export const PIRATE_TOWER_PROPERTIES: BuildingProperty = {

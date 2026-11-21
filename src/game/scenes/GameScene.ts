@@ -44,6 +44,7 @@ import { GoblinHut } from '../entities/buildings/GoblinHut';
 import { WoodenFence } from '../entities/buildings/WoodenFence';
 import { FishHut } from '../entities/buildings/FishHut';
 import { PirateTower } from '../entities/buildings/PirateTower';
+import { PaddleShark } from '../entities/units/fishes/PaddleShark';
 
 export class GameScene extends Scene {
     gamePhysics: GamePhysics
@@ -94,6 +95,7 @@ export class GameScene extends Scene {
         new Gnome(this, 400, 790, 1)
         new BombFish(this, 950, 200, 2)
         new HarpoonShark(this, 200, 650, 1)
+        new PaddleShark(this, 1300, 650, 1)
         new SpearGoblin(this, 1050, 550, 2)
         new SpearGoblin(this, 1120, 550, 2, "PIG_RIDER")
         new TorchGoblin(this, 1200, 550, 2)

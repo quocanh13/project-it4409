@@ -164,3 +164,11 @@ export const TORCH_GOBLIN_PROPERTIES = {
     ATTACK_RANGE: 5,
     ATTACK_DELAY: 700
 }
+
+export const PADDLE_SHARK_PROPERTIES = {
+    MAX_HP: 500,
+    SPEED: 95,
+    DAMAGE: 32,
+    ATTACK_RANGE: 70,
+    ATTACK_DELAY: 900
+}
