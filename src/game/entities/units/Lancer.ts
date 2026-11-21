@@ -37,23 +37,20 @@ export class Lancer extends Unit {
 
     private getDirectionTo(target: Entity): LancerDirection {
         if(!target.active) return 'RIGHT'
-        const w0 = this.body!.width/2
-        const h0 = this.body!.height/2
-        const x0 = this.body!.x + w0
-        const y0 = this.body!.y + h0
-
-        const w1 = target.body!.width/2
-        const h1 = target.body!.height/2
-        const x1 = target.body!.x + w1
-        const y1 = target.body!.y + h1
+        const x0 = this.x
+        const y0 = this.y
+        const x1 = target.x
+        const y1 = target.y
+        const w = target.body!.halfWidth
+        const h = target.body!.halfHeight
         
         this.setFlipX(x0 > x1)
-        if(x0 >= x1 - w1*0.7 && x0 <= x1 + w1*0.7){
-            if(y0 <= y1 - h1) return "DOWN"
-            else if(y0 >= y1 + h1) return "UP"
+        if(x0 < x1 - w || x0 > x1 + w){
+            if(y0 < y1 - h) return 'DOWNRIGHT'
+            if(y0 > y1 + h) return "UPRIGHT"
         } else {
-            if(y0 <= y1 - h1*0.7) return "DOWNRIGHT"
-            else if(y0 >= y1 + h1*0.7) return "UPRIGHT"
+            if(y0 < y1 - h) return 'DOWN'
+            if(y0 > y1 + h) return "UP"
         }
         return "RIGHT"
     }
