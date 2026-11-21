@@ -49,3 +49,22 @@ export function calculateAlphaByTime(
 
     return { alpha, v };
 }
+
+export function calculateVxVyByDistanceAndV0(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    v: number
+) {
+    const dx = x1 - x0
+    const dy = y1 - y0
+    const d = Math.hypot(dx, dy)
+
+    if (d === 0) return { vx: 0, vy: 0 }
+
+    return {
+        vx: dx / d * v,
+        vy: dy / d * v
+    }
+}

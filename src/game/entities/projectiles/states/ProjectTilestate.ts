@@ -40,10 +40,6 @@ export class FlyingState implements ProjectileState{
     ){
         
     }
-    onCollide(target: Entity){
-        if(target != this.target) return
-
-    }
     enter(): void {
         this.projectile.playFlying()
         this.projectile.setAccelerationY(GRAVITY)

@@ -1,48 +1,52 @@
 import * as Phaser from 'phaser';
 import { GNOLL_BONE_SPRITESHEET } from "../../configs/spritesheets/projectiles/gnoll_bone";
 import { GNOLL_BONE_ANIMATION } from "../../configs/animations/projectiles/gnoll_bone";
-import { GNOLL_PROPERTIES } from "../../configs/properties/units";
 import { Projectile } from './Projectile';
 import { Unit } from '../units/Unit';
 import { SpritesheetConfig } from '../../types/configs';
 import { Entity } from '../Entity';
+import { GnollBoneFlyingState } from './states/GnollBoneState';
+import { Building } from '../buildings/Building';
 
 export class GnollBone extends Projectile{
-    private targetX: number
-    private destroyed = false
+    private collidedTargets: Entity[] = []
 
     constructor(
         scene: Phaser.Scene,
         shooter: Unit,
-        target: Entity,
         factionId: number
     ) {
         const spritesheet = GNOLL_BONE_SPRITESHEET
-        super(scene, shooter, shooter.x, shooter.y, factionId, target, spritesheet.key);
+        super(scene, shooter, shooter.x, shooter.y, factionId, spritesheet.key);
 
         this.init()
-
-        this.targetX = target.x
-        const distance = Math.abs(target.x - shooter.x)
-        const direction = target.x >= shooter.x ? 1 : -1
-        this.play(GNOLL_BONE_ANIMATION.key)
-        this.setVelocity(direction*distance/GNOLL_PROPERTIES.BONE_FLYING_DURATION, 0)
     }
 
     getDefaultSpritesheet(): SpritesheetConfig {
         return GNOLL_BONE_SPRITESHEET
     }
 
-    update(): void {
-        if(this.destroyed) return
-        const vx = this.body?.velocity.x ?? 0
-        const reached = vx >= 0 ? this.x >= this.targetX : this.x <= this.targetX
-        if(!reached) return
+    playIdle(): void {
+        this.stop()
+        this.setTexture(GNOLL_BONE_SPRITESHEET.key)
+    }
 
-        this.setVelocity(0, 0)
-        this.destroyed = true
-        this.scene.time.delayedCall(500, () => {
-            this.destroy();
-        });
+    playFlying(): void {
+        this.play(GNOLL_BONE_ANIMATION.key)
+    }
+    resetCollidedTargets(){
+        this.collidedTargets = []
+    }
+    onCollide(target: Entity): void {
+        if(!(target instanceof Unit) && !(target instanceof Building)) return
+        if(this.factionId == target.factionId) return
+        for(const collidedTarget of this.collidedTargets)
+            if(collidedTarget == target) return
+        this.collidedTargets.push(target)
+        target.takeDamage(this.shooter)
+    }
+    changeToFlyingState(x: number, y: number, v: number, maxDistance: number): void {
+        const flyingState = new GnollBoneFlyingState(this, x, y, v, maxDistance)
+        this.changeState(flyingState)
     }
 }

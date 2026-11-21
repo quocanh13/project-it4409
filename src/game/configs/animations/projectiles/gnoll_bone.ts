@@ -7,5 +7,5 @@ export const GNOLL_BONE_ANIMATION: AnimationConfig = {
     spritesheetKey: GNOLL_BONE_SPRITESHEET.key,
     repeat: -1,
     frameRate: 15 * FRAMERATE_RATIO,
-    framesConfigArray: Array.from({ length: 4 }, (_, index) => index)
+    framesConfigArray: [0, 1, 2, 3]
 }

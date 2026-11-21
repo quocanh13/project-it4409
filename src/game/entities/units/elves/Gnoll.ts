@@ -68,6 +68,7 @@ export class Gnoll extends LaunchProjectileUnit {
     }
 
     launchProjectile(target: Entity){
-        new GnollBone(this.scene, this, target, this.factionId)
+        const bone = new GnollBone(this.scene, this, this.factionId)
+        bone.changeToFlyingState(target.x, target.y, 200, this.getUseAbilityRange())
     }
 }
