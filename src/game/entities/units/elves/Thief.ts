@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Thief extends Unit {
     protected hp = THIEF_PROPERTIES.MAX_HP
+    formationTier = THIEF_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Minotaur extends Unit {
     protected hp = MINOTAUR_PROPERTIES.MAX_HP
+    formationTier = MINOTAUR_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

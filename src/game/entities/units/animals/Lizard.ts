@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Lizard extends Unit {
     protected hp = LIZARD_PROPERTIES.MAX_HP
+    formationTier = LIZARD_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

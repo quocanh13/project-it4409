@@ -8,6 +8,7 @@ import { Unit } from '../Unit'
 
 export class PaddleShark extends Unit {
     protected hp = PADDLE_SHARK_PROPERTIES.MAX_HP
+    formationTier = PADDLE_SHARK_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

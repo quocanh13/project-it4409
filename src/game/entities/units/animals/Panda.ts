@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Panda extends Unit {
     protected hp = PANDA_PROPERTIES.MAX_HP
+    formationTier = PANDA_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

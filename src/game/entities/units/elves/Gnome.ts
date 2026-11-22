@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Gnome extends Unit {
     protected hp = GNOME_PROPERTIES.MAX_HP
+    formationTier = GNOME_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

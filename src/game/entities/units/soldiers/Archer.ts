@@ -13,6 +13,7 @@ import { GRAVITY } from '../../../configs/game';
 
 export class Archer extends LaunchProjectileUnit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
+    formationTier = ARCHER_PROPERTIES.FORMATION_TIER
     damage = ARCHER_PROPERTIES.DAMAGE
     private color!: ArcherColor
 

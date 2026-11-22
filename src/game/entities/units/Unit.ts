@@ -4,13 +4,12 @@ import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
 import { CALL_FOR_HELP_DELAY, CALL_FOR_HELP_RANGE, DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
-import { FactionEntity } from "../FactionEntity"
 import { ApproachingTargetState, DeathState, IdleState, MoveState, UnitState, UseAbilityState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
+import { CombatEntity } from "../CombatEntity"
 
-export abstract class Unit extends FactionEntity{
+export abstract class Unit extends CombatEntity{
     protected unitState!: UnitState
-    public factionId: number
     protected canCallForHelp = true
 
     protected useAbilityCompleCallback?: (
@@ -67,7 +66,7 @@ export abstract class Unit extends FactionEntity{
         if(!(target instanceof Unit) && !(target instanceof Building)) return false
         return true
     }
-    isAlly(target: FactionEntity){
+    isAlly(target: CombatEntity){
         return this.factionId === target.factionId
     }
     isTargetInRange(
@@ -159,6 +158,13 @@ export abstract class Unit extends FactionEntity{
         if(this.hp <= 0){
             this.destroy()
             return true
+        }
+        if(this.unitState instanceof UseAbilityState){
+            const target = this.unitState.getTarget()
+            if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
+                this.changeToUseAbilityState(attacker, true)
+                return false
+            }
         }
         if(this.canCounter()) this.changeToUseAbilityState(attacker, true)
         return false

@@ -1,12 +1,13 @@
 import * as Phaser from "phaser"
 import { Unit } from "../units/Unit"
 import { SpritesheetConfig } from "../../types/configs"
-import { FactionEntity } from "../FactionEntity"
+import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
 
-export abstract class Building extends FactionEntity{
+export abstract class Building extends CombatEntity{
     public factionId: number
+    formationTier = 5
     protected hp: number = this.getMaxHp()
 
     abstract getDefaultSpritesheet(): SpritesheetConfig

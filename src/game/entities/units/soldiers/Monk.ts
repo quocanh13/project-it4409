@@ -12,6 +12,7 @@ import { MonkHeal } from '../../../effects/MonkHeal';
 
 export class Monk extends Unit {
     protected hp = MONK_PROPERTIES.MAX_HP
+    formationTier = MONK_PROPERTIES.FORMATION_TIER
     private color!: MonkColor
 
     private healTarget?: Unit

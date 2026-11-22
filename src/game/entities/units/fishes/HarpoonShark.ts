@@ -11,6 +11,7 @@ import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
 
 export class HarpoonShark extends LaunchProjectileUnit {
     protected hp = HARPOON_SHARK_PROPERTIES.MAX_HP
+    formationTier = HARPOON_SHARK_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

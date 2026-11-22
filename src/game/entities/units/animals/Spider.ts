@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Spider extends Unit {
     protected hp = SPIDER_PROPERTIES.MAX_HP
+    formationTier = SPIDER_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

@@ -10,6 +10,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Lancer extends Unit {
     protected hp = LANCER_PROPERTIES.MAX_HP
+    formationTier = LANCER_PROPERTIES.FORMATION_TIER
     private color!: LancerColor
 
     private attackDirection: LancerDirection = "RIGHT"

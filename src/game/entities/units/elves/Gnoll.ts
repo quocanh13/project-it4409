@@ -10,6 +10,7 @@ import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
 
 export class Gnoll extends LaunchProjectileUnit {
     protected hp = GNOLL_PROPERTIES.MAX_HP
+    formationTier = GNOLL_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Skull extends Unit {
     protected hp = SKULL_PROPERTIES.MAX_HP
+    formationTier = SKULL_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Turtle extends Unit {
     protected hp = TURTLE_PROPERTIES.MAX_HP
+    formationTier = TURTLE_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

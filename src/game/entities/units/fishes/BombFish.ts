@@ -11,6 +11,7 @@ import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
 
 export class BombFish extends LaunchProjectileUnit {
     protected hp = BOMB_FISH_PROPERTIES.MAX_HP
+    formationTier = BOMB_FISH_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

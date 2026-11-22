@@ -4,7 +4,7 @@ import { UseAbilityState } from "./UnitState";
 import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
-import { FactionEntity } from "../../FactionEntity";
+import { CombatEntity } from "../../CombatEntity";
 import { LaunchProjectileUnit } from "../LaunchProjectileUnit";
 
 export class LaunchProjectileState extends UseAbilityState{
@@ -89,7 +89,7 @@ export class LaunchProjectileState extends UseAbilityState{
 
     enter(){
         if(this.unit.isValidTarget(this.target)){
-            if(this.unit.isAlly(this.target as FactionEntity)) return this.unit.changeToIdleState()
+            if(this.unit.isAlly(this.target as CombatEntity)) return this.unit.changeToIdleState()
         }
 
         if(!this.unit.isValidTarget(this.target))

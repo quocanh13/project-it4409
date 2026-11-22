@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Snake extends Unit {
     protected hp = SNAKE_PROPERTIES.MAX_HP
+    formationTier = SNAKE_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

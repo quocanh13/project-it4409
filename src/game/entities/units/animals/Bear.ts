@@ -8,6 +8,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Bear extends Unit {
     protected hp = BEAR_PROPERTIES.MAX_HP
+    formationTier = BEAR_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,

@@ -15,6 +15,7 @@ import { Unit } from '../Unit'
 
 export class SpearGoblin extends Unit {
     protected hp = SPEAR_GOBLIN_PROPERTIES.MAX_HP
+    formationTier = SPEAR_GOBLIN_PROPERTIES.FORMATION_TIER
     private attackVariant: "FAST" | "STRONG" = "FAST"
 
     constructor(

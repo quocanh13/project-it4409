@@ -9,6 +9,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Warrior extends Unit {
     protected hp = WARRIOR_PROPERTIES.MAX_HP;
+    formationTier = WARRIOR_PROPERTIES.FORMATION_TIER
     private color!: WarriorColor
 
     constructor(

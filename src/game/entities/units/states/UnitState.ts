@@ -3,7 +3,7 @@ import { Entity } from "../../Entity";
 import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
-import { FactionEntity } from "../../FactionEntity";
+import { CombatEntity } from "../../CombatEntity";
 
 export interface UnitState {
     enter(): void
@@ -58,6 +58,10 @@ export class UseAbilityState implements UnitState {
         this.target = target
     }
 
+    getTarget(): Entity | undefined{
+        return this.target
+    }
+
     protected handleTargetNotInRange(){
         if(this.isChaseTarget) 
             return this.unit.changeToApproachingTarget(this.target!, this.isChaseTarget)
@@ -83,7 +87,7 @@ export class UseAbilityState implements UnitState {
 
     protected canStartUseAbility(): boolean{
         if(this.unit.isValidTarget(this.target)){
-            if(this.unit.isAlly(this.target as FactionEntity)) return false
+            if(this.unit.isAlly(this.target as CombatEntity)) return false
         }
         return true
     }

@@ -14,6 +14,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 
 export class Pawn extends Unit {
     protected hp = PAWN_PROPERTIES.MAX_HP
+    formationTier = PAWN_PROPERTIES.FORMATION_TIER
     private color!: PawnColor
 
     private actionType: "TREE" | "SHEEP" | "GOLD" | "NONE" = "NONE"

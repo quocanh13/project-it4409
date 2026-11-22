@@ -8,6 +8,7 @@ import { Unit } from '../Unit'
 
 export class TorchGoblin extends Unit {
     protected hp = TORCH_GOBLIN_PROPERTIES.MAX_HP
+    formationTier = TORCH_GOBLIN_PROPERTIES.FORMATION_TIER
 
     constructor(
         scene: Phaser.Scene,
