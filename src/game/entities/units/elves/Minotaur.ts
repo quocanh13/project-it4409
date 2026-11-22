@@ -2,11 +2,11 @@ import * as Phaser from 'phaser';
 import { MINOTAUR_SPRITESHEETS } from '../../../configs/spritesheets/units/elves/minotaur';
 import { MINOTAUR_ANIMATIONS } from '../../../configs/animations/units/minotaur';
 import { MINOTAUR_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { MINOTAUR_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Minotaur extends Unit {
+export class Minotaur extends MeleeUnit {
     protected hp = MINOTAUR_PROPERTIES.MAX_HP
     formationTier = MINOTAUR_PROPERTIES.FORMATION_TIER
 

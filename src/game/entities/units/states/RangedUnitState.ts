@@ -5,7 +5,7 @@ import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
 import { CombatEntity } from "../../CombatEntity";
-import { LaunchProjectileUnit } from "../LaunchProjectileUnit";
+import { RangedUnit } from "../RangedUnit";
 
 export class LaunchProjectileState extends UseAbilityState{
     protected useAbilityCompleCallback?: () => void
@@ -15,7 +15,7 @@ export class LaunchProjectileState extends UseAbilityState{
     )=>void
 
     constructor(
-        protected unit: LaunchProjectileUnit, 
+        protected unit: RangedUnit, 
         protected target: Entity | undefined,
         protected isChaseTarget = false,
         protected isFindNewTarget = false

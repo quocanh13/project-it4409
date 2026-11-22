@@ -2,11 +2,11 @@ import * as Phaser from 'phaser';
 import { SNAKE_SPRITESHEETS } from '../../../configs/spritesheets/units/animals/snake';
 import { SNAKE_ANIMATIONS } from '../../../configs/animations/units/snake';
 import { SNAKE_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { SNAKE_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Snake extends Unit {
+export class Snake extends MeleeUnit {
     protected hp = SNAKE_PROPERTIES.MAX_HP
     formationTier = SNAKE_PROPERTIES.FORMATION_TIER
 

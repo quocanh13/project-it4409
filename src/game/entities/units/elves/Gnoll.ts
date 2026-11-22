@@ -6,9 +6,9 @@ import { Entity } from '../../Entity';
 import { GNOLL_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { GnollBone } from '../../projectiles/GnollBone';
-import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
+import { RangedUnit } from '../RangedUnit';
 
-export class Gnoll extends LaunchProjectileUnit {
+export class Gnoll extends RangedUnit {
     protected hp = GNOLL_PROPERTIES.MAX_HP
     formationTier = GNOLL_PROPERTIES.FORMATION_TIER
 

@@ -3,12 +3,12 @@ import { LANCER_SPRITESHEETS, LANCER_BASE_SPRITESHEET } from '../../../configs/s
 import { LANCER_ANIMATIONS } from '../../../configs/animations/units/lancer';
 import { LancerAction, LancerColor, LancerDirection } from '../../../types/units';
 import { LANCER_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { Entity } from '../../Entity';
 import { LANCER_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Lancer extends Unit {
+export class Lancer extends MeleeUnit {
     protected hp = LANCER_PROPERTIES.MAX_HP
     formationTier = LANCER_PROPERTIES.FORMATION_TIER
     private color!: LancerColor

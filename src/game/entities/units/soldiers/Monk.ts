@@ -3,6 +3,7 @@ import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../../configs/sprit
 import { MONK_ANIMATIONS } from '../../../configs/animations/units/monk';
 import { MonkColor } from '../../../types/units';
 import { MONK_PROPERTIES } from '../../../configs/properties/units';
+import { MeleeUnit } from '../MeleeUnit';
 import { Unit } from '../Unit';
 import { Entity } from '../../Entity';
 import { MONK_HP_BAR } from '../../../ui/hp_bar/config/units';
@@ -10,7 +11,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 import { MonkUseAbilityState } from '../states/MonkState';
 import { MonkHeal } from '../../../effects/MonkHeal';
 
-export class Monk extends Unit {
+export class Monk extends MeleeUnit {
     protected hp = MONK_PROPERTIES.MAX_HP
     formationTier = MONK_PROPERTIES.FORMATION_TIER
     private color!: MonkColor

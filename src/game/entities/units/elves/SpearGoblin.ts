@@ -11,9 +11,9 @@ import {
 import { SPEAR_GOBLIN_PROPERTIES } from '../../../configs/properties/units'
 import { SPEAR_GOBLIN_HP_BAR } from '../../../ui/hp_bar/config/units'
 import { SpritesheetConfig } from '../../../types/configs'
-import { Unit } from '../Unit'
+import { MeleeUnit } from '../MeleeUnit';
 
-export class SpearGoblin extends Unit {
+export class SpearGoblin extends MeleeUnit {
     protected hp = SPEAR_GOBLIN_PROPERTIES.MAX_HP
     formationTier = SPEAR_GOBLIN_PROPERTIES.FORMATION_TIER
     private attackVariant: "FAST" | "STRONG" = "FAST"

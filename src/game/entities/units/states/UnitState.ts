@@ -155,12 +155,12 @@ export class UseAbilityState implements UnitState {
 }
 
 export class ApproachingTargetState implements UnitState {
-    private x: number
-    private y: number
+    protected x: number
+    protected y: number
     constructor(
-        private unit: Unit,
-        private target: Entity,
-        private isFindNewTarget = false
+        protected unit: Unit,
+        protected target: Entity,
+        protected isFindNewTarget = false
     ){}
 
     enter(): void {

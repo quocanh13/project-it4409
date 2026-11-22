@@ -29,6 +29,7 @@ export abstract class Unit extends CombatEntity{
     abstract playIdle(): void
     abstract playMove(): void
     abstract playUseAbility(): void
+    abstract isTargetInRange(target?: Entity, range?: number): boolean
 
     constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture = ""){
         super(scene, x, y, texture)
@@ -69,28 +70,7 @@ export abstract class Unit extends CombatEntity{
     isAlly(target: CombatEntity){
         return this.factionId === target.factionId
     }
-    isTargetInRange(
-        target?: Entity,
-        range?: number
-    ): boolean {
-        if(!this.body || !target || !target.body) return false
 
-        range = range? range : this.getUseAbilityRange()
-        const selfLeft = this.body.x
-        const selfRight = this.body.x + this.body.width
-        const selfTop = this.body.y
-        const selfBottom = this.body.y + this.body.height
-
-        const targetLeft = target.body.x
-        const targetRight = target.body.x + target.body.width
-        const targetTop = target.body.y
-        const targetBottom = target.body.y + target.body.height
-
-        const gapX = Math.max(0, targetLeft - selfRight, selfLeft - targetRight)
-        const gapY = Math.max(0, targetTop - selfBottom, selfTop - targetBottom)
-
-        return Math.hypot(gapX, gapY) <= range
-    }
     canUseAbility(target?: Entity): boolean {
         if(!this.isValidTarget(target)) return false
         if(!this.isTargetInRange(target)) return false

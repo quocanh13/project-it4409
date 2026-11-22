@@ -2,11 +2,11 @@ import * as Phaser from 'phaser';
 import { TURTLE_SPRITESHEETS } from '../../../configs/spritesheets/units/animals/turtle';
 import { TURTLE_ANIMATIONS } from '../../../configs/animations/units/turtle';
 import { TURTLE_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { TURTLE_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Turtle extends Unit {
+export class Turtle extends MeleeUnit {
     protected hp = TURTLE_PROPERTIES.MAX_HP
     formationTier = TURTLE_PROPERTIES.FORMATION_TIER
 

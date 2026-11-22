@@ -7,9 +7,9 @@ import { Bomb } from '../../projectiles/Bomb';
 import { calculateAlphaByTime } from '../../../utils/physic';
 import { BOMB_FISH_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
-import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
+import { RangedUnit } from '../RangedUnit';
 
-export class BombFish extends LaunchProjectileUnit {
+export class BombFish extends RangedUnit {
     protected hp = BOMB_FISH_PROPERTIES.MAX_HP
     formationTier = BOMB_FISH_PROPERTIES.FORMATION_TIER
 

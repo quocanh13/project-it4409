@@ -2,11 +2,11 @@ import * as Phaser from 'phaser';
 import { GNOME_SPRITESHEETS } from '../../../configs/spritesheets/units/elves/gnome';
 import { GNOME_ANIMATIONS } from '../../../configs/animations/units/gnome';
 import { GNOME_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { GNOME_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Gnome extends Unit {
+export class Gnome extends MeleeUnit {
     protected hp = GNOME_PROPERTIES.MAX_HP
     formationTier = GNOME_PROPERTIES.FORMATION_TIER
 

@@ -4,9 +4,9 @@ import { PADDLE_SHARK_ANIMATIONS } from '../../../configs/animations/units/paddl
 import { PADDLE_SHARK_PROPERTIES } from '../../../configs/properties/units'
 import { PADDLE_SHARK_HP_BAR } from '../../../ui/hp_bar/config/units'
 import { SpritesheetConfig } from '../../../types/configs'
-import { Unit } from '../Unit'
+import { MeleeUnit } from '../MeleeUnit';
 
-export class PaddleShark extends Unit {
+export class PaddleShark extends MeleeUnit {
     protected hp = PADDLE_SHARK_PROPERTIES.MAX_HP
     formationTier = PADDLE_SHARK_PROPERTIES.FORMATION_TIER
 

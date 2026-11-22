@@ -8,10 +8,10 @@ import { ARCHER_PROPERTIES } from '../../../configs/properties/units';
 import { Entity } from '../../Entity';
 import { ARCHER_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
-import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
+import { RangedUnit } from '../RangedUnit';
 import { GRAVITY } from '../../../configs/game';
 
-export class Archer extends LaunchProjectileUnit {
+export class Archer extends RangedUnit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
     formationTier = ARCHER_PROPERTIES.FORMATION_TIER
     damage = ARCHER_PROPERTIES.DAMAGE

@@ -2,11 +2,11 @@ import * as Phaser from 'phaser';
 import { SPIDER_SPRITESHEETS } from '../../../configs/spritesheets/units/animals/spider';
 import { SPIDER_ANIMATIONS } from '../../../configs/animations/units/spider';
 import { SPIDER_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { SPIDER_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Spider extends Unit {
+export class Spider extends MeleeUnit {
     protected hp = SPIDER_PROPERTIES.MAX_HP
     formationTier = SPIDER_PROPERTIES.FORMATION_TIER
 

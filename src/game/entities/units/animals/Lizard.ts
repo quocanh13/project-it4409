@@ -2,11 +2,11 @@ import * as Phaser from 'phaser';
 import { LIZARD_SPRITESHEETS } from '../../../configs/spritesheets/units/animals/lizard';
 import { LIZARD_ANIMATIONS } from '../../../configs/animations/units/lizard';
 import { LIZARD_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { LIZARD_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Lizard extends Unit {
+export class Lizard extends MeleeUnit {
     protected hp = LIZARD_PROPERTIES.MAX_HP
     formationTier = LIZARD_PROPERTIES.FORMATION_TIER
 

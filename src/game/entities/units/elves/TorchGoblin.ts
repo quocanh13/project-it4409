@@ -4,9 +4,9 @@ import { TORCH_GOBLIN_ANIMATIONS } from '../../../configs/animations/units/elves
 import { TORCH_GOBLIN_PROPERTIES } from '../../../configs/properties/units'
 import { TORCH_GOBLIN_HP_BAR } from '../../../ui/hp_bar/config/units'
 import { SpritesheetConfig } from '../../../types/configs'
-import { Unit } from '../Unit'
+import { MeleeUnit } from '../MeleeUnit';
 
-export class TorchGoblin extends Unit {
+export class TorchGoblin extends MeleeUnit {
     protected hp = TORCH_GOBLIN_PROPERTIES.MAX_HP
     formationTier = TORCH_GOBLIN_PROPERTIES.FORMATION_TIER
 

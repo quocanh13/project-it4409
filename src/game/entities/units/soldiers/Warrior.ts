@@ -3,11 +3,11 @@ import { WARRIOR_SPRITESHEETS, WARRIOR_BASE_SPRITESHEET } from '../../../configs
 import { WarriorColor } from '../../../types/units';
 import { WARRIOR_ANIMATION } from '../../../configs/animations/units/warrior';
 import { WARRIOR_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { WARRIOR_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Warrior extends Unit {
+export class Warrior extends MeleeUnit {
     protected hp = WARRIOR_PROPERTIES.MAX_HP;
     formationTier = WARRIOR_PROPERTIES.FORMATION_TIER
     private color!: WarriorColor

@@ -7,9 +7,9 @@ import { Harpoon } from '../../projectiles/Harpoon';
 import { calculateAlphaByTime } from '../../../utils/physic';
 import { HARPOON_SHARK_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
-import { LaunchProjectileUnit } from '../LaunchProjectileUnit';
+import { RangedUnit } from '../RangedUnit';
 
-export class HarpoonShark extends LaunchProjectileUnit {
+export class HarpoonShark extends RangedUnit {
     protected hp = HARPOON_SHARK_PROPERTIES.MAX_HP
     formationTier = HARPOON_SHARK_PROPERTIES.FORMATION_TIER
 

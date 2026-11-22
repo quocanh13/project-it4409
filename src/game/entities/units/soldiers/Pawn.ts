@@ -3,7 +3,7 @@ import { PawnColor } from '../../../types/units';
 import { PAWN_ANIMATIONS } from '../../../configs/animations/units/pawn';
 import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/soldiers/pawn';
 import { PAWN_PROPERTIES } from '../../../configs/properties/units';
-import { Unit } from '../Unit';
+import { MeleeUnit } from '../MeleeUnit';
 import { Entity } from '../../Entity';
 import { Resource } from '../../resources/Resource';
 import { Tree } from '../../resources/Tree';
@@ -12,7 +12,7 @@ import { Gold } from '../../resources/Gold';
 import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 
-export class Pawn extends Unit {
+export class Pawn extends MeleeUnit {
     protected hp = PAWN_PROPERTIES.MAX_HP
     formationTier = PAWN_PROPERTIES.FORMATION_TIER
     private color!: PawnColor
