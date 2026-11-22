@@ -4,67 +4,70 @@ import { Projectile } from "../entities/projectiles/Projectile"
 import { Unit } from "../entities/units/Unit"
 import { Resource } from "../entities/resources/Resource"
 import { Building } from "../entities/buildings/Building"
+import { Faction } from "./Faction"
 
 export class GamePhysics{
-    public units: Phaser.Physics.Arcade.Group
-    public projectiles: Phaser.Physics.Arcade.Group
+    public factions: Faction[] = []
     public resources: Phaser.Physics.Arcade.Group
-    public buildings: Phaser.Physics.Arcade.Group
-    public entities: Phaser.Physics.Arcade.Group
 
     constructor(
-        private scene: Phaser.Scene
+        private scene: Phaser.Scene,
+        private numFaction: number
     ){
-        this.units = this.scene.physics.add.group({
-            classType: Unit,
-            runChildUpdate: true
-        })
-
-        this.projectiles = this.scene.physics.add.group({
-            classType: Projectile,
-            runChildUpdate: true
-        })
-
         this.resources = this.scene.physics.add.group({
             classType: Resource
         })
-        this.buildings = this.scene.physics.add.group({
-            classType: Building
-        })
-        this.entities = this.scene.physics.add.group({
-            classType: Entity
-        })
 
-        const handleProjectileHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (
-                object1,
-                object2
-            ) => {
-                const arrow = object1 as Projectile
-                const target = object2 as Entity
-                arrow.onCollide(target)
+        for(let factionId = 1; factionId <= this.numFaction; factionId++)
+            this.createFaction(factionId)
+    }
+
+    getFaction(factionId: number): Faction{
+        return this.factions[factionId] ?? this.createFaction(factionId)
+    }
+
+    private createFaction(factionId: number): Faction{
+        const faction = new Faction(factionId, this.scene)
+        this.factions[factionId] = faction
+
+        // Projectiles of a faction can only hit entities of the other factions
+        for(const other of this.factions){
+            if(!other || other === faction) continue
+
+            this.scene.physics.add.overlap(
+                faction.projectiles,
+                other.entities,
+                this.handleProjectileHit
+            )
+            this.scene.physics.add.overlap(
+                other.projectiles,
+                faction.entities,
+                this.handleProjectileHit
+            )
         }
-        this.scene.physics.add.overlap(
-            this.projectiles,
-            this.entities,
-            handleProjectileHit,
-            undefined,
-            this
-        )
+
+        return faction
     }
 
-    addUnit(unit: Unit) {
-        this.units.add(unit)
-        this.entities.add(unit)
+    private handleProjectileHit: Phaser.Types.Physics.Arcade.ArcadePhysicsCallback = (
+        object1,
+        object2
+    ) => {
+        const projectile = object1 as Projectile
+        const target = object2 as Entity
+        projectile.onCollide(target)
     }
-    addProjectile(projectile: Projectile) {
-        this.projectiles.add(projectile)
+
+    addUnit(unit: Unit){
+        this.getFaction(unit.factionId).addUnit(unit)
     }
-    addBuilding(building: Building) {
-        this.buildings.add(building)
-        this.entities.add(building)
+    addBuilding(building: Building){
+        this.getFaction(building.factionId).addBuilding(building)
     }
-    addResource(resource: Resource) {
+    addProjectile(projectile: Projectile){
+        this.getFaction(projectile.factionId).addProjectile(projectile)
+    }
+    addResource(resource: Resource){
         this.resources.add(resource)
-        this.entities.add(resource)
     }
 }

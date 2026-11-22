@@ -84,10 +84,13 @@ export abstract class Unit extends CombatEntity{
     ): Entity | undefined{
         const gameScene =  this.scene as GameScene
         const range = this.getFindTargetRange()
-        for(const object of gameScene.gamePhysics.entities.getChildren()){
-            const entity = object as Entity
-            if(entity instanceof TargetType && this.isTargetInRange(entity, range) && this.isValidTarget(entity)) 
-                return entity
+        for(const faction of gameScene.gamePhysics.factions){
+            if(!faction) continue
+            for(const object of faction.entities.getChildren()){
+                const entity = object as Entity
+                if(entity instanceof TargetType && this.isTargetInRange(entity, range) && this.isValidTarget(entity)) 
+                    return entity
+            }
         }
     }
     useAbilityOnTarget(target: Entity): boolean {
@@ -103,7 +106,8 @@ export abstract class Unit extends CombatEntity{
     callForHelp(_ally: Unit, enemy: Unit, range?: number){
         if(!range) range = CALL_FOR_HELP_RANGE
         const gameScene = this.scene as GameScene
-        for(const obj of gameScene.gamePhysics.units.getChildren()){
+        const faction = gameScene.gamePhysics.getFaction(this.factionId)
+        for(const obj of faction.units.getChildren()){
             const unit = obj as Unit
             if(this.canHelp(unit)) 
                 unit.helpAlly(this, enemy)

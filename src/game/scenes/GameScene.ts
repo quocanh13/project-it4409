@@ -77,7 +77,7 @@ export class GameScene extends Scene {
         console.log(textureKeys)
 
         this.gameState = new GameState(this, 1)
-        this.gamePhysics = new GamePhysics(this)
+        this.gamePhysics = new GamePhysics(this, 2)
         this.gameController = new GameController(this)
         this.createAnimations()
 

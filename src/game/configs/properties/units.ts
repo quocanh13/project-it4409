@@ -110,11 +110,11 @@ export const GNOME_PROPERTIES = {
 }
 
 export const MINOTAUR_PROPERTIES = {
-    MAX_HP: 1800,
-    SPEED: 60,
-    DAMAGE: 60,
+    MAX_HP: 4000,
+    SPEED: 50,
+    DAMAGE: 150,
     ATTACK_RANGE: 5,
-    ATTACK_DELAY: 2000,
+    ATTACK_DELAY: 3000,
     FORMATION_TIER: 1
 }
 

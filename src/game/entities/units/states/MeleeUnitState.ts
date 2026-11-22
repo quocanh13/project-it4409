@@ -5,12 +5,12 @@ export class MeleeApproachingTargetState extends ApproachingTargetState{
     enter(): void {
         const unitBody = this.unit.body as Phaser.Physics.Arcade.Body
         const targetBody = this.target.body as Phaser.Physics.Arcade.Body
-        const offset = this.unit.getUseAbilityRange() / 2
+        const offset = this.unit.getUseAbilityRange() - 1
 
         // Approach the side the attacker is currently on
         const isApproachingFromLeft = this.unit.x <= this.target.x
 
-        // Stop so the gap between the attacker edge and the target edge is attackRange / 2
+        // Stop so the gap between the attacker edge and the target edge is attackRange - 1
         const destinationCenterX = isApproachingFromLeft
             ? targetBody.x - offset - unitBody.width / 2
             : targetBody.x + targetBody.width + offset + unitBody.width / 2
@@ -33,7 +33,7 @@ export class MeleeApproachingTargetState extends ApproachingTargetState{
         const targetBody = this.target.body as Phaser.Physics.Arcade.Body
         if(!unitBody || !targetBody) return
 
-        const offset = this.unit.getUseAbilityRange() / 2
+        const offset = this.unit.getUseAbilityRange() - 1
         const isApproachingFromLeft = this.x <= targetBody.center.x
 
         // Stop as soon as the attacker edge reaches the expected offset (allowing the frame overshoot),

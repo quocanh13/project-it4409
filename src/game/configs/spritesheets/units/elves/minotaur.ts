@@ -10,8 +10,8 @@ const MINOTAUR_BASE_SPRITESHEET = {
         frameWidth: 320
     },
     size: {
-        height: 129,
-        width: 150
+        height: 110,
+        width: 100
     },
     scale: 1.4*SCALE
 }
