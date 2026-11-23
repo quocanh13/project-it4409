@@ -11,6 +11,8 @@ export class GameController{
         private scene: Phaser.Scene
     ){
         this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            // The right button gives orders to the units selected with the army tester (src/game/debug).
+            if (pointer.rightButtonDown()) return
             this.hideHpBar()
             if (!this.selectedEntity) return;
             if(this.selectedEntity instanceof Unit)

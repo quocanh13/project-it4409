@@ -4,6 +4,7 @@ import { SpritesheetConfig } from "../../types/configs"
 import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
+import { DEPTH } from "../../configs/game"
 
 export abstract class Building extends CombatEntity{
     public factionId: number
@@ -34,7 +35,14 @@ export abstract class Building extends CombatEntity{
 
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
+        // Above the map layers (terrain and map objects use depths below 40).
+        this.setDepth(DEPTH.BULDING)
         this.playIdle()
+        this.blockMap()
+    }
+    /** Units walk around the walls; the roof above them only hides what is behind. */
+    getFootprint() {
+        return this.getBaseFootprint(0.9, 0.45)
     }
     takeDamage(enemy: Unit){
         this.hp -= enemy.getDamage()

@@ -33,6 +33,12 @@ export class Tree extends Resource{
         this.play(TREE_ANIMATIONS[variant])
 
         this.createHpBar()
+        this.blockMap()
+    }
+
+    /** Only the trunk blocks (one cell); units walk under the leaves. The stump keeps blocking. */
+    getFootprint() {
+        return this.getBaseFootprint(0.15, 0.08)
     }
 
     getMaxHp(): number {

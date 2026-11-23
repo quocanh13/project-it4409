@@ -5,6 +5,7 @@ import { PADDLE_SHARK_PROPERTIES } from '../../../configs/properties/units'
 import { PADDLE_SHARK_HP_BAR } from '../../../ui/hp_bar/config/units'
 import { SpritesheetConfig } from '../../../types/configs'
 import { MeleeUnit } from '../MeleeUnit';
+import { MovementLayer } from '../../../terrains/GameMap';
 
 export class PaddleShark extends MeleeUnit {
     protected hp = PADDLE_SHARK_PROPERTIES.MAX_HP
@@ -20,6 +21,9 @@ export class PaddleShark extends MeleeUnit {
         this.init()
     }
 
+    getMovementLayer(): MovementLayer {
+        return "water"
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return PADDLE_SHARK_SPRITESHEETS.IDLE
     }

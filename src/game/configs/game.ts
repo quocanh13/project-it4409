@@ -1,4 +1,14 @@
 export const SCALE = 0.5
+/**
+ * Camera zoom. Sprites are drawn at SCALE, so a zoom of 1 / SCALE shows them at the size of the
+ * original art (a 64 px map tile fills 64 screen pixels). The player zooms out down to the zoom that shows
+ * the whole map, and in up to MAX. Each mouse wheel notch or +/- key multiplies the zoom by STEP.
+ */
+export const CAMERA_ZOOM = {
+    DEFAULT: 2,
+    MAX: 3,
+    STEP: 1.15
+}
 export const GRAVITY = 400
 export const FRAMERATE_RATIO = 0.8
 export const FINDING_TARGET_RANGE = 500

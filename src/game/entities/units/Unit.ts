@@ -7,9 +7,13 @@ import { CALL_FOR_HELP_DELAY, CALL_FOR_HELP_RANGE, DEPTH, FINDING_TARGET_RANGE }
 import { ApproachingTargetState, DeathState, IdleState, MoveState, UnitState, UseAbilityState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
+import { MovementLayer, WorldPoint } from "../../terrains/GameMap"
 
 export abstract class Unit extends CombatEntity{
     protected unitState!: UnitState
+    /** Waypoints of the path the unit is walking (empty when it stands still), and the next one to reach. */
+    path: WorldPoint[] = []
+    pathIndex = 0
     protected canCallForHelp = true
 
     protected useAbilityCompleCallback?: (
@@ -55,6 +59,30 @@ export abstract class Unit extends CombatEntity{
     moveStraightTo(x: number, y: number){
         this.playMove()
         this.scene.physics.moveTo(this, x, y, this.getSpeed());
+    }
+    /** Where this unit can move. Units walk on land; swimmers override this with "water". */
+    getMovementLayer(): MovementLayer {
+        return "land"
+    }
+    /** Waypoints of the way from the unit to (x, y) around water, cliffs and objects, using stairs to change
+     * level. Empty if the unit cannot move at all; a straight line if the scene has no map. */
+    planPath(x: number, y: number): WorldPoint[] {
+        const map = (this.scene as GameScene).map
+        if (!map) return [{ x, y }]
+        const body = this.body as Phaser.Physics.Arcade.Body
+        return map.findPath(body.center.x, body.center.y, x, y, this.getMovementLayer())
+    }
+    /** Radius (px) of the circle other units cannot enter (see UnitCollision): a bit less than half the body. */
+    getCollisionRadius(): number {
+        const body = this.body as Phaser.Physics.Arcade.Body | null
+        if (!body) return 0
+        return Math.min(body.width, body.height) * 0.35
+    }
+    /** How hard the unit is to push aside: an idle unit makes way, a fighting unit holds its ground. */
+    getCollisionWeight(): number {
+        if (this.unitState instanceof UseAbilityState) return 4
+        if (this.unitState instanceof MoveState || this.unitState instanceof ApproachingTargetState) return 2
+        return 1
     }
     faceToward(x: number){
         if(!this.body) return

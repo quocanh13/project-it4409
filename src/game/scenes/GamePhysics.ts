@@ -5,10 +5,14 @@ import { Unit } from "../entities/units/Unit"
 import { Resource } from "../entities/resources/Resource"
 import { Building } from "../entities/buildings/Building"
 import { Faction } from "./Faction"
+import { UnitCollision } from "../physics/UnitCollision"
+import type { GameScene } from "./GameScene"
 
 export class GamePhysics{
     public factions: Faction[] = []
     public resources: Phaser.Physics.Arcade.Group
+    /** Pushes overlapping units apart every frame. */
+    public unitCollision: UnitCollision
 
     constructor(
         private scene: Phaser.Scene,
@@ -20,6 +24,8 @@ export class GamePhysics{
 
         for(let factionId = 1; factionId <= this.numFaction; factionId++)
             this.createFaction(factionId)
+
+        this.unitCollision = new UnitCollision(this.scene, () => this.getAllUnits(), () => (this.scene as GameScene).map)
     }
 
     getFaction(factionId: number): Faction{
@@ -56,6 +62,14 @@ export class GamePhysics{
         const projectile = object1 as Projectile
         const target = object2 as Entity
         projectile.onCollide(target)
+    }
+
+    /** The units of every faction. */
+    getAllUnits(): Unit[]{
+        const units: Unit[] = []
+        for(const faction of this.factions)
+            if(faction) for(const unit of faction.units.getChildren()) units.push(unit as Unit)
+        return units
     }
 
     addUnit(unit: Unit){

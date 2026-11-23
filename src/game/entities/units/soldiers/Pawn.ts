@@ -126,7 +126,7 @@ export class Pawn extends MeleeUnit {
         return false
     }
 
-    changeToUseAbilityState(target: Entity){
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false){
         this.isPicking = false
         if(target instanceof Tree)
             this.actionType = "TREE"
@@ -136,7 +136,7 @@ export class Pawn extends MeleeUnit {
             this.actionType = "GOLD"
         else
             this.actionType = "NONE"
-        super.changeToUseAbilityState(target)
+        super.changeToUseAbilityState(target, isChaseTarget, isFindNewTarget)
     }
 
     useAbilityOnTarget(target: Entity): boolean {

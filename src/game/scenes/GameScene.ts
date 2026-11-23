@@ -1,4 +1,4 @@
-import { Scene } from 'phaser';
+import { Scene, Math as PhaserMath } from 'phaser';
 import { UnitLoader } from '../loaders/unit';
 import { TerrainLoader } from '../loaders/terrain';
 import { BuildingLoader } from '../loaders/building';
@@ -45,11 +45,26 @@ import { WoodenFence } from '../entities/buildings/WoodenFence';
 import { FishHut } from '../entities/buildings/FishHut';
 import { PirateTower } from '../entities/buildings/PirateTower';
 import { PaddleShark } from '../entities/units/fishes/PaddleShark';
+import { MapLoader } from '../loaders/map';
+import { ArmyTester } from '../debug/ArmyTester';
+import { GameMap, MovementLayer } from '../terrains/GameMap';
+import { BUILDING_SCALE, BUILDING_SIZE } from '../configs/spritesheets/buildings';
+import { GOLD_STONE_SIZE } from '../configs/spritesheets/resources/gold_stone';
+import { BuildingType } from '../types/buildings';
+import { getSelectedMap } from '../configs/maps';
+import { CAMERA_ZOOM } from '../configs/game';
+
+/** Middle of the demo layout below (it was drawn around this point). */
+const DEMO_CENTRE = { x: 875, y: 575 }
+/** Colour of the sea tiles, shown around the map when the whole map is in view. */
+const SEA_COLOUR = '#47aba9'
 
 export class GameScene extends Scene {
     gamePhysics: GamePhysics
     gameState: GameState
     gameController: GameController
+    /** Terrain, walkable cells and path searches of the loaded map. */
+    map: GameMap
 
     constructor() {
         super('GameScene');
@@ -64,14 +79,13 @@ export class GameScene extends Scene {
             );
         });
         this.loadSpritesheets()
+        MapLoader.load(this, getSelectedMap())
     }
 
     create() {
-        const MAP_WIDTH = 5000
-        const MAP_HEIGHT = 5000
-
-        this.physics.world.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT)
-        this.cameras.main.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT)
+        this.map = MapLoader.create(this, getSelectedMap())
+        this.physics.world.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels)
+        this.cameras.main.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels)
 
         const textureKeys = this.textures.getTextureKeys()
         console.log(textureKeys)
@@ -81,57 +95,159 @@ export class GameScene extends Scene {
         this.gameController = new GameController(this)
         this.createAnimations()
 
-        const warrior = new Warrior(this, 700, 500, 2, "BLACK")
-        const warrior1 = new Warrior(this, 600, 500, 1, "RED")
-        const archer = new Archer(this, 300, 200, 2, "BLACK")
-        const monk = new Monk(this, 200, 200, 1, "BLACK")
-        const lancer = new Lancer(this, 200, 250, 2, "BLUE")
-        const pawn = new Pawn(this, 600, 600, 1, "RED")
-        new Skull(this, 350, 450, 2)
-        new Panda(this, 680, 730, 1)
-        new Thief(this, 850, 400, 2)
-        new Minotaur(this, 550, 200, 1)
-        new Gnoll(this, 750, 950, 2)
-        new Gnome(this, 400, 790, 1)
-        new BombFish(this, 950, 200, 2)
-        new HarpoonShark(this, 200, 650, 1)
-        new PaddleShark(this, 1300, 650, 1)
-        new SpearGoblin(this, 1050, 550, 2)
-        new SpearGoblin(this, 1120, 550, 2, "PIG_RIDER")
-        new TorchGoblin(this, 1200, 550, 2)
-        new Cave(this, 1350, 300, 2)
-        new Bear(this, 1100, 600, 1)
-        new Lizard(this, 1000, 700, 2)
-        new Snake(this, 1200, 700, 1)
-        new Spider(this, 1300, 700, 2)
-        new Turtle(this, 1150, 800, 1)
-        new GoblinHut(this, 1450, 550, 2)
-        new WoodenFence(this, 1380, 550, 2)
-        new FishHut(this, 1450, 750, 1)
-        new PirateTower(this, 1550, 750, 1)
+        // Demo entities. Their layout was drawn for an empty 5000x5000 field: it is moved next to the base
+        // of player 1, and every entity takes the free spot (flat ground or water) closest to its place.
+        const spawn = this.map.getSpawn(1)
+        const shiftX = (spawn?.worldX ?? DEMO_CENTRE.x) - DEMO_CENTRE.x
+        const shiftY = (spawn?.worldY ?? DEMO_CENTRE.y) - DEMO_CENTRE.y
+        const taken = new Set<number>()
+        const at = (x: number, y: number, widthCells: number, heightCells: number, layer: MovementLayer = "land") => {
+            const found = this.map.findFreeSpot(x + shiftX, y + shiftY, widthCells, heightCells, layer, taken)
+            if (!found) return { x: x + shiftX, y: y + shiftY }
+            for (const cell of found.cells) taken.add(cell)
+            return found
+        }
+        const cells = (pixels: number) => Math.ceil(pixels / this.map.cellSize)
 
-        const archery = new Archery(this, 380, 570, 2, 'BLUE')
-        const monarch = new Monastery(this, 500, 650, 1, "YELLOW")
-        const barrack = new Barracks(this, 300, 300, 2, "PURPLE")
-        const house1 = new House1(this, 900, 300, 1, "RED")
-        const tower = new Tower(this, 900, 500, 2, "BLUE")
-        const castle = new Castle(this, 900, 700, 1, "PURPLE")
+        // buildings first (they need the most room), with their sprite size in cells
+        const building = (type: BuildingType, x: number, y: number) => {
+            const size = BUILDING_SIZE[type]
+            return at(x, y, cells(size.width * BUILDING_SCALE), cells(size.height * BUILDING_SCALE))
+        }
+        let p = building("CASTLE", 900, 700)
+        new Castle(this, p.x, p.y, 1, "PURPLE")
+        p = building("MONASTERY", 500, 650)
+        new Monastery(this, p.x, p.y, 1, "YELLOW")
+        p = building("ARCHERY", 380, 570)
+        new Archery(this, p.x, p.y, 2, 'BLUE')
+        p = building("BARRACKS", 300, 300)
+        new Barracks(this, p.x, p.y, 2, "PURPLE")
+        p = building("TOWER", 900, 500)
+        new Tower(this, p.x, p.y, 2, "BLUE")
+        p = building("HOUSE1", 900, 300)
+        new House1(this, p.x, p.y, 1, "RED")
+        p = at(1350, 300, 4, 3)
+        new Cave(this, p.x, p.y, 2)
+        p = at(1450, 550, 4, 4)
+        new GoblinHut(this, p.x, p.y, 2)
+        p = at(1380, 550, 1, 1)
+        new WoodenFence(this, p.x, p.y, 2)
+        p = at(1450, 750, 3, 3)
+        new FishHut(this, p.x, p.y, 1)
+        p = at(1550, 750, 3, 4)
+        new PirateTower(this, p.x, p.y, 1)
 
-
-        const tree = new Tree(this, 1000, 300, 0)
-        const sheep = new Sheep(this, 1100, 300)
+        // resources
+        p = at(1000, 300, 2, 3)
+        new Tree(this, p.x, p.y, 0)
+        p = at(1100, 300, 1, 1)
+        new Sheep(this, p.x, p.y)
         for(let i = 0; i < 6; i++){
-            new Gold(this, 800 + 100*i, 400, i)
+            const gold = GOLD_STONE_SIZE[i]
+            p = at(800 + 100*i, 400, cells(gold.size.width * gold.scale), cells(gold.size.height * gold.scale))
+            new Gold(this, p.x, p.y, i)
         }
 
+        // units (a unit is about 2 cells wide)
+        const unit = (x: number, y: number, layer: MovementLayer = "land") => at(x, y, 2, 2, layer)
+        p = unit(700, 500)
+        new Warrior(this, p.x, p.y, 2, "BLACK")
+        p = unit(600, 500)
+        new Warrior(this, p.x, p.y, 1, "RED")
+        p = unit(300, 200)
+        new Archer(this, p.x, p.y, 2, "BLACK")
+        p = unit(200, 200)
+        new Monk(this, p.x, p.y, 1, "BLACK")
+        p = unit(200, 250)
+        new Lancer(this, p.x, p.y, 2, "BLUE")
+        p = unit(600, 600)
+        const pawn = new Pawn(this, p.x, p.y, 1, "RED")
+        p = unit(350, 450)
+        new Skull(this, p.x, p.y, 2)
+        p = unit(680, 730)
+        new Panda(this, p.x, p.y, 1)
+        p = unit(850, 400)
+        new Thief(this, p.x, p.y, 2)
+        p = unit(550, 200)
+        new Minotaur(this, p.x, p.y, 1)
+        p = unit(750, 950)
+        new Gnoll(this, p.x, p.y, 2)
+        p = unit(400, 790)
+        new Gnome(this, p.x, p.y, 1)
+        p = unit(1050, 550)
+        new SpearGoblin(this, p.x, p.y, 2)
+        p = unit(1120, 550)
+        new SpearGoblin(this, p.x, p.y, 2, "PIG_RIDER")
+        p = unit(1200, 550)
+        new TorchGoblin(this, p.x, p.y, 2)
+        p = unit(1100, 600)
+        new Bear(this, p.x, p.y, 1)
+        p = unit(1000, 700)
+        new Lizard(this, p.x, p.y, 2)
+        p = unit(1200, 700)
+        new Snake(this, p.x, p.y, 1)
+        p = unit(1300, 700)
+        new Spider(this, p.x, p.y, 2)
+        p = unit(1150, 800)
+        new Turtle(this, p.x, p.y, 1)
+        p = unit(950, 200, "water")
+        new BombFish(this, p.x, p.y, 2)
+        p = unit(200, 650, "water")
+        new HarpoonShark(this, p.x, p.y, 1)
+        p = unit(1300, 650, "water")
+        new PaddleShark(this, p.x, p.y, 1)
+
         this.cameras.main.startFollow(pawn, true)
-        this.cameras.main.setZoom(0.8)
+        this.cameras.main.setBackgroundColor(SEA_COLOUR)
+        this.setZoom(CAMERA_ZOOM.DEFAULT)
+        this.setupZoomControls()
+        if (ArmyTester.isEnabled()) new ArmyTester(this)
         const camera = this.cameras.main
         console.log({
             zoom: camera.zoom,
             width: camera.width,
             height: camera.height
         })
+    }
+
+    /** Zoom that shows the whole map: it fits the screen in both directions (with empty bars on the sides). */
+    private getOverviewZoom(): number {
+        const camera = this.cameras.main
+        return Math.min(camera.width / this.map.widthInPixels, camera.height / this.map.heightInPixels)
+    }
+
+    private setZoom(zoom: number): void {
+        const camera = this.cameras.main
+        camera.setZoom(PhaserMath.Clamp(zoom, this.getOverviewZoom(), CAMERA_ZOOM.MAX))
+        // When the view is wider (or taller) than the map, widen the bounds evenly on both sides so the map
+        // stays centred instead of sticking to the left (or top) edge; the bars show the sea colour.
+        const padX = Math.max(0, (camera.width / camera.zoom - this.map.widthInPixels) / 2)
+        const padY = Math.max(0, (camera.height / camera.zoom - this.map.heightInPixels) / 2)
+        camera.setBounds(-padX, -padY, this.map.widthInPixels + 2 * padX, this.map.heightInPixels + 2 * padY)
+    }
+
+    /** Mouse wheel and +/- keys zoom in and out; M switches between the whole map and the previous zoom. */
+    private setupZoomControls(): void {
+        const camera = this.cameras.main
+        let zoomBeforeOverview = CAMERA_ZOOM.DEFAULT
+        this.input.on('wheel', (_pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number) => {
+            if (dy !== 0) this.setZoom(dy > 0 ? camera.zoom / CAMERA_ZOOM.STEP : camera.zoom * CAMERA_ZOOM.STEP)
+        })
+        this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+            if (event.key === '-' || event.key === '_') this.setZoom(camera.zoom / CAMERA_ZOOM.STEP)
+            else if (event.key === '+' || event.key === '=') this.setZoom(camera.zoom * CAMERA_ZOOM.STEP)
+            else if (event.key === 'm' || event.key === 'M') {
+                const overview = this.getOverviewZoom()
+                if (camera.zoom > overview * 1.01) {
+                    zoomBeforeOverview = camera.zoom
+                    this.setZoom(overview)
+                } else {
+                    this.setZoom(zoomBeforeOverview)
+                }
+            }
+        })
+        // A bigger window may show more than the whole map at the current zoom.
+        this.scale.on('resize', () => this.setZoom(camera.zoom))
     }
 
     private loadSpritesheets(){

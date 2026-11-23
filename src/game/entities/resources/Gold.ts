@@ -35,6 +35,11 @@ export class Gold extends Resource{
         this.play(GOLD_STONE_ANIMATIONS[variant])
 
         this.createHpBar()
+        this.blockMap()
+    }
+
+    getFootprint() {
+        return this.getBaseFootprint(0.85, 0.5)
     }
 
     getMaxHp(): number {
