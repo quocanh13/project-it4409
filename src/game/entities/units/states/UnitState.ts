@@ -237,11 +237,16 @@ export class UseAbilityState implements UnitState {
 
 /** How often (ms) a unit chasing a target checks whether the target has moved away from its path. */
 const REPATH_INTERVAL = 400
+/** A unit that ends its path this close to its target (cells) waits for room instead of giving up. */
+const WAIT_RANGE = 3
 
 export class ApproachingTargetState implements UnitState {
     private walk: PathWalk
     private goal: WorldPoint = { x: 0, y: 0 }
     private nextRepath = 0
+    private waiting = false
+    /** How many times the unit found its spot by the target taken and tried again. */
+    protected attempt = 0
     constructor(
         protected unit: Unit,
         protected target: Entity,
@@ -261,8 +266,14 @@ export class ApproachingTargetState implements UnitState {
             this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
             return
         }
-        // A moving target (another unit): follow it when it gets more than a cell away from the old goal.
         const now = this.unit.scene.time.now
+        if(this.waiting){
+            if(now < this.nextRepath) return
+            this.waiting = false
+            this.attempt++
+            return this.planPath()
+        }
+        // A moving target (another unit): follow it when it gets more than a cell away from the old goal.
         if(now >= this.nextRepath){
             this.nextRepath = now + REPATH_INTERVAL
             const point = this.getApproachPoint()
@@ -270,8 +281,15 @@ export class ApproachingTargetState implements UnitState {
             if(Phaser.Math.Distance.Between(point.x, point.y, this.goal.x, this.goal.y) > cellSize)
                 return this.planPath()
         }
-        // End of the path but still out of range: the target cannot be reached from here.
-        if(this.walk.update()) this.unit.changeToIdleState()
+        if(!this.walk.update()) return
+        // End of the path but still out of range. Close to the target, other units hold the spot: wait a
+        // moment and try again (see `attempt`). Far from it, the target cannot be reached from here.
+        const cellSize = (this.unit.scene as GameScene).map?.cellSize ?? 32
+        if(!this.unit.isTargetInRange(this.target, cellSize * WAIT_RANGE)) return this.unit.changeToIdleState()
+        this.waiting = true
+        this.nextRepath = now + REPATH_INTERVAL
+        this.unit.setVelocity(0, 0)
+        this.unit.playIdle()
     }
     exit(): void {
         this.unit.setVelocity(0, 0)
