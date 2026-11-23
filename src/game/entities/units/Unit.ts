@@ -80,18 +80,31 @@ export abstract class Unit extends CombatEntity{
         return FINDING_TARGET_RANGE + this.getUseAbilityRange()
     }
     findTarget(
-        TargetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
+        TargetType: typeof Entity | typeof Unit | typeof Building | typeof Resource,
+        previousTarget?: Entity
     ): Entity | undefined{
         const gameScene =  this.scene as GameScene
         const range = this.getFindTargetRange()
+
+        // Only look for a replacement in the same faction as the previous target
+        const factionId = previousTarget instanceof CombatEntity ? previousTarget.factionId : undefined
+        const candidates: Entity[] = []
         for(const faction of gameScene.gamePhysics.factions){
             if(!faction) continue
-            for(const object of faction.entities.getChildren()){
-                const entity = object as Entity
-                if(entity instanceof TargetType && this.isTargetInRange(entity, range) && this.isValidTarget(entity)) 
-                    return entity
-            }
+            if(factionId !== undefined && faction.factionId !== factionId) continue
+            for(const object of faction.entities.getChildren())
+                candidates.push(object as Entity)
         }
+        if(candidates.length === 0) return undefined
+
+        // Randomly probe the candidates instead of always taking the first valid one
+        const maxAttempts = candidates.length * 2
+        for(let attempt = 0; attempt < maxAttempts; attempt++){
+            const entity = candidates[Phaser.Math.Between(0, candidates.length - 1)]
+            if(entity instanceof TargetType && this.isTargetInRange(entity, range) && this.isValidTarget(entity)) 
+                return entity
+        }
+        return undefined
     }
     useAbilityOnTarget(target: Entity): boolean {
         return target.takeDamage(this)

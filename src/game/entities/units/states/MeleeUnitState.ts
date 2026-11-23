@@ -24,7 +24,7 @@ export class MeleeApproachingTargetState extends ApproachingTargetState{
         const spriteX = this.x - (unitBody.center.x - this.unit.x)
         const spriteY = this.y - (unitBody.center.y - this.unit.y)
 
-        this.unit.faceToward(this.target.x)
+        this.unit.faceToward(spriteX)
         this.unit.moveStraightTo(spriteX, spriteY)
     }
 

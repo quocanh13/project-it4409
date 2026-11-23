@@ -81,7 +81,7 @@ export class LaunchProjectileState extends UseAbilityState{
             targetType = Building
         else 
             targetType = Unit
-        const target = this.unit.findTarget(targetType)
+        const target = this.unit.findTarget(targetType, this.target)
 
         if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
         else return this.unit.changeToIdleState()
