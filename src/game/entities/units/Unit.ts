@@ -140,9 +140,8 @@ export abstract class Unit extends CombatEntity{
         if(this.hp >= this.getMaxHp()) return true
         return false
     }
-    canCounter(attacker: Unit){
+    canCounter(_attacker: Unit){
         if(this.unitState instanceof MoveState || this.unitState instanceof UseAbilityState) return false
-        if(!this.canUseAbility(attacker)) return
         return true
     }
     takeDamage(attacker: Unit): boolean {

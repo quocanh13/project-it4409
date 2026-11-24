@@ -1,11 +1,13 @@
 import { Entity } from "../Entity";
+import { FlyingUnit } from "./FlyingUnit";
 import { MeleeApproachingTargetState } from "./states/MeleeUnitState";
 import { Unit } from "./Unit";
 
 export abstract class MeleeUnit extends Unit{
-    // Melee units on the ground can only hit targets on their own altitude level
-    protected canAttackAtAltitude(target: Entity): boolean{
-        return this.altitudeLevel === target.altitudeLevel
+    canCounter(attacker: Unit): boolean {
+        if(!super.canCounter(attacker)) return false
+        if(attacker instanceof FlyingUnit) return false
+        return true
     }
 
     isTargetInRange(
@@ -14,7 +16,7 @@ export abstract class MeleeUnit extends Unit{
     ): boolean {
         if(!this.body || !target || !target.body) return false
 
-        if(!this.canAttackAtAltitude(target)) return false
+        if(this.altitudeLevel != target.altitudeLevel) return false
 
         range = range? range : this.getUseAbilityRange()
 
