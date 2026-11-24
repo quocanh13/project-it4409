@@ -16,10 +16,11 @@ export class Gold extends Resource{
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         variant: number
     ){
         const spritesheet = GOLD_STONE_SPRITESHEETS[variant]
-        super(scene, x, y, spritesheet.key, false)
+        super(scene, x, y, altitudeLevel, spritesheet.key, false)
 
         const gameScene = scene as GameScene
         gameScene.add.existing(this);

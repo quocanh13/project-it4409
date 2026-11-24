@@ -16,10 +16,11 @@ export class Warrior extends MeleeUnit {
         scene: Phaser.Scene, 
         x: number, 
         y: number,
+        altitudeLevel: number,
         factionId: number,
         color: WarriorColor
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
         this.color = color
         this.init()
     }

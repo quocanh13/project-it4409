@@ -21,10 +21,11 @@ export class Archer extends RangedUnit {
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number,
         color: ArcherColor
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
         this.color = color
         this.init()
     }

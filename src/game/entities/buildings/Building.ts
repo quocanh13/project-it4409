@@ -18,8 +18,15 @@ export abstract class Building extends CombatEntity{
 
     playIdle(): void {}
 
-    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture: string = ""){
-        super(scene, x, y, texture)
+    constructor(
+        scene: Phaser.Scene,
+        x: number,
+        y: number,
+        altitudeLevel: number,
+        factionId: number,
+        texture: string = ""
+    ){
+        super(scene, x, y, altitudeLevel, texture)
         this.factionId = factionId
         const gameScene = scene as GameScene
         gameScene.gamePhysics.addBuilding(this)

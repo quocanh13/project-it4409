@@ -45,6 +45,10 @@ import { WoodenFence } from '../entities/buildings/WoodenFence';
 import { FishHut } from '../entities/buildings/FishHut';
 import { PirateTower } from '../entities/buildings/PirateTower';
 import { PaddleShark } from '../entities/units/fishes/PaddleShark';
+import { Bat } from '../entities/units/enemies/Bat';
+import { Bee } from '../entities/units/enemies/Bee';
+import { Imp } from '../entities/units/enemies/Imp';
+import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
 
 export class GameScene extends Scene {
     gamePhysics: GamePhysics
@@ -81,47 +85,50 @@ export class GameScene extends Scene {
         this.gameController = new GameController(this)
         this.createAnimations()
 
-        const warrior = new Warrior(this, 700, 500, 2, "BLACK")
-        const warrior1 = new Warrior(this, 600, 500, 1, "RED")
-        const archer = new Archer(this, 300, 200, 2, "BLACK")
-        const monk = new Monk(this, 200, 200, 1, "BLACK")
-        const lancer = new Lancer(this, 200, 250, 2, "BLUE")
-        const pawn = new Pawn(this, 600, 600, 1, "RED")
-        new Skull(this, 350, 450, 2)
-        new Panda(this, 680, 730, 1)
-        new Thief(this, 850, 400, 2)
-        new Minotaur(this, 550, 200, 1)
-        new Gnoll(this, 750, 950, 2)
-        new Gnome(this, 400, 790, 1)
-        new BombFish(this, 950, 200, 2)
-        new HarpoonShark(this, 200, 650, 1)
-        new PaddleShark(this, 1300, 650, 1)
-        new SpearGoblin(this, 1050, 550, 2)
-        new SpearGoblin(this, 1120, 550, 2, "PIG_RIDER")
-        new TorchGoblin(this, 1200, 550, 2)
-        new Cave(this, 1350, 300, 2)
-        new Bear(this, 1100, 600, 1)
-        new Lizard(this, 1000, 700, 2)
-        new Snake(this, 1200, 700, 1)
-        new Spider(this, 1300, 700, 2)
-        new Turtle(this, 1150, 800, 1)
-        new GoblinHut(this, 1450, 550, 2)
-        new WoodenFence(this, 1380, 550, 2)
-        new FishHut(this, 1450, 750, 1)
-        new PirateTower(this, 1550, 750, 1)
+        const warrior = new Warrior(this, 700, 500, 0, 2, "BLACK")
+        const warrior1 = new Warrior(this, 600, 500, 0, 1, "RED")
+        const archer = new Archer(this, 300, 200, 0, 2, "BLACK")
+        const monk = new Monk(this, 200, 200, 0, 1, "BLACK")
+        const lancer = new Lancer(this, 200, 250, 0, 2, "BLUE")
+        const pawn = new Pawn(this, 600, 600, 0, 1, "RED")
+        new Skull(this, 350, 450, 0, 2)
+        new Panda(this, 680, 730, 0, 1)
+        new Thief(this, 850, 400, 0, 2)
+        new Minotaur(this, 550, 200, 0, 1)
+        new Gnoll(this, 750, 950, 0, 2)
+        new Gnome(this, 400, 790, 0, 1)
+        new BombFish(this, 950, 200, 0, 2)
+        new HarpoonShark(this, 200, 650, 0, 1)
+        new PaddleShark(this, 1300, 650, 0, 1)
+        new SpearGoblin(this, 1050, 550, 0, 2)
+        new SpearGoblin(this, 1120, 550, 0, 2, "PIG_RIDER")
+        new TorchGoblin(this, 1200, 550, 0, 2)
+        new Cave(this, 1350, 300, 0, 2)
+        new Bear(this, 1100, 600, 0, 1)
+        new Lizard(this, 1000, 700, 0, 2)
+        new Snake(this, 1200, 700, 0, 1)
+        new Spider(this, 1300, 700, 0, 2)
+        new Turtle(this, 1150, 800, 0, 1)
+        new Bat(this, 1150, 500, 1, 2)
+        new Bee(this, 1200, 500, 1, 2)
+        new Imp(this, 1250, 500, 1, 2)
+        new GoblinHut(this, 1450, 550, 0, 2)
+        new WoodenFence(this, 1380, 550, 0, 2)
+        new FishHut(this, 1450, 750, 0, 1)
+        new PirateTower(this, 1550, 750, 0, 1)
 
-        const archery = new Archery(this, 380, 570, 2, 'BLUE')
-        const monarch = new Monastery(this, 500, 650, 1, "YELLOW")
-        const barrack = new Barracks(this, 300, 300, 2, "PURPLE")
-        const house1 = new House1(this, 900, 300, 1, "RED")
-        const tower = new Tower(this, 900, 500, 2, "BLUE")
-        const castle = new Castle(this, 900, 700, 1, "PURPLE")
+        const archery = new Archery(this, 380, 570, 0, 2, 'BLUE')
+        const monarch = new Monastery(this, 500, 650, 0, 1, "YELLOW")
+        const barrack = new Barracks(this, 300, 300, 0, 2, "PURPLE")
+        const house1 = new House1(this, 900, 300, 0, 1, "RED")
+        const tower = new Tower(this, 900, 500, 0, 2, "BLUE")
+        const castle = new Castle(this, 900, 700, 0, 1, "PURPLE")
 
 
-        const tree = new Tree(this, 1000, 300, 0)
-        const sheep = new Sheep(this, 1100, 300)
+        const tree = new Tree(this, 1000, 300, 0, 0)
+        const sheep = new Sheep(this, 1100, 300, 0)
         for(let i = 0; i < 6; i++){
-            new Gold(this, 800 + 100*i, 400, i)
+            new Gold(this, 800 + 100*i, 400, 0, i)
         }
 
         this.cameras.main.startFollow(pawn, true)

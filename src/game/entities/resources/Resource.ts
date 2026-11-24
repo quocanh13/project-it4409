@@ -3,8 +3,15 @@ import { Entity } from "../Entity"
 import { Unit } from "../units/Unit"
 
 export abstract class Resource extends Entity{
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string , isCreateHpBar = true){
-        super(scene, x, y, texture, isCreateHpBar)
+    constructor(
+        scene: Phaser.Scene,
+        x: number,
+        y: number,
+        altitudeLevel: number,
+        texture: string,
+        isCreateHpBar = true
+    ){
+        super(scene, x, y, altitudeLevel, texture, isCreateHpBar)
         this.setDepth(80)
     }
 

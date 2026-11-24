@@ -14,10 +14,11 @@ export class Tree extends Resource{
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         variant: number
     ){
         const spritesheet = TREE_SPRITESHEETS[variant]
-        super(scene, x, y, spritesheet.key, false)
+        super(scene, x, y, altitudeLevel, spritesheet.key, false)
 
         this.variant = variant
 

@@ -193,3 +193,30 @@ export const PADDLE_SHARK_PROPERTIES = {
     ATTACK_DELAY: 900,
     FORMATION_TIER: 1
 }
+
+export const BAT_PROPERTIES = {
+    MAX_HP: 250,
+    SPEED: 150,
+    DAMAGE: 18,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 500,
+    FORMATION_TIER: 2
+}
+
+export const BEE_PROPERTIES = {
+    MAX_HP: 180,
+    SPEED: 160,
+    DAMAGE: 15,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 600,
+    FORMATION_TIER: 3
+}
+
+export const IMP_PROPERTIES = {
+    MAX_HP: 300,
+    SPEED: 130,
+    DAMAGE: 25,
+    ATTACK_RANGE: 5,
+    ATTACK_DELAY: 800,
+    FORMATION_TIER: 2
+}

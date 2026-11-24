@@ -19,10 +19,11 @@ export class Lancer extends MeleeUnit {
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number,
         color: LancerColor
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
         this.color = color
         this.init()
     }

@@ -10,8 +10,8 @@ import { SpearGoblin } from "../units/elves/SpearGoblin"
 import { TorchGoblin } from "../units/elves/TorchGoblin"
 
 export class GoblinHut extends Building {
-    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number) {
-        super(scene, x, y, factionId)
+    constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
+        super(scene, x, y, altitudeLevel, factionId)
         this.init()
     }
 
@@ -39,8 +39,8 @@ export class GoblinHut extends Building {
     update(): void {}
     spawnUnit(unitType: UnitType): void {
         if(unitType === "SPEAR_GOBLIN")
-            new SpearGoblin(this.scene, this.x, this.y, this.factionId)
+            new SpearGoblin(this.scene, this.x, this.y, 0, this.factionId)
         if(unitType === "TORCH_GOBLIN")
-            new TorchGoblin(this.scene, this.x, this.y, this.factionId)
+            new TorchGoblin(this.scene, this.x, this.y, 0, this.factionId)
     }
 }

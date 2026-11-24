@@ -18,10 +18,11 @@ export class Barracks extends Building {
         scene: Scene, 
         x: number, 
         y: number,
+        altitudeLevel: number,
         factionId: number,
         color: BuildingColor
     ) {
-        super(scene, x, y, factionId)
+        super(scene, x, y, altitudeLevel, factionId)
         this.color = color
         this.init()
     }
@@ -50,8 +51,8 @@ export class Barracks extends Building {
     spawnUnit(unitType: UnitType): void {
         const colorIndex = randomInt(0, 4)
         if(unitType == "WARRIOR")
-            new Warrior(this.scene, this.x, this.y, this.factionId, UNIT_COLOR[colorIndex])
+            new Warrior(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
         if(unitType == "LANCER")
-            new Lancer(this.scene, this.x, this.y, this.factionId, UNIT_COLOR[colorIndex])
+            new Lancer(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
     }
 }

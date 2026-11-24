@@ -15,10 +15,11 @@ export class Tower extends Building {
         scene: Scene, 
         x: number, 
         y: number,
+        altitudeLevel: number,
         factionId: number,
         color: BuildingColor
     ) {
-        super(scene, x, y, factionId)
+        super(scene, x, y, altitudeLevel, factionId)
         this.color = color
         this.init()
     }

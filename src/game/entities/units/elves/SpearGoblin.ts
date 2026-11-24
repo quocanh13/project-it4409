@@ -22,10 +22,11 @@ export class SpearGoblin extends MeleeUnit {
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number,
         private variant: SpearGoblinVariant = "NORMAL"
     ) {
-        super(scene, x, y, factionId)
+        super(scene, x, y, altitudeLevel, factionId)
         this.init()
     }
 

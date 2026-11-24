@@ -24,10 +24,11 @@ export class Pawn extends MeleeUnit {
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number,
         color: PawnColor
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
         this.color = color
         this.init()
     }

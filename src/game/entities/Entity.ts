@@ -7,8 +7,16 @@ import { GameScene } from "../scenes/GameScene"
 export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     protected abstract hp: number
     protected hpBar!: SmallBar
+    
 
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string, isCreateHpBar = true){
+    constructor(
+        scene: Phaser.Scene, 
+        x: number, 
+        y: number, 
+        public altitudeLevel: number,
+        texture: string, 
+        isCreateHpBar = true
+    ){
         super(scene, x, y, texture)
         this.setInteractive({ pixelPerfect: true, alphaTolerance: 1 })
         this.on(

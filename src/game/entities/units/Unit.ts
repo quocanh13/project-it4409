@@ -31,8 +31,8 @@ export abstract class Unit extends CombatEntity{
     abstract playUseAbility(): void
     abstract isTargetInRange(target?: Entity, range?: number): boolean
 
-    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture = ""){
-        super(scene, x, y, texture)
+    constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number, texture = ""){
+        super(scene, x, y, altitudeLevel, texture)
         this.factionId = factionId
         this.unitState = new IdleState(this)
     }
@@ -140,8 +140,9 @@ export abstract class Unit extends CombatEntity{
         if(this.hp >= this.getMaxHp()) return true
         return false
     }
-    canCounter(){
+    canCounter(attacker: Unit){
         if(this.unitState instanceof MoveState || this.unitState instanceof UseAbilityState) return false
+        if(!this.canUseAbility(attacker)) return
         return true
     }
     takeDamage(attacker: Unit): boolean {
@@ -156,14 +157,14 @@ export abstract class Unit extends CombatEntity{
             this.destroy()
             return true
         }
+        if(!this.canCounter(attacker)) return false
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
                 this.changeToUseAbilityState(attacker, true)
                 return false
             }
-        }
-        if(this.canCounter()) this.changeToUseAbilityState(attacker, true)
+        } else this.changeToUseAbilityState(attacker, true)
         return false
     }
 

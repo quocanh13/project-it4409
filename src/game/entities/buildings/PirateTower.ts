@@ -14,8 +14,8 @@ import { DEPTH } from "../../configs/game"
 export class PirateTower extends Building {
     private water!: Phaser.GameObjects.Sprite
 
-    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number) {
-        super(scene, x, y, factionId)
+    constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
+        super(scene, x, y, altitudeLevel, factionId)
         this.init()
     }
 

@@ -23,10 +23,11 @@ export class Monk extends MeleeUnit {
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number,
         color: MonkColor
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
         this.color = color
         this.init()
     }
@@ -95,6 +96,9 @@ export class Monk extends MeleeUnit {
         return target.takeHealing(MONK_PROPERTIES.DAMAGE)
     }
 
+    canCounter(_attacker: Unit): boolean {
+        return false
+    }
     cancelHeal(){
         this.healEffect?.destroy()
         this.healEffect = undefined

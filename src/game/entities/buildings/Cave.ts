@@ -13,8 +13,8 @@ import { Spider } from "../units/animals/Spider"
 import { Turtle } from "../units/animals/Turtle"
 
 export class Cave extends Building {
-    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number) {
-        super(scene, x, y, factionId)
+    constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
+        super(scene, x, y, altitudeLevel, factionId)
         this.init()
     }
 
@@ -46,14 +46,14 @@ export class Cave extends Building {
     }
     spawnUnit(unitType: UnitType): void {
         if(unitType == "BEAR")
-            new Bear(this.scene, this.x, this.y, this.factionId)
+            new Bear(this.scene, this.x, this.y, 0, this.factionId)
         if(unitType == "SNAKE")
-            new Snake(this.scene, this.x, this.y, this.factionId)
+            new Snake(this.scene, this.x, this.y, 0, this.factionId)
         if(unitType == "SPIDER")
-            new Spider(this.scene, this.x, this.y, this.factionId)
+            new Spider(this.scene, this.x, this.y, 0, this.factionId)
         if(unitType == "TURTLE")
-            new Turtle(this.scene, this.x, this.y, this.factionId)
+            new Turtle(this.scene, this.x, this.y, 0, this.factionId)
         if(unitType == "LIZARD")
-            new Lizard(this.scene, this.x, this.y, this.factionId)
+            new Lizard(this.scene, this.x, this.y, 0, this.factionId)
     }
 }

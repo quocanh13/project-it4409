@@ -5,6 +5,9 @@ export const FINDING_TARGET_RANGE = 500
 export const CALL_FOR_HELP_RANGE = 1000
 export const CALL_FOR_HELP_DELAY = 5000
 
+/** Altitude level of a unit that flies above the ground (ground level is 0). */
+export const FLYING_ALTITUDE_LEVEL = 1
+
 export const DEPTH = {
     UNIT: 50,
     BULDING: 40,
