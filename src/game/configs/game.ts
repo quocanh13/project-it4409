@@ -10,8 +10,9 @@ export const FLYING_ALTITUDE_LEVEL = 1
 
 export const DEPTH = {
     UNIT: 50,
-    BULDING: 40,
+    FLYING_UNIT: 90,
+    BULDING: 70,
     TERRAIN: 10,
-    RESOURCE: 40,
-    EFFECT: 60
+    RESOURCE: 60,
+    EFFECT: 100
 }

@@ -1,8 +1,13 @@
+import { DEPTH } from "../../configs/game";
 import { Entity } from "../Entity";
 import { Unit } from "./Unit";
 import { FlyingApproachingTargetState } from "./states/FlyingUnitState";
 
 export abstract class FlyingUnit extends Unit{
+    constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number, texture = ""){
+        super(scene, x, y, altitudeLevel, factionId, texture)
+        this.setDepth(DEPTH.FLYING_UNIT)
+    }
     protected canAttackAtAltitude(target: Entity): boolean{
         return target.altitudeLevel <= this.altitudeLevel
     }

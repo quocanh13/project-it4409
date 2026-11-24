@@ -35,6 +35,7 @@ export abstract class Unit extends CombatEntity{
         super(scene, x, y, altitudeLevel, texture)
         this.factionId = factionId
         this.unitState = new IdleState(this)
+        this.setDepth(DEPTH.UNIT)
     }
 
     init(){
@@ -46,7 +47,6 @@ export abstract class Unit extends CombatEntity{
         gameScene.physics.add.existing(this);
         gameScene.gamePhysics.addUnit(this)
 
-        this.setDepth(DEPTH.UNIT)
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);

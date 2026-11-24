@@ -4,6 +4,7 @@ import { SpritesheetConfig } from "../../types/configs"
 import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
+import { DEPTH } from "../../configs/game"
 
 export abstract class Building extends CombatEntity{
     public factionId: number
@@ -30,6 +31,7 @@ export abstract class Building extends CombatEntity{
         this.factionId = factionId
         const gameScene = scene as GameScene
         gameScene.gamePhysics.addBuilding(this)
+        this.setDepth(DEPTH.BULDING)
     }
 
     init(){
