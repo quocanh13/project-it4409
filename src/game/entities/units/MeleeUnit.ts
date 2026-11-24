@@ -1,12 +1,11 @@
 import { Entity } from "../Entity";
-import { FlyingUnit } from "./FlyingUnit";
 import { MeleeApproachingTargetState } from "./states/MeleeUnitState";
 import { Unit } from "./Unit";
 
 export abstract class MeleeUnit extends Unit{
     canCounter(attacker: Unit): boolean {
         if(!super.canCounter(attacker)) return false
-        if(attacker instanceof FlyingUnit) return false
+        if(attacker.altitudeLevel > this.altitudeLevel) return false
         return true
     }
 
