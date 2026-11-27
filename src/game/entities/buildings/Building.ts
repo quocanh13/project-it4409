@@ -1,42 +1,59 @@
 import * as Phaser from "phaser"
-import { Entity } from "../Entity"
-import { Unit } from "../units/Units"
-import { BUILDING_TYPE, BuildingColor, BuildingType } from "../../types/buildings"
+import { Unit } from "../units/Unit"
+import { SpritesheetConfig } from "../../types/configs"
+import { CombatEntity } from "../CombatEntity"
+import { UnitType } from "../../types/units"
+import { BUILDING_COLOR, BUILDING_TYPE, BuildingColor, BuildingType } from "../../types/buildings"
 import { GameScene } from "../../scenes/GameScene"
+import { DEPTH } from "../../configs/game"
 
-export abstract class Building extends Entity{
-    protected color?: BuildingColor
+export abstract class Building extends CombatEntity{
+    public factionId: number
+    formationTier = 5
     protected hp: number = this.getMaxHp()
 
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string, color?: BuildingColor){
-        super(scene, x, y, texture)
-
-        const gameScene = scene as GameScene
-        gameScene.entities.add(this)
-
-        this.color = color
-        this.setDepth(40)
-    }
-
+    abstract getDefaultSpritesheet(): SpritesheetConfig
     abstract getHeight(): number
     abstract getWidth(): number
     abstract update(): void
+    abstract spawnUnit(unitType: UnitType): void
+
+    playIdle(): void {}
 
     getColor(): BuildingColor | undefined {
-        return this.color
+        const color = this.getDefaultSpritesheet().key.split('-')[0].toUpperCase()
+        return BUILDING_COLOR.find(candidate => candidate === color)
     }
 
     getBuildingType(): BuildingType | undefined {
-        if (!this.color) return undefined
-        const textureType = this.texture.key.split('-')[1]?.toUpperCase()
-        return BUILDING_TYPE.find(type => type === textureType)
+        const type = this.getDefaultSpritesheet().key.split('-')[1]?.toUpperCase()
+        return BUILDING_TYPE.find(candidate => candidate === type)
     }
 
-    getHpBarTopDistanceRatio(): number {
-        return 0.4
+    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture: string = ""){
+        super(scene, x, y, texture)
+        this.factionId = factionId
+        const gameScene = scene as GameScene
+        gameScene.gamePhysics.addBuilding(this)
     }
-    getHpBarWidth(): number {
-        return 150
+
+    init(){
+        const spritesheet = this.getDefaultSpritesheet()
+        this.setTexture(spritesheet.key, 0)
+
+        this.scene.add.existing(this);
+        this.scene.physics.add.existing(this);
+
+        this.setSize(spritesheet.size.width, spritesheet.size.height)
+        this.setScale(spritesheet.scale)
+        // Above the map layers (terrain and map objects use depths below 40).
+        this.setDepth(DEPTH.BULDING)
+        this.playIdle()
+        this.blockMap()
+    }
+    /** Units walk around the walls; the roof above them only hides what is behind. */
+    getFootprint() {
+        return this.getBaseFootprint(0.9, 0.45)
     }
     takeDamage(enemy: Unit){
         this.hp -= enemy.getDamage()

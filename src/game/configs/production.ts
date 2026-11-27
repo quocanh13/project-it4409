@@ -1,9 +1,9 @@
 import { ResourceCost } from '../economy/ResourceStore'
 import { ARCHER_PROPERTIES, LANCER_PROPERTIES, MONK_PROPERTIES, WARRIOR_PROPERTIES } from './properties/units'
-import { ARCHER_SPRITESHEETS } from './spritesheets/units/archer'
-import { LANCER_SPRITESHEETS } from './spritesheets/units/lancer'
-import { MONK_SPRITESHEETS } from './spritesheets/units/monk'
-import { WARRIOR_SPRITESHEETS } from './spritesheets/units/warrior'
+import { ARCHER_SPRITESHEETS } from './spritesheets/units/soldiers/archer'
+import { LANCER_SPRITESHEETS } from './spritesheets/units/soldiers/lancer'
+import { MONK_SPRITESHEETS } from './spritesheets/units/soldiers/monk'
+import { WARRIOR_SPRITESHEETS } from './spritesheets/units/soldiers/warrior'
 import { BuildingColor, BuildingType } from '../types/buildings'
 
 export type ProductionUnitType = 'WARRIOR' | 'LANCER' | 'ARCHER' | 'MONK'

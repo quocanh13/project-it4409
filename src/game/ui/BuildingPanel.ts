@@ -40,6 +40,7 @@ export class BuildingPanel {
         private readonly scene: Scene,
         host: HTMLElement,
         private readonly resources: ResourceStore,
+        private readonly playerFaction: number,
         private readonly onProduce: (building: Building, unitType: ProductionUnitType) => boolean,
         private readonly getQueue: (building: Building) => ProductionQueueItem[]
     ) {
@@ -77,12 +78,13 @@ export class BuildingPanel {
         if (!building) return
 
         const buildingType = building.getBuildingType()
-        const units = getProductionUnits(buildingType)
+        const owned = building.factionId === this.playerFaction
+        const units = owned ? getProductionUnits(buildingType) : []
         if (!units.length) {
             const description = document.createElement('p')
             description.className = 'selection-hint'
             const role = buildingType ?? building.texture.key.split('-', 1)[0].toUpperCase()
-            description.textContent = roles[role] ?? 'Công trình này không huấn luyện đơn vị.'
+            description.textContent = roles[role] ?? (owned ? 'Công trình này không huấn luyện đơn vị.' : 'Công trình của phe khác.')
             this.cards.append(description)
         } else {
             for (const unit of units) this.addUnitCard(building, unit)
@@ -119,7 +121,9 @@ export class BuildingPanel {
             }
             slot.root.classList.toggle('occupied', Boolean(job))
             slot.label.textContent = job?.unit.name ?? 'Ô trống'
-            slot.time.textContent = job ? `${Math.ceil(job.unit.duration * (1 - job.progress))}s` : ''
+            slot.time.textContent = job
+                ? job.progress >= 1 ? 'Chờ chỗ' : `${Math.ceil(job.unit.duration * (1 - job.progress))}s`
+                : ''
             slot.progress.hidden = !job
             slot.progress.value = job?.progress ?? 0
             slot.progress.setAttribute('aria-label', `Tiến độ ${slot.label.textContent}`)

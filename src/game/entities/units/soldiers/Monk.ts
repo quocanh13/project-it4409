@@ -1,0 +1,123 @@
+import * as Phaser from 'phaser';
+import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/soldiers/monk';
+import { MONK_ANIMATIONS } from '../../../configs/animations/units/monk';
+import { MonkColor } from '../../../types/units';
+import { MONK_PROPERTIES } from '../../../configs/properties/units';
+import { MeleeUnit } from '../MeleeUnit';
+import { Unit } from '../Unit';
+import { Entity } from '../../Entity';
+import { MONK_HP_BAR } from '../../../ui/hp_bar/config/units';
+import { SpritesheetConfig } from '../../../types/configs';
+import { MonkUseAbilityState } from '../states/MonkState';
+import { MonkHeal } from '../../../effects/MonkHeal';
+
+export class Monk extends MeleeUnit {
+    protected hp = MONK_PROPERTIES.MAX_HP
+    formationTier = MONK_PROPERTIES.FORMATION_TIER
+    private color!: MonkColor
+
+    private healTarget?: Unit
+    private healEffect?: MonkHeal
+
+    constructor(
+        scene: Phaser.Scene,
+        x: number,
+        y: number,
+        factionId: number,
+        color: MonkColor
+    ) {
+        super(scene, x, y, factionId);
+        this.color = color
+        this.init()
+    }
+
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return MONK_SPRITESHEETS[this.color].IDLE
+    }
+    getDamage(): number {
+        return MONK_PROPERTIES.DAMAGE
+    }
+    getMaxHp(): number {
+        return MONK_PROPERTIES.MAX_HP
+    }
+    getHeight(): number {
+        return MONK_BASE_SPRITESHEET.size.height * MONK_BASE_SPRITESHEET.scale
+    }
+    getWidth(): number {
+        return MONK_BASE_SPRITESHEET.size.width * MONK_BASE_SPRITESHEET.scale
+    }
+    getUseAbilityRange(): number {
+        return MONK_PROPERTIES.ATTACK_RANGE
+    }
+    getSpeed(): number {
+        return MONK_PROPERTIES.SPEED
+    }
+    getUseAbilityDelay(): number {
+        return MONK_PROPERTIES.ATTACK_DELAY
+    }
+    playIdle(){
+        this.play(MONK_ANIMATIONS[this.color]["IDLE"].key, true)
+    }
+    playMove(){
+        this.play(MONK_ANIMATIONS[this.color]["RUN"].key, true)
+    }
+    playUseAbility(){
+        this.play(MONK_ANIMATIONS[this.color]["HEAL"].key, true)
+    }
+    protected getHpBarScale() {
+        return MONK_HP_BAR
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return MONK_HP_BAR.topDistanceRatio
+    }
+
+    isValidTarget(target: Entity): boolean {
+        if(!target.active) return false
+        if(!(target instanceof Unit)) return false
+        if(target.factionId != this.factionId) return false
+        return !target.isFullHp()
+    }
+
+    useAbilityOnTarget(target: Entity): boolean {
+        if(!(target instanceof Unit)) return true
+
+        this.healTarget = target
+        this.healEffect?.destroy()
+
+        this.healEffect = new MonkHeal(
+            this.scene,
+            target.x,
+            target.y,
+            target.getWidth(),
+            target.getHeight()
+        )
+
+        return target.takeHealing(MONK_PROPERTIES.DAMAGE)
+    }
+
+    cancelHeal(){
+        this.healEffect?.destroy()
+        this.healEffect = undefined
+        this.healTarget = undefined
+        this.changeToIdleState()
+    }
+    helpAlly(ally: Unit, _enemy: Unit): void {
+        this.changeToUseAbilityState(ally, true, false)
+    }
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
+        const useAbilityState = new MonkUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
+        this.changeState(useAbilityState)
+    }
+    update(){
+        super.update()
+        if(!this.healEffect) return
+
+        if(!this.healEffect.active){
+            this.healEffect = undefined
+            return
+        }
+
+        if(this.healTarget)
+            this.healEffect.setPosition(this.healTarget.x, this.healTarget.y)
+    }
+}

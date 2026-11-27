@@ -1,23 +1,22 @@
 import type { Cameras } from 'phaser'
 import { Entity } from '../entities/Entity'
+import { CombatEntity } from '../entities/CombatEntity'
 import { Building } from '../entities/buildings/Building'
-import { CavebornUnit } from '../entities/enemies/CavebornUnit'
-import { Unit } from '../entities/units/Units'
+import { Unit } from '../entities/units/Unit'
+import type { GameMap } from '../terrains/GameMap'
 
-const factionColors: Record<string, string> = {
-    blue: '#7ee3ff', red: '#ff7a68', purple: '#deb0ff', yellow: '#ffe182', black: '#f0e4d1'
-}
+const LAND_COLORS = ['#587440', '#76964d', '#94a454', '#aebb69', '#c2ce82']
 
 export class Minimap {
     private readonly canvas = document.createElement('canvas')
     private readonly context = this.canvas.getContext('2d')!
+    private readonly terrain = document.createElement('canvas')
     private dragPointer?: number
 
     constructor(
         host: HTMLElement,
-        private readonly terrain: HTMLCanvasElement,
-        private readonly worldWidth: number,
-        private readonly worldHeight: number,
+        private readonly map: GameMap,
+        private readonly playerFaction: number,
         private readonly camera: Cameras.Scene2D.Camera
     ) {
         const root = document.createElement('section')
@@ -25,7 +24,17 @@ export class Minimap {
         const title = document.createElement('h2')
         title.textContent = 'Bản đồ'
         this.canvas.width = 192
-        this.canvas.height = Math.round(this.canvas.width * worldHeight / worldWidth)
+        this.canvas.height = Math.round(this.canvas.width * map.height / map.width)
+        this.terrain.width = map.width
+        this.terrain.height = map.height
+        const terrainContext = this.terrain.getContext('2d')!
+        for (let y = 0; y < map.height; y++) {
+            for (let x = 0; x < map.width; x++) {
+                const level = map.getElevation(x, y)
+                terrainContext.fillStyle = level < 0 ? '#296e75' : LAND_COLORS[Math.min(level, LAND_COLORS.length - 1)]
+                terrainContext.fillRect(x, y, 1, 1)
+            }
+        }
         this.canvas.tabIndex = 0
         this.canvas.setAttribute('aria-label', 'Bản đồ trận địa. Bấm, kéo hoặc dùng các phím mũi tên để di chuyển camera.')
         this.canvas.addEventListener('pointerdown', event => {
@@ -45,6 +54,7 @@ export class Minimap {
             const offset = direction[event.key]
             if (!offset) return
             event.preventDefault()
+            this.camera.stopFollow()
             this.camera.centerOn(this.camera.midPoint.x + offset[0] * 100, this.camera.midPoint.y + offset[1] * 100)
         })
         root.append(title, this.canvas)
@@ -53,8 +63,8 @@ export class Minimap {
 
     update(entities: readonly Entity[], selectedUnits: readonly Unit[], selected?: Entity): void {
         const { context, canvas } = this
-        const sx = canvas.width / this.worldWidth
-        const sy = canvas.height / this.worldHeight
+        const sx = canvas.width / this.map.widthInPixels
+        const sy = canvas.height / this.map.heightInPixels
         context.imageSmoothingEnabled = false
         context.drawImage(this.terrain, 0, 0, canvas.width, canvas.height)
         context.fillStyle = '#17213630'
@@ -66,10 +76,11 @@ export class Minimap {
             const y = Math.round(entity.y * sy)
             const selectedMarker = entity === selected || (entity instanceof Unit && selectedUnits.includes(entity))
             const radius = entity instanceof Building ? 3 : 2
-            const faction = entity.texture.key.split('-', 1)[0]
             context.fillStyle = '#192820'
             context.fillRect(x - radius - 1, y - radius - 1, radius * 2 + 2, radius * 2 + 2)
-            context.fillStyle = selectedMarker ? '#ffffff' : factionColors[faction] ?? (entity instanceof CavebornUnit ? '#ffad73' : '#c3c8a0')
+            context.fillStyle = selectedMarker ? '#ffffff' : entity instanceof CombatEntity
+                ? entity.factionId === this.playerFaction ? '#7ee3ff' : '#ff7a68'
+                : '#e8d187'
             context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
         }
 
@@ -86,8 +97,9 @@ export class Minimap {
 
     private centerOnPointer(event: PointerEvent): void {
         const rect = this.canvas.getBoundingClientRect()
-        const x = (event.clientX - rect.left) / rect.width * this.worldWidth
-        const y = (event.clientY - rect.top) / rect.height * this.worldHeight
+        const x = (event.clientX - rect.left) / rect.width * this.map.widthInPixels
+        const y = (event.clientY - rect.top) / rect.height * this.map.heightInPixels
+        this.camera.stopFollow()
         this.camera.centerOn(x, y)
     }
 }

@@ -1,7 +1,7 @@
 import type { Scene } from 'phaser'
 import { Entity } from '../entities/Entity'
-import { Unit } from '../entities/units/Units'
-import { Monk } from '../entities/units/Monk'
+import { Unit } from '../entities/units/Unit'
+import { Monk } from '../entities/units/soldiers/Monk'
 import { UNIT_COLOR } from '../types/units'
 import { commandIcons, spriteIcon } from './assets'
 
@@ -12,7 +12,9 @@ const names: Record<string, string> = {
     archery: 'Xưởng cung', barracks: 'Doanh trại', monastery: 'Tu viện', castle: 'Lâu đài',
     house1: 'Nhà dân', house2: 'Nhà dân lớn', house3: 'Nhà dân kiên cố', tower: 'Tháp canh',
     cave: 'Hang quái', bear: 'Gấu', lizard: 'Thằn lằn', snake: 'Rắn', spider: 'Nhện',
-    turtle: 'Rùa', tree: 'Cây', sheep: 'Cừu'
+    turtle: 'Rùa', tree: 'Cây', sheep: 'Cừu', gold: 'Mỏ vàng',
+    panda: 'Gấu trúc', skull: 'Bộ xương', thief: 'Kẻ trộm', minotaur: 'Nhân ngưu',
+    gnoll: 'Gnoll', gnome: 'Gnome'
 }
 const factionPrefixes = new Set(UNIT_COLOR.map(color => color.toLowerCase()))
 
@@ -24,8 +26,8 @@ const commands = [
 
 const instructions: Record<TargetCommand, string> = {
     move: 'Bấm vào trận địa để chọn điểm đến.',
-    attack: 'Bấm vào mục tiêu trong tầm đánh.',
-    heal: 'Bấm vào đơn vị trong tầm hồi máu.'
+    attack: 'Bấm vào mục tiêu địch.',
+    heal: 'Bấm vào đồng minh bị thương.'
 }
 
 export class CommandDeck {

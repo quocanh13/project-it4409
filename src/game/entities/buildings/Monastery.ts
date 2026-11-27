@@ -3,23 +3,31 @@ import { MONASTERY_PROPERTIES } from '../../configs/properties/building';
 import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
+import { MONASTERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
+import { SpritesheetConfig } from '../../types/configs';
+import { UNIT_COLOR, UnitType } from '../../types/units';
+import { Monk } from '../units/soldiers/Monk';
+import { randomInt } from '../../utils/random';
 
 
 export class Monastery extends Building {
+    private color: BuildingColor
+
     constructor(
         scene: Scene, 
         x: number, 
         y: number,
+        factionId: number,
         color: BuildingColor
     ) {
-        const spritesheet = BUILDINGS_SPRITESHEETS[color].MONASTERY
-        super(scene, x, y, spritesheet.key, color);
-        scene.add.existing(this);
-        scene.physics.add.existing(this);
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
+        super(scene, x, y, factionId)
+        this.color = color
+        this.init()
     }
 
+    getDefaultSpritesheet(): SpritesheetConfig {
+        return BUILDINGS_SPRITESHEETS[this.color].MONASTERY
+    }
     getHeight() {
         return BUILDING_SIZE.MONASTERY.height * BUILDING_SCALE
     }
@@ -29,9 +37,19 @@ export class Monastery extends Building {
     getMaxHp() {
         return MONASTERY_PROPERTIES.MAX_HP
     }
+    getHpBarTopDistanceRatio(): number {
+        return MONASTERY_HP_BAR.topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return MONASTERY_HP_BAR
+    }
 
     update(): void {
         
     }
-    
+    spawnUnit(unitType: UnitType): void {
+        const colorIndex = randomInt(0, 4)
+        if(unitType == "MONK")
+            new Monk(this.scene, this.x, this.y, this.factionId, UNIT_COLOR[colorIndex])
+    }
 }

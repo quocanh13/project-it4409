@@ -1,4 +1,4 @@
-import { SCALE } from "../../../constants/game"
+import { SCALE } from "../../game"
 import { SpritesheetConfig } from "../../../types/configs"
 import { TILEMAP_COLOR, TilemapColor } from "../../../types/terrains"
 

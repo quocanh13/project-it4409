@@ -1,4 +1,4 @@
-import { SCALE } from "../../constants/game"
+import { SCALE } from "../game"
 import { SpritesheetConfig } from "../../types/configs"
 import { BuildingColor, BuildingType, BUILDING_COLOR, BUILDING_TYPE } from "../../types/buildings"
 
@@ -48,3 +48,89 @@ export const BUILDINGS_SPRITESHEETS = Object.fromEntries(
         getColoredSpritesheet(color)
     ])
 ) as Record<BuildingColor, Record<BuildingType, SpritesheetConfig>>;
+
+// Cave is a neutral (color-less) building, so it is not part of the
+// color-keyed BUILDINGS_SPRITESHEETS record.
+export const CAVE_SPRITESHEET: SpritesheetConfig = {
+    key: "cave-idle",
+    path: "/assets/enemy/enemies/caveborn/cave/cave_idle.png",
+    spriteSize: {
+        frameHeight: 192,
+        frameWidth: 192
+    },
+    size: {
+        height: 123,
+        width: 154
+    },
+    scale: BUILDING_SCALE
+}
+
+export const GOBLIN_HUT_SPRITESHEET: SpritesheetConfig = {
+    key: "goblin-hut",
+    path: "/assets/enemy/enemies/goblin raiders/goblin hut/goblin_hut.png",
+    spriteSize: {
+        frameHeight: 256,
+        frameWidth: 192
+    },
+    size: {
+        height: 150,
+        width: 150
+    },
+    scale: BUILDING_SCALE
+}
+
+export const WOODEN_FENCE_SPRITESHEET: SpritesheetConfig = {
+    key: "wooden-fence",
+    path: "/assets/enemy/enemies/goblin raiders/wooden fence/wooden_fence_64x64_tile.png",
+    spriteSize: {
+        frameHeight: 64,
+        frameWidth: 64
+    },
+    size: {
+        height: 64,
+        width: 64
+    },
+    scale: 1*SCALE
+}
+
+export const FISH_HUT_SPRITESHEET: SpritesheetConfig = {
+    key: "fish-hut",
+    path: "/assets/enemy/enemies/pirate fish/fish hut/fish_hut.png",
+    spriteSize: {
+        frameHeight: 192,
+        frameWidth: 192
+    },
+    size: {
+        height: 120,
+        width: 120
+    },
+    scale: BUILDING_SCALE
+}
+
+export const PIRATE_TOWER_GROUND_SPRITESHEET: SpritesheetConfig = {
+    key: "pirate-tower-ground",
+    path: "/assets/enemy/enemies/pirate fish/pirate tower/pirate_tower_ground.png",
+    spriteSize: {
+        frameHeight: 192,
+        frameWidth: 128
+    },
+    size: {
+        height: 160,
+        width: 110
+    },
+    scale: BUILDING_SCALE
+}
+
+export const PIRATE_TOWER_WATER_SPRITESHEET: SpritesheetConfig = {
+    key: "pirate-tower-water",
+    path: "/assets/enemy/enemies/pirate fish/pirate tower/pirate_tower_water.png",
+    spriteSize: {
+        frameHeight: 192,
+        frameWidth: 128
+    },
+    size: {
+        height: 160,
+        width: 110
+    },
+    scale: BUILDING_SCALE
+}

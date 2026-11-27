@@ -5,8 +5,8 @@ import { GameScene } from './scenes/GameScene';
 //  https://docs.phaser.io/api-documentation/typedef/types-core#gameconfig
 const config: Phaser.Types.Core.GameConfig = {
     type: AUTO,
-    width: 1500,
-    height: 1000,
+    width: window.innerWidth,
+    height: window.innerHeight,
     scale: { mode: Scale.RESIZE },
     pixelArt: true,
     physics: {
@@ -16,7 +16,7 @@ const config: Phaser.Types.Core.GameConfig = {
             debug: false,
         },
     },
-    backgroundColor: '#314832',
+    backgroundColor: '#47aba9',
     scene: [GameScene]
 };
 

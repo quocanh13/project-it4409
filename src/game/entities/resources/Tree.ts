@@ -4,8 +4,7 @@ import { TREE_PROPERTY } from "../../configs/properties/resource";
 import { STUMP_SPRITESHEETS, TREE_SPRITESHEETS } from "../../configs/spritesheets/resources/tree";
 import { STUMP_ANIMATIONS, TREE_ANIMATIONS } from "../../configs/animations/resources/tree";
 import { GameScene } from "../../scenes/GameScene";
-import { SMALL_BAR_BASE_SPRITESHEETS } from "../../configs/spritesheets/ui/small_bar";
-import { SmallBar } from "../../ui/SmallBar";
+import { TREE_HP_BAR } from "../../ui/hp_bar/config/resources";
 
 export class Tree extends Resource{
     protected hp: number = TREE_PROPERTY.MAX_HP
@@ -25,7 +24,7 @@ export class Tree extends Resource{
         const gameScene = scene as GameScene
         gameScene.add.existing(this);
         gameScene.physics.add.existing(this);
-        gameScene.entities.add(this)
+        gameScene.gamePhysics.addResource(this)
 
         this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
@@ -34,6 +33,12 @@ export class Tree extends Resource{
         this.play(TREE_ANIMATIONS[variant])
 
         this.createHpBar()
+        this.blockMap()
+    }
+
+    /** Only the trunk blocks (one cell); units walk under the leaves. The stump keeps blocking. */
+    getFootprint() {
+        return this.getBaseFootprint(0.15, 0.08)
     }
 
     getMaxHp(): number {
@@ -45,8 +50,17 @@ export class Tree extends Resource{
     getWidth(): number {
         return this.spritesheet.size.width*this.spritesheet.scale
     }
+    getResource(): number {
+        return TREE_PROPERTY.WOOD
+    }
     private get spritesheet() {
         return TREE_SPRITESHEETS[this.variant]
+    }
+    protected getHpBarTopDistanceRatio(): number {
+        return TREE_HP_BAR[this.variant].topDistanceRatio
+    }
+    protected getHpBarScale() {
+        return TREE_HP_BAR[this.variant]
     }
 
     idle(){
@@ -69,7 +83,7 @@ export class Tree extends Resource{
         this.createHpBar()
         this.hp = TREE_PROPERTY.MAX_HP
     }
-    destroy(fromScene?: boolean): void {
+    destroy(_fromScene?: boolean): void {
         this.stump()
         this.active = false
         this.hpBar.destroy()
