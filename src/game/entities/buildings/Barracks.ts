@@ -9,6 +9,7 @@ import { UNIT_COLOR, UnitType } from '../../types/units';
 import { Warrior } from '../units/soldiers/Warrior';
 import { Lancer } from '../units/soldiers/Lancer';
 import { randomInt } from '../../utils/random';
+import { Unit } from '../units/Unit';
 
 
 export class Barracks extends Building {
@@ -48,11 +49,16 @@ export class Barracks extends Building {
     update(): void {
         
     }
-    spawnUnit(unitType: UnitType): void {
+    spawnUnit(unitType: UnitType): Unit {
         const colorIndex = randomInt(0, 4)
+        let unit: Unit
         if(unitType == "WARRIOR")
-            new Warrior(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
-        if(unitType == "LANCER")
-            new Lancer(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
+            unit = new Warrior(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
+        else if(unitType == "LANCER")
+            unit = new Lancer(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
+        else throw new Error("Invalid Unit Type")
+        const random = randomInt(-1, 1)
+        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
+        return unit
     }
 }

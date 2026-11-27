@@ -124,7 +124,8 @@ export class GameScene extends Scene {
         const house1 = new House1(this, 900, 300, 0, 1, "RED")
         const tower = new Tower(this, 900, 500, 0, 2, "BLUE")
         const castle = new Castle(this, 900, 700, 0, 1, "PURPLE")
-
+        barrack.spawnUnit("WARRIOR")
+        archery.spawnUnit("ARCHER")
         for(let i = 0; i < 10; i++){
             (new BombFish(this, 800, 700, 0, 2)).changeToOnRangedBuildingState(castle);
             (new HarpoonShark(this, 950, 700, 0, 1)).changeToOnRangedBuildingState(castle)

@@ -7,6 +7,7 @@ import { MONASTERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UNIT_COLOR, UnitType } from '../../types/units';
 import { Monk } from '../units/soldiers/Monk';
+import { Unit } from '../units/Unit';
 import { randomInt } from '../../utils/random';
 
 
@@ -48,9 +49,14 @@ export class Monastery extends Building {
     update(): void {
         
     }
-    spawnUnit(unitType: UnitType): void {
+    spawnUnit(unitType: UnitType): Unit {
         const colorIndex = randomInt(0, 4)
+        let unit: Unit
         if(unitType == "MONK")
-            new Monk(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
+            unit = new Monk(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
+        else throw new Error("Invalid Unit Type")
+        const random = randomInt(-1, 1)
+        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
+        return unit
     }
 }

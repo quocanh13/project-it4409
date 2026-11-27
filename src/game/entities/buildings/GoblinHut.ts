@@ -8,6 +8,8 @@ import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
 import { SpearGoblin } from "../units/elves/SpearGoblin"
 import { TorchGoblin } from "../units/elves/TorchGoblin"
+import { Unit } from "../units/Unit"
+import { randomInt } from "../../utils/random"
 
 export class GoblinHut extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
@@ -37,10 +39,15 @@ export class GoblinHut extends Building {
         this.play(GOBLIN_HUT_ANIMATION.key, true)
     }
     update(): void {}
-    spawnUnit(unitType: UnitType): void {
+    spawnUnit(unitType: UnitType): Unit {
+        let unit: Unit
         if(unitType === "SPEAR_GOBLIN")
-            new SpearGoblin(this.scene, this.x, this.y, 0, this.factionId)
-        if(unitType === "TORCH_GOBLIN")
-            new TorchGoblin(this.scene, this.x, this.y, 0, this.factionId)
+            unit = new SpearGoblin(this.scene, this.x, this.y, 0, this.factionId)
+        else if(unitType === "TORCH_GOBLIN")
+            unit = new TorchGoblin(this.scene, this.x, this.y, 0, this.factionId)
+        else throw new Error("Invalid Unit Type")
+        const random = randomInt(-1, 1)
+        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
+        return unit
     }
 }

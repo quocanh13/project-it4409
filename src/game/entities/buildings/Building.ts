@@ -16,7 +16,7 @@ export abstract class Building extends CombatEntity{
     abstract getHeight(): number
     abstract getWidth(): number
     abstract update(): void
-    abstract spawnUnit(unitType: UnitType): void
+    abstract spawnUnit(unitType: UnitType): Unit | void
 
     playIdle(): void {}
 

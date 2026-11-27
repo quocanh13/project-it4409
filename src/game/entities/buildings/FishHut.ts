@@ -9,6 +9,8 @@ import { UnitType } from "../../types/units"
 import { BombFish } from "../units/fishes/BombFish"
 import { HarpoonShark } from "../units/fishes/HarpoonShark"
 import { PaddleShark } from "../units/fishes/PaddleShark"
+import { Unit } from "../units/Unit"
+import { randomInt } from "../../utils/random"
 
 export class FishHut extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
@@ -38,12 +40,17 @@ export class FishHut extends Building {
         this.play(FISH_HUT_ANIMATION.key, true)
     }
     update(): void {}
-    spawnUnit(unitType: UnitType): void {
+    spawnUnit(unitType: UnitType): Unit {
+        let unit: Unit
         if(unitType === "BOMB_FISH")
-            new BombFish(this.scene, this.x, this.y, 0, this.factionId)
-        if(unitType === "HARPOON_SHARK")
-            new HarpoonShark(this.scene, this.x, this.y, 0, this.factionId)
-        if(unitType === "PADDLE_SHARK")
-            new PaddleShark(this.scene, this.x, this.y, 0, this.factionId)
+            unit = new BombFish(this.scene, this.x, this.y, 0, this.factionId)
+        else if(unitType === "HARPOON_SHARK")
+            unit = new HarpoonShark(this.scene, this.x, this.y, 0, this.factionId)
+        else if(unitType === "PADDLE_SHARK")
+            unit = new PaddleShark(this.scene, this.x, this.y, 0, this.factionId)
+        else throw new Error("Invalid Unit Type")
+        const random = randomInt(-1, 1)
+        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
+        return unit
     }
 }
