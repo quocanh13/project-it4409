@@ -21,7 +21,7 @@ export const MONK_PROPERTIES = {
     MAX_HP: 300,
     SPEED: 100,
     DAMAGE: 15,
-    ATTACK_RANGE: 250,
+    ATTACK_RANGE: 300,
     ATTACK_DELAY: 500,
     FORMATION_TIER: 4
 }

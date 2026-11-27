@@ -1,3 +1,4 @@
+import { CALL_FOR_HELP_DELAY } from "../../configs/game";
 import { OnRangedBuildingPostion } from "../../types/buildings";
 import { Building } from "../buildings/Building";
 import { RangedBuilding } from "../buildings/RangedBuilding";
@@ -45,11 +46,11 @@ export abstract class RangedUnit extends Unit{
     takeDamage(attacker: Unit): boolean {
         this.hp -= attacker.getDamage()
         this.updateHpBar()
-        // if(this.canCallForHelp){
-        //     this.canCallForHelp = false
-        //     this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
-        //     this.callForHelp(this, attacker)
-        // }
+        if(this.canCallForHelp){
+            this.canCallForHelp = false
+            this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
+            this.callForHelp(this, attacker)
+        }
         if(this.hp <= 0){
             this.destroy()
             return true

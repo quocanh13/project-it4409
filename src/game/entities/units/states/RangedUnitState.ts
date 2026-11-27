@@ -8,7 +8,6 @@ import { CombatEntity } from "../../CombatEntity";
 import { RangedUnit } from "../RangedUnit";
 import { DEPTH } from "../../../configs/game";
 import { RangedBuilding } from "../../buildings/RangedBuilding";
-import { randomInt } from "../../../utils/random";
 
 export class RangedUnitApproachTargetState extends ApproachingTargetState{
     enter(): void {
@@ -28,7 +27,7 @@ export class RangedUnitApproachTargetState extends ApproachingTargetState{
         }
 
         const d = Phaser.Math.Distance.Between(this.destinationX, this.destinationY, this.unit.x, this.unit.y)
-        if(d <= this.unit.getUseAbilityRange()/2)
+        if(d <= this.unit.getUseAbilityRange()*0.9)
             this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
     }
     

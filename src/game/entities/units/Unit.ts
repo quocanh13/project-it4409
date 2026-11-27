@@ -121,13 +121,13 @@ export abstract class Unit extends CombatEntity{
     helpAlly(_ally: Unit, enemy: Unit){
         this.changeToUseAbilityState(enemy, true, false)
     }
-    callForHelp(_ally: Unit, enemy: Unit, range?: number){
+    callForHelp(ally: Unit, enemy: Unit, range?: number){
         if(!range) range = CALL_FOR_HELP_RANGE
         const gameScene = this.scene as GameScene
         const faction = gameScene.gamePhysics.getFaction(this.factionId)
         for(const obj of faction.units.getChildren()){
             const unit = obj as Unit
-            if(this.canHelp(unit)) 
+            if(this.canHelp(unit) && Phaser.Math.Distance.Between(ally.x, ally.y, this.x, this.y) < CALL_FOR_HELP_RANGE) 
                 unit.helpAlly(this, enemy)
         }
     }
@@ -175,5 +175,4 @@ export abstract class Unit extends CombatEntity{
         const unitState = new DeathState(this)
         this.changeState(unitState)
     }
-    
 }

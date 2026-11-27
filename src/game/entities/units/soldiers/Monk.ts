@@ -10,8 +10,9 @@ import { MONK_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { MonkUseAbilityState } from '../states/MonkState';
 import { MonkHeal } from '../../../effects/MonkHeal';
+import { RangedUnit } from '../RangedUnit';
 
-export class Monk extends MeleeUnit {
+export class Monk extends RangedUnit {
     protected hp = MONK_PROPERTIES.MAX_HP
     formationTier = MONK_PROPERTIES.FORMATION_TIER
     private color!: MonkColor
@@ -72,17 +73,25 @@ export class Monk extends MeleeUnit {
         return MONK_HP_BAR.topDistanceRatio
     }
 
+    getLaunchFrame(): number {
+        return 0
+    }
+    launchProjectile(target: Entity): void {
+    }
+
     isValidTarget(target: Entity): boolean {
         if(!target.active) return false
         if(!(target instanceof Unit)) return false
         if(target.factionId != this.factionId) return false
         return !target.isFullHp()
     }
-
+    canUseAbility(target: Entity): boolean {
+        if(!this.isValidTarget(target)) return false
+        if(!this.isTargetInRange(target)) return false
+        return true
+    }
     useAbilityOnTarget(target: Entity): boolean {
-        if(!(target instanceof Unit)) return true
-
-        this.healTarget = target
+        this.healTarget = target as Unit
         this.healEffect?.destroy()
 
         this.healEffect = new MonkHeal(
@@ -93,7 +102,7 @@ export class Monk extends MeleeUnit {
             target.getHeight()
         )
 
-        return target.takeHealing(MONK_PROPERTIES.DAMAGE)
+        return this.healTarget.takeHealing(MONK_PROPERTIES.DAMAGE)
     }
 
     canCounter(_attacker: Unit): boolean {
