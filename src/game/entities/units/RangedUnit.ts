@@ -5,6 +5,7 @@ import { Unit } from "./Unit";
 export abstract class RangedUnit extends Unit{
     abstract getLaunchFrame(): number
     abstract launchProjectile(target: Entity): void
+    public onTowerPostion: number = 0
 
     isTargetInRange(
         target?: Entity,

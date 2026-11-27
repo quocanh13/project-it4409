@@ -10,6 +10,7 @@ import { UnitType } from '../../types/units';
 
 export class Tower extends Building {
     private color: BuildingColor
+    private availablePositions = [1, 2, 3]
 
     constructor(
         scene: Scene, 
@@ -48,5 +49,17 @@ export class Tower extends Building {
     }
     spawnUnit(_unitType: UnitType): void {
         
+    }
+    canGetOnTower(): boolean{
+        return this.availablePositions.length == 0
+    }
+    getOnTower(): number {
+        if(this.availablePositions.length == 0) return 0
+        const position = this.availablePositions[this.availablePositions.length - 1]
+        this.availablePositions = this.availablePositions.slice(0, -1)
+        return position
+    }
+    returnPosition(position: number){
+        this.availablePositions.push(position)
     }
 }

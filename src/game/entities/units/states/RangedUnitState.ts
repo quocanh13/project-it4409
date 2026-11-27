@@ -1,11 +1,13 @@
 import * as Phaser from "phaser"
 import { Entity } from "../../Entity";
-import { UseAbilityState } from "./UnitState";
+import { UnitState, UseAbilityState } from "./UnitState";
 import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
 import { CombatEntity } from "../../CombatEntity";
 import { RangedUnit } from "../RangedUnit";
+import { Tower } from "../../buildings/Tower";
+import { DEPTH } from "../../../configs/game";
 
 export class LaunchProjectileState extends UseAbilityState{
     protected useAbilityCompleCallback?: () => void
@@ -122,6 +124,40 @@ export class LaunchProjectileState extends UseAbilityState{
         this.target = undefined
         this.useAbilityCompleCallback = undefined
         this.shootArrowCallback = undefined
+    }
+    
+}
+
+export class OnTowerState implements UnitState{
+    constructor(
+        protected rangedUnit: RangedUnit,
+        protected tower: Tower
+    ){}
+
+    enter(): void {
+        if(Phaser.Math.Distance.Between(this.rangedUnit.x, this.rangedUnit.y, this.tower.x, this.tower.y) >= 5)
+            return this.rangedUnit.changeToMoveSate(this.tower.x, this.tower.y)
+        const onTowerPostion = this.tower.getOnTower()
+        this.rangedUnit.setPosition()
+        this.rangedUnit.setDepth(this.tower.depth + 1)
+        if(onTowerPostion == 1)
+            this.rangedUnit.setPosition(this.tower.x, this.tower.y - this.tower.body!.halfHeight/2)
+        else if(onTowerPostion == 2)
+            this.rangedUnit.setPosition(this.tower.x + this.tower.body!.halfWidth/4, this.tower.y - this.tower.body!.halfHeight/4)
+        else if(onTowerPostion == 3)
+            this.rangedUnit.setPosition(this.tower.x - this.tower.body!.halfWidth/4, this.tower.y - this.tower.body!.halfHeight/4)
+        else{
+            return this.rangedUnit.changeToMoveSate(this.tower.x - this.tower.body!.width, this.tower.y + this.tower.body!.halfHeight)
+        }
+        this.rangedUnit.onTowerPostion = onTowerPostion
+    }
+    update(time?: number, delta?: number): void {
+
+    }
+    exit(): void {
+        this.tower.returnPosition(this.rangedUnit.onTowerPostion)
+        this.rangedUnit.onTowerPostion = 0
+        this.rangedUnit.setDepth(DEPTH.UNIT)
     }
     
 }

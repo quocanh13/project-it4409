@@ -25,19 +25,23 @@ export class MoveState implements UnitState {
     constructor(
         private unit: Unit, 
         private x: number, 
-        private y: number
+        private y: number,
+        private onMoveComplete: ((unit: Unit) => void) | undefined = undefined
     ) {}
     enter(){ 
         this.unit.faceToward(this.x)
         this.unit.moveStraightTo(this.x, this.y) 
     }
-update(){
+    update(){
         const body = this.unit.body as Phaser.Physics.Arcade.Body
 
         const distance = Phaser.Math.Distance.Between(body.center.x, body.center.y, this.x, this.y)
 
         if(distance <= 10){
-            this.unit.changeToIdleState()
+            if(this.onMoveComplete)
+                this.onMoveComplete(this.unit)
+            else
+                this.unit.changeToIdleState()
         }
     }
     exit(): void {
@@ -164,13 +168,16 @@ export class ApproachingTargetState implements UnitState {
     ){}
 
     enter(): void {
-        this.x = this.target.x
-        this.y = this.target.y
-        this.x = this.x - (this.x < this.unit.x? - this.target.body!.halfWidth : this.target.body!.halfWidth)
-        this.unit.faceToward(this.x)
-        this.unit.moveStraightTo(this.x, this.y)
+        console.log("APPROACHING")
     }
     update(): void {
+        if(!this.target.active) return this.unit.changeToIdleState()
+        if(this.x != this.target.x || this.y != this.target.y){
+            this.x = this.x = this.x - (this.x < this.unit.x? - this.target.body!.halfWidth : this.target.body!.halfWidth)
+            this.y = this.target.y
+            this.unit.faceToward(this.x)
+            this.unit.moveStraightTo(this.x, this.y)
+        }
         const body = this.unit.body as Phaser.Physics.Arcade.Body
         const distance = Phaser.Math.Distance.Between(body.center.x, body.center.y, this.x, this.y)
         if(distance <= this.unit.getUseAbilityRange()/2){

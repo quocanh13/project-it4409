@@ -7,6 +7,7 @@ import { GameScene } from "../scenes/GameScene"
 export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     protected abstract hp: number
     protected hpBar!: SmallBar
+    public abstract onClick(target: Entity): void
     
 
     constructor(

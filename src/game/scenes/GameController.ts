@@ -38,8 +38,7 @@ export class GameController{
             this.selectedEntity = undefined
             return
         }
-        if(this.selectedEntity instanceof Unit)
-            this.selectedEntity.changeToUseAbilityState(entity, true, true)
-        this.selectedEntity = undefined
+        this.selectedEntity.onClick(entity)
+        this.selectedEntity = undefined 
     }
 }

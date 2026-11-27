@@ -167,6 +167,9 @@ export abstract class Unit extends CombatEntity{
         return false
     }
 
+    public onClick(target: Entity): void {
+        this.changeToUseAbilityState(target, true, true)
+    }
     update(){
         super.update()
         this.unitState.update()

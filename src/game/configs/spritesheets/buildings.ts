@@ -5,6 +5,17 @@ import { BuildingColor, BuildingType, BUILDING_COLOR, BUILDING_TYPE } from "../.
 export const BUILDING_SCALE = SCALE * 1.5
 
 export const BUILDING_SIZE: Record<BuildingType, {width: number, height: number}> = {
+    ARCHERY: {width: 192, height: 200},
+    BARRACKS: {width: 192, height: 220},
+    CASTLE: {width: 320, height: 220},
+    HOUSE1: {width: 128, height: 170},
+    HOUSE2: {width: 128, height: 170},
+    HOUSE3: {width: 128, height: 170},
+    MONASTERY: {width: 192, height: 280},
+    TOWER: {width: 128, height: 192}
+}
+
+export const BUILDING_SPRITE_SIZE: Record<BuildingType, {width: number, height: number}> = {
     ARCHERY: {width: 192, height: 256},
     BARRACKS: {width: 192, height: 256},
     CASTLE: {width: 320, height: 256},
@@ -19,6 +30,7 @@ function getSpritesheet(
     color: BuildingColor,
     type: BuildingType
 ){
+    const spriteSize = BUILDING_SPRITE_SIZE[type]
     const size = BUILDING_SIZE[type]
     const spritesheet: SpritesheetConfig = {
         key: `${color.toLowerCase()}-${type.toLowerCase()}`,
@@ -26,8 +38,8 @@ function getSpritesheet(
         scale: BUILDING_SCALE,
         size,
         spriteSize : {
-            frameHeight: size.height,
-            frameWidth: size.width
+            frameHeight: spriteSize.height,
+            frameWidth: spriteSize.width
         }
     }
     return spritesheet
