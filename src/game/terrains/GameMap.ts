@@ -256,6 +256,13 @@ export class GameMap {
         this.grids.land.setWalkable(y * this.width + x, walkable)
     }
 
+    /** Generated gold stones reserve one flat land cell in the map file. Restore it after mining. */
+    restoreGoldCellOnDepletion(x: number, y: number): void {
+        const level = this.getElevation(x, y)
+        const north = this.getElevation(x, y - 1)
+        if (level >= 0 && !(north >= 1 && north > level)) this.terrainWalkable[y][x] = true
+    }
+
     /**
      * Blocks every cell that `area` covers by at least a third of a cell in both directions (at least the
      * cell under the centre of the area), for an entity that units must walk around: rather a little too
@@ -304,11 +311,13 @@ export class GameMap {
         heightCells: number,
         layer: MovementLayer = "land",
         taken: ReadonlySet<number> = new Set(),
-        maxRadius = 80
+        maxRadius = 80,
+        acceptCenter?: (x: number, y: number) => boolean
     ): { x: number, y: number, cells: number[] } | null {
         const grid = this.grids[layer]
         const centre = this.clampedCell(worldX, worldY)
         const blockAt = (cx: number, cy: number): number[] | null => {
+            if (acceptCenter && !acceptCenter(cx, cy)) return null
             const x0 = cx - Math.floor(widthCells / 2)
             const y0 = cy - Math.floor(heightCells / 2)
             if (x0 < 0 || y0 < 0 || x0 + widthCells > this.width || y0 + heightCells > this.height) return null

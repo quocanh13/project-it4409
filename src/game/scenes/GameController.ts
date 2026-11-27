@@ -5,6 +5,7 @@ import { Building } from '../entities/buildings/Building'
 import { Resource } from '../entities/resources/Resource'
 import { Unit } from '../entities/units/Unit'
 import { Monk } from '../entities/units/soldiers/Monk'
+import { Pawn } from '../entities/units/soldiers/Pawn'
 import { BuildingPanel } from '../ui/BuildingPanel'
 import { CommandDeck, TargetCommand } from '../ui/CommandDeck'
 import { Minimap } from '../ui/Minimap'
@@ -17,6 +18,7 @@ export class GameController {
     private units: Unit[] = []
     private command?: TargetCommand
     private drag?: { x: number, y: number, screenX: number, screenY: number, entity?: Entity }
+    private nextMinimapUpdate = 0
     private readonly marks: Phaser.GameObjects.Graphics
 
     constructor(
@@ -44,7 +46,7 @@ export class GameController {
 
     setCommand(command?: TargetCommand): void {
         if (command && !this.units.some(unit => unit.active &&
-            (command === 'move' || (command === 'heal') === (unit instanceof Monk)))) return
+            (command === 'move' || (command === 'heal' ? unit instanceof Monk : !(unit instanceof Monk || unit instanceof Pawn))))) return
         this.cancelDrag()
         this.command = this.command === command ? undefined : command
         this.deck.setCommand(this.command, this.units.length > 0, Boolean(this.selected))
@@ -74,9 +76,12 @@ export class GameController {
         }
 
         this.deck.refreshHealth()
-        const entities = this.scene.gamePhysics.factions.flatMap(faction => faction.entities.getChildren() as Entity[])
-        const resources = this.scene.gamePhysics.resources.getChildren() as Entity[]
-        this.minimap.update(entities.concat(resources), this.units, this.selected)
+        if (this.scene.time.now >= this.nextMinimapUpdate) {
+            this.nextMinimapUpdate = this.scene.time.now + 100
+            const entities = this.scene.gamePhysics.factions.flatMap(faction => faction.entities.getChildren() as Entity[])
+            const resources = this.scene.gamePhysics.resources.getChildren() as Entity[]
+            this.minimap.update(resources.concat(entities), this.units, this.selected)
+        }
     }
 
     private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {

@@ -24,6 +24,7 @@ import { Warrior } from '../entities/units/soldiers/Warrior';
 import { GamePhysics } from './GamePhysics';
 import { GameState } from './GameState';
 import { GameController } from './GameController';
+import { MouseCameraPan } from './MouseCameraPan';
 import { Skull } from '../entities/units/elves/Skull';
 import { Thief } from '../entities/units/elves/Thief';
 import { Minotaur } from '../entities/units/elves/Minotaur';
@@ -53,7 +54,7 @@ import { BuildingType } from '../types/buildings';
 import { getSelectedMap } from '../configs/maps';
 import { CAMERA_ZOOM } from '../configs/game';
 import { Building } from '../entities/buildings/Building';
-import { ResourceStore } from '../economy/ResourceStore';
+import { createMatch, MATCH_FACTIONS } from './MatchSetup';
 import { getProductionUnits, ProductionUnitConfig, ProductionUnitType } from '../configs/production';
 import { BuildingPanel, PRODUCTION_QUEUE_LIMIT } from '../ui/BuildingPanel';
 import { GameHUD } from '../ui/GameHUD';
@@ -75,7 +76,7 @@ export class GameScene extends Scene {
     gamePhysics: GamePhysics
     gameState: GameState
     private gameController?: GameController
-    private resources!: ResourceStore
+    private mousePan?: MouseCameraPan
     private productionQueue: ProductionJob[] = []
     /** Terrain, walkable cells and path searches of the loaded map. */
     map: GameMap
@@ -97,16 +98,32 @@ export class GameScene extends Scene {
     }
 
     create() {
-        this.map = MapLoader.create(this, getSelectedMap())
+        const tester = ArmyTester.isEnabled()
+        this.map = MapLoader.create(this, getSelectedMap(), tester)
         this.physics.world.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels)
         this.cameras.main.setBounds(0, 0, this.map.widthInPixels, this.map.heightInPixels)
 
-        this.gameState = new GameState(this, 1)
+        const requestedFaction = new URLSearchParams(window.location.search).get('player')
+        this.gameState = new GameState(this, !tester && requestedFaction === '2' ? 2 : 1)
         this.gamePhysics = new GamePhysics(this, 2)
-        const tester = ArmyTester.isEnabled()
-        const productionFaction = tester ? 2 : this.gameState.factionId
         this.createAnimations()
+        const pawn = tester ? this.createTesterLayout() : createMatch(this)
 
+        this.cameras.main.startFollow(pawn, true)
+        this.cameras.main.setBackgroundColor(SEA_COLOUR)
+        this.setZoom(tester ? CAMERA_ZOOM.DEFAULT : 1)
+        this.setupZoomControls(tester)
+        const mousePan = new MouseCameraPan(this.game.canvas, this.cameras.main)
+        this.mousePan = mousePan
+        this.events.once('shutdown', () => {
+            mousePan.destroy()
+            this.mousePan = undefined
+        })
+        if (tester) new ArmyTester(this)
+        else this.createHUD()
+    }
+
+    private createTesterLayout(): Pawn {
         // Demo entities. Their layout was drawn for an empty 5000x5000 field: it is moved next to the base
         // of player 1, and every entity takes the free spot (flat ground or water) closest to its place.
         const spawn = this.map.getSpawn(1)
@@ -131,9 +148,9 @@ export class GameScene extends Scene {
         p = building("MONASTERY", 500, 650)
         new Monastery(this, p.x, p.y, 1, "YELLOW")
         p = building("ARCHERY", 380, 570)
-        new Archery(this, p.x, p.y, productionFaction, 'BLUE')
+        new Archery(this, p.x, p.y, 2, 'BLUE')
         p = building("BARRACKS", 300, 300)
-        new Barracks(this, p.x, p.y, productionFaction, "PURPLE")
+        new Barracks(this, p.x, p.y, 2, "PURPLE")
         p = building("TOWER", 900, 500)
         new Tower(this, p.x, p.y, 2, "BLUE")
         p = building("HOUSE1", 900, 300)
@@ -171,7 +188,7 @@ export class GameScene extends Scene {
         p = unit(200, 200)
         new Monk(this, p.x, p.y, 1, "BLACK")
         p = unit(200, 250)
-        new Lancer(this, p.x, p.y, productionFaction, "BLUE")
+        new Lancer(this, p.x, p.y, 2, "BLUE")
         p = unit(600, 600)
         const pawn = new Pawn(this, p.x, p.y, 1, "RED")
         p = unit(350, 450)
@@ -209,15 +226,11 @@ export class GameScene extends Scene {
         p = unit(1300, 650, "water")
         new PaddleShark(this, p.x, p.y, 1)
 
-        this.cameras.main.startFollow(pawn, true)
-        this.cameras.main.setBackgroundColor(SEA_COLOUR)
-        this.setZoom(tester ? CAMERA_ZOOM.DEFAULT : 1)
-        this.setupZoomControls(tester)
-        if (tester) new ArmyTester(this)
-        else this.createHUD()
+        return pawn
     }
 
     update(): void {
+        this.mousePan?.update()
         this.gameController?.update()
     }
 
@@ -225,14 +238,15 @@ export class GameScene extends Scene {
         const factionId = this.gameState.factionId
         const faction = this.gamePhysics.getFaction(factionId)
         this.productionQueue = []
-        this.resources = new ResourceStore({ wood: 200, gold: 120, meat: 100 })
+        const identity = MATCH_FACTIONS[factionId - 1]
 
         const overlay = document.createElement('div')
         overlay.className = 'battlefield-hud'
         this.game.canvas.parentElement!.append(overlay)
         const hud = new GameHUD(
             overlay,
-            this.resources,
+            faction.stockpile,
+            identity.name,
             () => faction.units.getChildren().filter(unit => unit.active).length,
             () => 10 + 5 * (faction.buildings.getChildren() as Building[])
                 .filter(building => building.active && building.getBuildingType()?.startsWith('HOUSE')).length
@@ -242,12 +256,12 @@ export class GameScene extends Scene {
         overlay.append(dock)
         const deck = new CommandDeck(this, dock, command => this.gameController?.setCommand(command), () => this.gameController?.clearSelection())
         const production = new BuildingPanel(
-            this, deck.actions, this.resources, factionId,
+            this, deck.actions, faction.stockpile, factionId,
             (building, unit) => this.queueUnit(building, unit),
             building => this.productionQueue.filter(job => job.building === building)
                 .map(job => ({ unit: job.unit, progress: Math.min(1, job.elapsed / job.unit.duration) }))
         )
-        const minimap = new Minimap(dock, this.map, factionId, this.cameras.main)
+        const minimap = new Minimap(dock, this.map, this.cameras.main)
         this.gameController = new GameController(this, deck, production, minimap)
         this.time.addEvent({
             delay: 250,
@@ -270,7 +284,8 @@ export class GameScene extends Scene {
         const unit = getProductionUnits(building.getBuildingType()).find(candidate => candidate.type === type)
         if (!building.active || building.factionId !== this.gameState.factionId || !unit) return false
         const count = this.productionQueue.filter(job => job.building === building).length
-        if (count >= PRODUCTION_QUEUE_LIMIT || !this.resources.spend(unit.cost)) return false
+        const { stockpile } = this.gamePhysics.getFaction(building.factionId)
+        if (count >= PRODUCTION_QUEUE_LIMIT || !stockpile.spend(unit.cost)) return false
         this.productionQueue.push({ building, unit, elapsed: 0 })
         return true
     }

@@ -3,9 +3,11 @@ import { Entity } from '../entities/Entity'
 import { CombatEntity } from '../entities/CombatEntity'
 import { Building } from '../entities/buildings/Building'
 import { Unit } from '../entities/units/Unit'
+import { Resource } from '../entities/resources/Resource'
 import type { GameMap } from '../terrains/GameMap'
 
 const LAND_COLORS = ['#587440', '#76964d', '#94a454', '#aebb69', '#c2ce82']
+const RESOURCE_COLORS = { wood: '#a2c868', gold: '#ffd367', meat: '#ffe5c8' }
 
 export class Minimap {
     private readonly canvas = document.createElement('canvas')
@@ -16,7 +18,6 @@ export class Minimap {
     constructor(
         host: HTMLElement,
         private readonly map: GameMap,
-        private readonly playerFaction: number,
         private readonly camera: Cameras.Scene2D.Camera
     ) {
         const root = document.createElement('section')
@@ -75,11 +76,16 @@ export class Minimap {
             const x = Math.round(entity.x * sx)
             const y = Math.round(entity.y * sy)
             const selectedMarker = entity === selected || (entity instanceof Unit && selectedUnits.includes(entity))
+            if (entity instanceof Resource && !selectedMarker) {
+                context.fillStyle = RESOURCE_COLORS[entity.resourceType]
+                context.fillRect(x, y, 1, 1)
+                continue
+            }
             const radius = entity instanceof Building ? 3 : 2
             context.fillStyle = '#192820'
             context.fillRect(x - radius - 1, y - radius - 1, radius * 2 + 2, radius * 2 + 2)
             context.fillStyle = selectedMarker ? '#ffffff' : entity instanceof CombatEntity
-                ? entity.factionId === this.playerFaction ? '#7ee3ff' : '#ff7a68'
+                ? entity.factionId === 1 ? '#7ee3ff' : '#ff7a68'
                 : '#e8d187'
             context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
         }

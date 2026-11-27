@@ -1,10 +1,13 @@
 import * as Phaser from "phaser"
 import { Entity } from "../Entity"
 import { Unit } from "../units/Unit"
+import type { ResourceType } from "../../economy/ResourceStore"
 
 export abstract class Resource extends Entity{
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string , isCreateHpBar = true){
-        super(scene, x, y, texture, isCreateHpBar)
+    abstract readonly resourceType: ResourceType
+
+    constructor(scene: Phaser.Scene, x: number, y: number, texture: string){
+        super(scene, x, y, texture, false)
         this.setDepth(80)
     }
 
@@ -12,6 +15,16 @@ export abstract class Resource extends Entity{
     abstract getHeight(): number
     abstract getWidth(): number
     abstract getResource(): number
+
+    showHpBar(): void {
+        if (!this.hpBar) this.createHpBar()
+        this.updateHpBar()
+        super.showHpBar()
+    }
+
+    hideHpBar(): void {
+        this.hpBar?.setVisible(false)
+    }
     
     takeDamage(attacker: Unit) {
         this.hp -= attacker.getDamage()
@@ -24,12 +37,8 @@ export abstract class Resource extends Entity{
     }
     updateHpBar(){
         const p = this.hp/this.getMaxHp()
-        this.hpBar.setFill(p)
+        this.hpBar?.setFill(p)
     }
     update(){
-    }
-    destroy(fromScene?: boolean){
-        this.hpBar?.destroy()
-        super.destroy(fromScene)
     }
 }

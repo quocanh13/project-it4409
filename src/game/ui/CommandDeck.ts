@@ -2,6 +2,7 @@ import type { Scene } from 'phaser'
 import { Entity } from '../entities/Entity'
 import { Unit } from '../entities/units/Unit'
 import { Monk } from '../entities/units/soldiers/Monk'
+import { Pawn } from '../entities/units/soldiers/Pawn'
 import { UNIT_COLOR } from '../types/units'
 import { commandIcons, spriteIcon } from './assets'
 
@@ -12,7 +13,7 @@ const names: Record<string, string> = {
     archery: 'Xưởng cung', barracks: 'Doanh trại', monastery: 'Tu viện', castle: 'Lâu đài',
     house1: 'Nhà dân', house2: 'Nhà dân lớn', house3: 'Nhà dân kiên cố', tower: 'Tháp canh',
     cave: 'Hang quái', bear: 'Gấu', lizard: 'Thằn lằn', snake: 'Rắn', spider: 'Nhện',
-    turtle: 'Rùa', tree: 'Cây', sheep: 'Cừu', gold: 'Mỏ vàng',
+    turtle: 'Rùa', tree: 'Cây', sheep: 'Cừu', gold: 'Đá vàng',
     panda: 'Gấu trúc', skull: 'Bộ xương', thief: 'Kẻ trộm', minotaur: 'Nhân ngưu',
     gnoll: 'Gnoll', gnome: 'Gnome'
 }
@@ -43,6 +44,7 @@ export class CommandDeck {
     private readonly orderRow = document.createElement('div')
     private readonly close = document.createElement('button')
     private selected?: Entity
+    private hasWorker = false
     private readonly orderButtons = new Map<TargetCommand, HTMLButtonElement>()
 
     constructor(
@@ -110,7 +112,8 @@ export class CommandDeck {
         this.orderRow.hidden = !units.length
 
         const hasMonk = units.some(unit => unit instanceof Monk)
-        this.orderButtons.get('attack')!.hidden = units.length > 0 && units.every(unit => unit instanceof Monk)
+        this.hasWorker = units.some(unit => unit instanceof Pawn)
+        this.orderButtons.get('attack')!.hidden = units.every(unit => unit instanceof Monk || unit instanceof Pawn)
         this.orderButtons.get('heal')!.hidden = !hasMonk
 
         if (entity) {
@@ -140,7 +143,7 @@ export class CommandDeck {
             button.setAttribute('aria-pressed', String(id === command))
         }
         this.hint.textContent = command ? instructions[command]
-            : hasUnits ? 'Chuột phải để ra lệnh nhanh.'
+            : hasUnits ? this.hasWorker ? 'Chuột phải lên cây, cừu hoặc đá vàng để thu hoạch.' : 'Chuột phải để ra lệnh nhanh.'
             : hasEntity ? '' : 'Bấm để chọn · Kéo chuột để chọn nhiều đơn vị'
         this.hint.hidden = !this.hint.textContent
     }

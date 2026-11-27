@@ -9,11 +9,12 @@ export class GameHUD {
     constructor(
         host: HTMLElement,
         private readonly resourceStore: ResourceStore,
+        factionName: string,
         private readonly getPopulation: () => number,
         private readonly getPopulationLimit: () => number
     ) {
         this.root.className = 'resource-hud wood-panel'
-        this.root.setAttribute('aria-label', 'Tài nguyên')
+        this.root.setAttribute('aria-label', `Tài nguyên phe ${factionName}`)
         resourceEntries.forEach(({ name, icon }, index) => {
             const cell = document.createElement('div')
             const image = document.createElement('img')
@@ -26,7 +27,7 @@ export class GameHUD {
         })
         const cell = document.createElement('div')
         const label = document.createElement('span')
-        label.textContent = 'Dân số'
+        label.textContent = `Dân · ${factionName}`
         cell.append(label, this.population)
         this.root.append(cell)
         host.append(this.root)

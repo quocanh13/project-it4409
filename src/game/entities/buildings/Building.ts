@@ -7,6 +7,8 @@ import { BUILDING_COLOR, BUILDING_TYPE, BuildingColor, BuildingType } from "../.
 import { GameScene } from "../../scenes/GameScene"
 import { DEPTH } from "../../configs/game"
 
+export const BUILDING_FOOTPRINT = { width: 0.9, height: 0.45 }
+
 export abstract class Building extends CombatEntity{
     public factionId: number
     formationTier = 5
@@ -53,7 +55,7 @@ export abstract class Building extends CombatEntity{
     }
     /** Units walk around the walls; the roof above them only hides what is behind. */
     getFootprint() {
-        return this.getBaseFootprint(0.9, 0.45)
+        return this.getBaseFootprint(BUILDING_FOOTPRINT.width, BUILDING_FOOTPRINT.height)
     }
     takeDamage(enemy: Unit){
         this.hp -= enemy.getDamage()

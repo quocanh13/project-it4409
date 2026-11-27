@@ -7,6 +7,7 @@ import { GameScene } from "../../scenes/GameScene";
 import { SHEEP_HP_BAR } from "../../ui/hp_bar/config/resources";
 
 export class Sheep extends Resource{
+    readonly resourceType = 'meat'
     protected hp: number = SHEEP_PROPERTY.MAX_HP
     constructor(scene: Phaser.Scene, x: number, y: number){
         const spritesheet = SHEEP_IDLE_SPRITESHEET

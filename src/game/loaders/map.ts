@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { FRAMERATE_RATIO, SCALE } from "../configs/game";
-import { HIGHLANDS_MAP, MAP_DEPTH, MAP_OBJECT_LAYERS, MAPS_BASE_URL } from "../configs/maps";
+import { HIGHLANDS_MAP, MAP_DEPTH, MAP_OBJECT_LAYERS, MAPS_BASE_URL, isHarvestableMapResource } from "../configs/maps";
 import { WATER_BACKGROUND_SPRITESHEET } from "../configs/spritesheets/terrains/water_foam";
 import { GameMap } from "../terrains/GameMap";
 import { MapConfig, MapLogicData } from "../types/maps";
@@ -46,14 +46,14 @@ export class MapLoader {
     }
 
     /** Draws the map and returns its grid data. Call it in create(), after load() in preload(). */
-    static create(scene: Phaser.Scene, config: MapConfig = HIGHLANDS_MAP): GameMap {
+    static create(scene: Phaser.Scene, config: MapConfig = HIGHLANDS_MAP, drawHarvestableResources = true): GameMap {
         const logic: MapLogicData = scene.cache.json.get(config.logicKey)
         const gameMap = new GameMap(logic, SCALE)
         const tilemap = scene.make.tilemap({ key: config.key })
 
         this.createWater(scene, gameMap)
         this.createLayers(scene, config, tilemap)
-        this.createSortedObjects(scene, config, tilemap, gameMap)
+        this.createSortedObjects(scene, config, tilemap, gameMap, drawHarvestableResources)
         for (const name of MAP_OBJECT_LAYERS.SKY)
             this.createObjects(scene, config, tilemap, name, () => MAP_DEPTH.CLOUDS)
 
@@ -104,7 +104,8 @@ export class MapLoader {
         scene: Phaser.Scene,
         config: MapConfig,
         tilemap: Phaser.Tilemaps.Tilemap,
-        gameMap: GameMap
+        gameMap: GameMap,
+        drawHarvestableResources: boolean
     ): void {
         const range = MAP_DEPTH.OBJECTS_MAX - MAP_DEPTH.OBJECTS_MIN
         for (const name of MAP_OBJECT_LAYERS.SORTED) {
@@ -113,7 +114,8 @@ export class MapLoader {
                 config,
                 tilemap,
                 name,
-                worldY => MAP_DEPTH.OBJECTS_MIN + range * (worldY / gameMap.heightInPixels)
+                worldY => MAP_DEPTH.OBJECTS_MIN + range * (worldY / gameMap.heightInPixels),
+                drawHarvestableResources || name !== 'resources'
             )
         }
     }
@@ -124,13 +126,15 @@ export class MapLoader {
         config: MapConfig,
         tilemap: Phaser.Tilemaps.Tilemap,
         layerName: string,
-        getDepth: (worldY: number) => number
+        getDepth: (worldY: number) => number,
+        drawHarvestableResources = true
     ): Phaser.GameObjects.Sprite[] {
         const sprites: Phaser.GameObjects.Sprite[] = []
         const layer = tilemap.getObjectLayer(layerName)
         if (!layer) return sprites
 
         for (const object of layer.objects) {
+            if (!drawHarvestableResources && isHarvestableMapResource(object.name)) continue
             if (object.gid === undefined) continue
             const tileset = this.findTileset(tilemap, object.gid)
             if (!tileset) continue

@@ -27,6 +27,11 @@ export type MapName = keyof typeof MAPS
 export const DEFAULT_MAP: MapName = "kingdoms"
 export const HIGHLANDS_MAP: MapConfig = MAPS.highlands
 
+/** Tiled resource names backed by interactive game entities. */
+export function isHarvestableMapResource(type: string): boolean {
+    return type === 'sheep' || /^(tree[1-4]|gold_stone[1-6])$/.test(type)
+}
+
 /** The map named by the "map" query parameter (for example ?map=citadel), or the default map. */
 export function getSelectedMap(): MapConfig {
     const name = new URLSearchParams(window.location.search).get("map")

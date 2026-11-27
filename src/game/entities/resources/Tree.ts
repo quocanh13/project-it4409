@@ -7,6 +7,7 @@ import { GameScene } from "../../scenes/GameScene";
 import { TREE_HP_BAR } from "../../ui/hp_bar/config/resources";
 
 export class Tree extends Resource{
+    readonly resourceType = 'wood'
     protected hp: number = TREE_PROPERTY.MAX_HP
     private variant: number
 
@@ -14,10 +15,11 @@ export class Tree extends Resource{
         scene: Phaser.Scene,
         x: number,
         y: number,
-        variant: number
+        variant: number,
+        hasMapFootprint = false
     ){
         const spritesheet = TREE_SPRITESHEETS[variant]
-        super(scene, x, y, spritesheet.key, false)
+        super(scene, x, y, spritesheet.key)
 
         this.variant = variant
 
@@ -32,8 +34,7 @@ export class Tree extends Resource{
         this.setCollideWorldBounds(true);
         this.play(TREE_ANIMATIONS[variant])
 
-        this.createHpBar()
-        this.blockMap()
+        if (!hasMapFootprint) this.blockMap()
     }
 
     /** Only the trunk blocks (one cell); units walk under the leaves. The stump keeps blocking. */
@@ -80,13 +81,17 @@ export class Tree extends Resource{
         this.setScale(spritesheet.scale)
         this.idle()
         this.active = true
-        this.createHpBar()
         this.hp = TREE_PROPERTY.MAX_HP
     }
-    destroy(_fromScene?: boolean): void {
+    destroy(fromScene?: boolean): void {
+        if (fromScene) {
+            super.destroy(fromScene)
+            return
+        }
+        if (!this.active) return
         this.stump()
         this.active = false
-        this.hpBar.destroy()
-        setTimeout(()=>{this.restore()}, 2000)
+        this.hideHpBar()
+        this.scene.time.delayedCall(2000, () => this.restore())
     }
 }

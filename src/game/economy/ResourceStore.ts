@@ -22,6 +22,11 @@ export class ResourceStore extends Phaser.Events.EventEmitter {
         return { ...this.resources }
     }
 
+    collect(type: ResourceType, amount: number): void {
+        this.resources[type] += amount
+        this.emit('changed', this.getSnapshot())
+    }
+
     canAfford(cost: ResourceCost): boolean {
         return (Object.entries(cost) as [ResourceType, number][]).every(
             ([resource, amount]) => this.resources[resource] >= amount

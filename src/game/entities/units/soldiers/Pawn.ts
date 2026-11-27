@@ -11,6 +11,7 @@ import { Sheep } from '../../resources/Sheep';
 import { Gold } from '../../resources/Gold';
 import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
+import type { GameScene } from '../../../scenes/GameScene';
 
 export class Pawn extends MeleeUnit {
     protected hp = PAWN_PROPERTIES.MAX_HP
@@ -92,7 +93,16 @@ export class Pawn extends MeleeUnit {
         return PAWN_BASE_SPRITESHEET.size.width * PAWN_BASE_SPRITESHEET.scale
     }
     getUseAbilityRange(): number {
-        return PAWN_PROPERTIES.ATTACK_RANGE
+        return (this.scene as GameScene).map.cellSize * 0.75
+    }
+
+    isTargetInRange(target?: Entity, range = this.getUseAbilityRange()): boolean {
+        if (!this.body || !target?.body) return false
+        const a = this.body
+        const b = target.body
+        const dx = Math.max(0, a.left - b.right, b.left - a.right)
+        const dy = Math.max(0, a.top - b.bottom, b.top - a.bottom)
+        return Math.hypot(dx, dy) <= range
     }
     getSpeed(): number {
         return PAWN_PROPERTIES.SPEED
@@ -141,8 +151,11 @@ export class Pawn extends MeleeUnit {
 
     useAbilityOnTarget(target: Entity): boolean {
         if(!(target instanceof Resource)) return true
-        const destroyed = target.takeDamage(this)
-        if(destroyed) this.isPicking = true
-        return destroyed
+        if(target.takeDamage(this)) {
+            const faction = (this.scene as GameScene).gamePhysics.getFaction(this.factionId)
+            faction.stockpile.collect(target.resourceType, target.getResource())
+        }
+        this.isPicking = !target.active
+        return this.isPicking
     }
 }
