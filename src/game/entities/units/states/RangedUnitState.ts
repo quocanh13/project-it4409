@@ -1,15 +1,200 @@
 import * as Phaser from "phaser"
 import { Entity } from "../../Entity";
-import { UnitState, UseAbilityState } from "./UnitState";
+import { ApproachingTargetState, UnitState, UseAbilityState } from "./UnitState";
 import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
 import { CombatEntity } from "../../CombatEntity";
 import { RangedUnit } from "../RangedUnit";
-import { Tower } from "../../buildings/Tower";
 import { DEPTH } from "../../../configs/game";
+import { RangedBuilding } from "../../buildings/RangedBuilding";
+import { randomInt } from "../../../utils/random";
 
-export class LaunchProjectileState extends UseAbilityState{
+export class RangedUnitApproachTargetState extends ApproachingTargetState{
+    enter(): void {
+    }
+    update(time?: number, delta?: number): void {
+        if(!this.target.active)
+            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+        if(this.targetX != this.target.x || this.targetY != this.target.y){
+            this.targetX = this.target.x
+            this.targetY = this.target.y
+
+            this.destinationX = this.targetX
+            this.destinationY = this.targetY
+
+            this.unit.faceToward(this.destinationX)
+            this.unit.moveStraightTo(this.destinationX, this.destinationY)
+        }
+
+        const d = Phaser.Math.Distance.Between(this.destinationX, this.destinationY, this.unit.x, this.unit.y)
+        if(d <= this.unit.getUseAbilityRange()/2)
+            this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+    }
+    
+}
+
+export class RangedUseAbilityState extends UseAbilityState{
+    protected timer?: ReturnType<typeof setTimeout>
+    protected useAbilityCompleCallback?: () => void
+    private shootArrowCallback?:(
+        animation: Phaser.Animations.Animation,
+        frame: Phaser.Animations.AnimationFrame
+    )=>void
+
+    constructor(
+        protected unit: RangedUnit,
+        protected target: Entity,
+        protected isChaseTarget: boolean,
+        protected isFindNewTarget: boolean
+    ){
+        super(unit, target, isChaseTarget, isFindNewTarget)
+    }
+
+    protected handleTargetNotInRange(){
+        if(!this.target) return this.unit.changeToIdleState()
+        if(this.isChaseTarget) 
+            return this.unit.changeToApproachingTarget(this.target, this.isFindNewTarget)
+        else 
+            return this.unit.changeToIdleState()
+    }
+
+    protected handleCannotUseAbilityOnTarget(){
+        if(!this.target) return
+        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
+        let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
+        if(this.target instanceof Unit) 
+            targetType = Unit
+        else if(this.target instanceof Building)
+            targetType = Building
+        else 
+            targetType = Unit
+        const target = this.unit.findTarget(targetType, this.target)
+
+        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
+        else return this.unit.changeToIdleState()
+    }
+
+    enter(){
+        this.shootArrowCallback = (_animation, frame) => {
+            if(!this.unit.isValidTarget(this.target)) 
+                return this.handleCannotUseAbilityOnTarget()
+            if(frame.index != this.unit.getLaunchFrame()) return
+
+            this.unit.launchProjectile(this.target!)
+            this.unit.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+        }
+
+        this.useAbilityCompleCallback = () => {
+            if(!this.unit.isValidTarget(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.unit.canUseAbility(this.target!))
+                return this.handleCannotUseAbilityOnTarget()
+
+            this.unit.faceToward(this.target!.x)
+            this.unit.playIdle()
+
+            this.timer = setTimeout(()=> {
+                if(!this.unit.isValidTarget(this.target))
+                    return this.handleCannotUseAbilityOnTarget()
+
+                if(!this.unit.isTargetInRange(this.target))
+                    return this.handleTargetNotInRange()
+
+                if(!this.useAbilityCompleCallback || !this.shootArrowCallback || !this.unit.canUseAbility(this.target!)) 
+                    return this.handleCannotUseAbilityOnTarget()
+                this.unit.playUseAbility()
+
+                this.unit.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+            }, this.unit.getUseAbilityDelay())
+        }
+
+
+        if(this.unit.isValidTarget(this.target)){
+            if(this.unit.isAlly(this.target as CombatEntity)) return this.unit.changeToIdleState()
+        }
+
+        if(!this.unit.isValidTarget(this.target))
+            return this.handleCannotUseAbilityOnTarget()
+
+        if(!this.unit.isTargetInRange(this.target))
+            return this.handleTargetNotInRange()
+
+        if(!this.useAbilityCompleCallback || !this.shootArrowCallback) 
+            return this.unit.changeToIdleState()
+
+        if(this.unit.canUseAbility(this.target)) {
+            this.unit.faceToward(this.target!.x)
+            this.unit.playUseAbility()
+
+            this.unit.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        } else 
+            return this.handleCannotUseAbilityOnTarget()
+    }
+    update(){
+    }
+    exit(){
+        if(this.timer) clearTimeout(this.timer)
+        this.timer = undefined
+
+        if(this.useAbilityCompleCallback) this.unit.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        if(this.shootArrowCallback) this.unit.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+
+        this.useAbilityCompleCallback = undefined
+        this.shootArrowCallback = undefined
+    }
+    
+}
+
+export class OnRangedBuildingState implements UnitState{
+    constructor(
+        protected rangedUnit: RangedUnit,
+        public rangedBuilding: RangedBuilding
+    ){}
+
+    enter(): void {
+        this.rangedUnit.playIdle()
+        if(this.rangedUnit.onRangedBuildingPostion) return
+        if(Phaser.Math.Distance.Between(this.rangedUnit.x, this.rangedUnit.y, this.rangedBuilding.x, this.rangedBuilding.y) >= 5)
+            return this.rangedUnit.changeToMoveSate(
+                this.rangedBuilding.x, 
+                this.rangedBuilding.y, 
+                ()=>this.rangedUnit.changeToOnRangedBuildingState(this.rangedBuilding)
+            )
+
+        const onRangedBuildingPostion = this.rangedBuilding.getOnRangedBuilding()
+        if(onRangedBuildingPostion){
+            this.rangedUnit.setPosition(onRangedBuildingPostion.x, onRangedBuildingPostion.y)
+            this.rangedUnit.setDepth(onRangedBuildingPostion.depth)
+        }
+        else{
+            this.rangedUnit.setPosition(this.rangedBuilding.x, this.rangedBuilding.y)
+            return this.rangedUnit.changeToMoveSate(this.rangedBuilding.x - this.rangedBuilding.body!.width, this.rangedBuilding.y + this.rangedBuilding.body!.halfHeight)
+        }
+        this.rangedUnit.onRangedBuildingPostion = onRangedBuildingPostion
+    }
+    update(time?: number, delta?: number): void {
+
+    }
+
+    exit(isResetPosition = true): void {
+        if(!isResetPosition) return
+        if(this.rangedUnit.onRangedBuildingPostion)
+            this.rangedBuilding.returnPosition(this.rangedUnit.onRangedBuildingPostion)
+        this.rangedUnit.onRangedBuildingPostion = undefined
+        this.rangedUnit.setDepth(DEPTH.UNIT)
+    }
+    
+}
+
+export class OnRangedBuildingUseAbilityState implements UnitState{
+    protected timer?: ReturnType<typeof setTimeout>
     protected useAbilityCompleCallback?: () => void
     private shootArrowCallback?:(
         animation: Phaser.Animations.Animation,
@@ -19,12 +204,9 @@ export class LaunchProjectileState extends UseAbilityState{
     constructor(
         protected unit: RangedUnit, 
         protected target: Entity | undefined,
-        protected isChaseTarget = false,
+        public rangedBuilding: RangedBuilding,
         protected isFindNewTarget = false
     ) {
-        super(unit, target, isChaseTarget, isFindNewTarget)
-        this.target = target
-
         this.shootArrowCallback = (_animation, frame) => {
             if(!this.unit.isValidTarget(this.target)) 
                 return this.handleCannotUseAbilityOnTarget()
@@ -66,16 +248,12 @@ export class LaunchProjectileState extends UseAbilityState{
     }
 
     protected handleTargetNotInRange(){
-        if(!this.target) return this.unit.changeToIdleState()
-        if(this.isChaseTarget) 
-            return this.unit.changeToApproachingTarget(this.target, this.isFindNewTarget)
-        else 
-            return this.unit.changeToIdleState()
+        if(!this.target) return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
     }
 
     protected handleCannotUseAbilityOnTarget(){
         if(!this.target) return
-        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
+        if(!this.isFindNewTarget) return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
         let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
         if(this.target instanceof Unit) 
             targetType = Unit
@@ -85,13 +263,18 @@ export class LaunchProjectileState extends UseAbilityState{
             targetType = Unit
         const target = this.unit.findTarget(targetType, this.target)
 
-        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
-        else return this.unit.changeToIdleState()
+        if(target) return this.unit.changeToUseAbilityState(target, this.isFindNewTarget)
+        else return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
     }
 
     enter(){
+        const onRangedBuildingPostion = this.unit.onRangedBuildingPostion
+        if(!onRangedBuildingPostion) return this.unit.changeToIdleState()
+        this.unit.setPosition(this.unit.onRangedBuildingPostion!.x, onRangedBuildingPostion.y)
+        this.unit.setDepth(onRangedBuildingPostion.depth)
+
         if(this.unit.isValidTarget(this.target)){
-            if(this.unit.isAlly(this.target as CombatEntity)) return this.unit.changeToIdleState()
+            if(this.unit.isAlly(this.target as CombatEntity)) return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
         }
 
         if(!this.unit.isValidTarget(this.target))
@@ -101,7 +284,7 @@ export class LaunchProjectileState extends UseAbilityState{
             return this.handleTargetNotInRange()
 
         if(!this.useAbilityCompleCallback || !this.shootArrowCallback) 
-            return this.unit.changeToIdleState()
+            return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
 
         if(this.unit.canUseAbility(this.target)) {
             this.unit.faceToward(this.target!.x)
@@ -124,40 +307,6 @@ export class LaunchProjectileState extends UseAbilityState{
         this.target = undefined
         this.useAbilityCompleCallback = undefined
         this.shootArrowCallback = undefined
-    }
-    
-}
-
-export class OnTowerState implements UnitState{
-    constructor(
-        protected rangedUnit: RangedUnit,
-        protected tower: Tower
-    ){}
-
-    enter(): void {
-        if(Phaser.Math.Distance.Between(this.rangedUnit.x, this.rangedUnit.y, this.tower.x, this.tower.y) >= 5)
-            return this.rangedUnit.changeToMoveSate(this.tower.x, this.tower.y)
-        const onTowerPostion = this.tower.getOnTower()
-        this.rangedUnit.setPosition()
-        this.rangedUnit.setDepth(this.tower.depth + 1)
-        if(onTowerPostion == 1)
-            this.rangedUnit.setPosition(this.tower.x, this.tower.y - this.tower.body!.halfHeight/2)
-        else if(onTowerPostion == 2)
-            this.rangedUnit.setPosition(this.tower.x + this.tower.body!.halfWidth/4, this.tower.y - this.tower.body!.halfHeight/4)
-        else if(onTowerPostion == 3)
-            this.rangedUnit.setPosition(this.tower.x - this.tower.body!.halfWidth/4, this.tower.y - this.tower.body!.halfHeight/4)
-        else{
-            return this.rangedUnit.changeToMoveSate(this.tower.x - this.tower.body!.width, this.tower.y + this.tower.body!.halfHeight)
-        }
-        this.rangedUnit.onTowerPostion = onTowerPostion
-    }
-    update(time?: number, delta?: number): void {
-
-    }
-    exit(): void {
-        this.tower.returnPosition(this.rangedUnit.onTowerPostion)
-        this.rangedUnit.onTowerPostion = 0
-        this.rangedUnit.setDepth(DEPTH.UNIT)
     }
     
 }

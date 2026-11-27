@@ -4,6 +4,7 @@ import { GameScene } from "../../scenes/GameScene"
 import { Unit } from "../units/Unit"
 import { Entity } from "../Entity"
 import { FlyingState, IdleState, ProjectileState } from "./states/ProjectTilestate"
+import { DEPTH } from "../../configs/game"
 
 export abstract class Projectile extends Phaser.Physics.Arcade.Sprite{
     private projectileState: ProjectileState
@@ -36,6 +37,7 @@ export abstract class Projectile extends Phaser.Physics.Arcade.Sprite{
         this.setTexture(spritesheet.key)
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
+        this.setDepth(DEPTH.PROJECTILE)
     }
 
     faceToward(x: number){

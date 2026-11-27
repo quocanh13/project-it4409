@@ -9,7 +9,7 @@ import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
 
 export abstract class Unit extends CombatEntity{
-    protected unitState!: UnitState
+    public unitState!: UnitState
     protected canCallForHelp = true
 
     protected useAbilityCompleCallback?: (
@@ -30,6 +30,11 @@ export abstract class Unit extends CombatEntity{
     abstract playMove(): void
     abstract playUseAbility(): void
     abstract isTargetInRange(target?: Entity, range?: number): boolean
+    abstract takeDamage(attacker: Unit): boolean
+    abstract canCounter(attacker: Unit): boolean
+
+    abstract changeToApproachingTarget(target: Entity, isFindNewTarget: boolean): void
+    abstract changeToUseAbilityState(target: Entity, isChaseTarget: boolean, isFindNewTarget: boolean): void
 
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number, texture = ""){
         super(scene, x, y, altitudeLevel, texture)
@@ -140,32 +145,6 @@ export abstract class Unit extends CombatEntity{
         if(this.hp >= this.getMaxHp()) return true
         return false
     }
-    canCounter(_attacker: Unit){
-        if(this.unitState instanceof MoveState || this.unitState instanceof UseAbilityState) return false
-        return true
-    }
-    takeDamage(attacker: Unit): boolean {
-        this.hp -= attacker.getDamage()
-        this.updateHpBar()
-        // if(this.canCallForHelp){
-        //     this.canCallForHelp = false
-        //     this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
-        //     this.callForHelp(this, attacker)
-        // }
-        if(this.hp <= 0){
-            this.destroy()
-            return true
-        }
-        if(!this.canCounter(attacker)) return false
-        if(this.unitState instanceof UseAbilityState){
-            const target = this.unitState.getTarget()
-            if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
-                this.changeToUseAbilityState(attacker, true)
-                return false
-            }
-        } else this.changeToUseAbilityState(attacker, true)
-        return false
-    }
 
     public onClick(target: Entity): void {
         this.changeToUseAbilityState(target, true, true)
@@ -189,18 +168,12 @@ export abstract class Unit extends CombatEntity{
     changeToIdleState(){
         this.changeState(new IdleState(this))
     }
-    changeToMoveSate(x: number, y: number){
-        this.changeState(new MoveState(this, x, y))
-    }
-    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false){
-        this.changeState(new UseAbilityState(this, target, isChaseTarget, isFindNewTarget))
+    changeToMoveSate(x: number, y: number, onMoveComplete: (()=> void) | undefined = undefined){
+        this.changeState(new MoveState(this, x, y, onMoveComplete))
     }
     changeToDeathState(){
         const unitState = new DeathState(this)
         this.changeState(unitState)
     }
-    changeToApproachingTarget(target: Entity, isFindNewTarget = false){
-        const approachingState = new ApproachingTargetState(this, target, isFindNewTarget)
-        this.changeState(approachingState)
-    }
+    
 }

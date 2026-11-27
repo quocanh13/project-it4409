@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import { HOUSE1_PROPERTIES } from '../../configs/properties/building';
-import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { BUILDING_SCALES, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { HOUSE1_HP_BAR } from '../../ui/hp_bar/config/buildings';
@@ -30,10 +30,10 @@ export class House1 extends Building {
         return BUILDINGS_SPRITESHEETS[this.color].HOUSE1
     }
     getHeight() {
-        return BUILDING_SIZE.HOUSE1.height * BUILDING_SCALE
+        return BUILDING_SIZE.HOUSE1.height * BUILDING_SCALES.HOUSE1
     }
     getWidth() {
-        return BUILDING_SIZE.HOUSE1.width * BUILDING_SCALE
+        return BUILDING_SIZE.HOUSE1.width * BUILDING_SCALES.HOUSE1
     }
     getMaxHp() {
         return HOUSE1_PROPERTIES.MAX_HP

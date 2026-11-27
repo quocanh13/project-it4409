@@ -1,11 +1,17 @@
+import { OnRangedBuildingPostion } from "../../types/buildings";
+import { Building } from "../buildings/Building";
+import { RangedBuilding } from "../buildings/RangedBuilding";
+import { Tower } from "../buildings/Tower";
+import { CombatEntity } from "../CombatEntity";
 import { Entity } from "../Entity";
-import { LaunchProjectileState } from "./states/RangedUnitState";
+import { RangedUseAbilityState, OnRangedBuildingState, OnRangedBuildingUseAbilityState, RangedUnitApproachTargetState} from "./states/RangedUnitState";
+import { MoveState, UseAbilityState } from "./states/UnitState";
 import { Unit } from "./Unit";
 
 export abstract class RangedUnit extends Unit{
     abstract getLaunchFrame(): number
     abstract launchProjectile(target: Entity): void
-    public onTowerPostion: number = 0
+    public onRangedBuildingPostion: OnRangedBuildingPostion | undefined = undefined
 
     isTargetInRange(
         target?: Entity,
@@ -30,8 +36,62 @@ export abstract class RangedUnit extends Unit{
         return Math.hypot(gapX, gapY) <= range
     }
     
+    canCounter(attacker: Unit): boolean {
+        if(this.unitState instanceof MoveState) return false
+        if(!attacker.active) return false
+        if(attacker.altitudeLevel > this.altitudeLevel) return false
+        return true
+    }
+    takeDamage(attacker: Unit): boolean {
+        this.hp -= attacker.getDamage()
+        this.updateHpBar()
+        // if(this.canCallForHelp){
+        //     this.canCallForHelp = false
+        //     this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
+        //     this.callForHelp(this, attacker)
+        // }
+        if(this.hp <= 0){
+            this.destroy()
+            return true
+        }
+        if(this.unitState instanceof UseAbilityState){
+            const target = this.unitState.getTarget()
+            if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
+                console.log(attacker.formationTier, target.formationTier)
+                this.changeToUseAbilityState(attacker, true)
+            }
+        } else this.changeToUseAbilityState(attacker, true)
+        return false 
+    }
+
     changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
-        const useAbilityState = new LaunchProjectileState(this, target, isChaseTarget, isFindNewTarget)
+        const useAbilityState = new RangedUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
         this.changeState(useAbilityState)
+    }
+    changeToOnRangedBuildingState(building: RangedBuilding){
+        const onTowerState = new OnRangedBuildingState(this, building)
+        this.changeState(onTowerState)
+    }
+    changeToOnRangedBuildingUseAbility(target: Entity, building: RangedBuilding, isFindNewTarget = false){
+        const state = new OnRangedBuildingUseAbilityState(this, target, building, isFindNewTarget)
+        const unitState = this.unitState as OnRangedBuildingState
+        unitState.exit(false)
+        this.unitState = state
+        this.unitState.enter()
+    }
+    changeToApproachingTarget(target: Entity, isFindNewTarget: boolean): void {
+        const newState = new RangedUnitApproachTargetState(this, target, isFindNewTarget)
+        this.changeState(newState)
+    }
+
+    public onClick(target: Entity): void {
+        if(target instanceof RangedBuilding)
+            return this.changeToOnRangedBuildingState(target)
+        if(target instanceof Unit || target instanceof Building){
+            if(this.unitState instanceof OnRangedBuildingState)
+                return this.changeToOnRangedBuildingUseAbility(target, this.unitState.rangedBuilding, true)
+            else
+                return this.changeToUseAbilityState(target, true, true)
+        }
     }
 }

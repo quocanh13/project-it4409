@@ -20,3 +20,10 @@ export interface BuildingProperty {
     MAX_CAPACITY: number,
     CAN_SPAWN: UnitType[]
 }
+
+export interface OnRangedBuildingPostion{
+    position: number,
+    x: number,
+    y: number,
+    depth: number
+}

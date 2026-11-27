@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import { MONASTERY_PROPERTIES } from '../../configs/properties/building';
-import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { BUILDING_SCALES, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { MONASTERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
@@ -30,10 +30,10 @@ export class Monastery extends Building {
         return BUILDINGS_SPRITESHEETS[this.color].MONASTERY
     }
     getHeight() {
-        return BUILDING_SIZE.MONASTERY.height * BUILDING_SCALE
+        return BUILDING_SIZE.MONASTERY.height * BUILDING_SCALES.MONASTERY
     }
     getWidth() {
-        return BUILDING_SIZE.MONASTERY.width * BUILDING_SCALE
+        return BUILDING_SIZE.MONASTERY.width * BUILDING_SCALES.MONASTERY
     }
     getMaxHp() {
         return MONASTERY_PROPERTIES.MAX_HP

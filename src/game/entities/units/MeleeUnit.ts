@@ -1,10 +1,15 @@
+import { CombatEntity } from "../CombatEntity";
 import { Entity } from "../Entity";
-import { MeleeApproachingTargetState } from "./states/MeleeUnitState";
+import { RangedUnit } from "./RangedUnit";
+import { MeleeApproachingTargetState, MeleeUseAbilityState } from "./states/MeleeUnitState";
+import { OnRangedBuildingState, OnRangedBuildingUseAbilityState } from "./states/RangedUnitState";
+import { MoveState, UseAbilityState } from "./states/UnitState";
 import { Unit } from "./Unit";
 
 export abstract class MeleeUnit extends Unit{
     canCounter(attacker: Unit): boolean {
-        if(!super.canCounter(attacker)) return false
+        if(this.unitState instanceof MoveState) return false
+        if(!attacker.active) return false
         if(attacker.altitudeLevel > this.altitudeLevel) return false
         return true
     }
@@ -33,5 +38,51 @@ export abstract class MeleeUnit extends Unit{
 
     changeToApproachingTarget(target: Entity, isFindNewTarget = false){
         this.changeState(new MeleeApproachingTargetState(this, target, isFindNewTarget))
+    }
+
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
+        const newState = new MeleeUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
+        this.changeState(newState)
+    }
+
+    takeDamage(attacker: Unit): boolean {
+        this.hp -= attacker.getDamage()
+        this.updateHpBar()
+        // if(this.canCallForHelp){
+        //     this.canCallForHelp = false
+        //     this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
+        //     this.callForHelp(this, attacker)
+        // }
+        if(this.hp <= 0){
+            this.destroy()
+            return true
+        }
+        if(!this.canCounter(attacker)) return false
+        if(attacker instanceof RangedUnit && attacker.unitState instanceof OnRangedBuildingUseAbilityState){
+            if(this.unitState instanceof UseAbilityState){
+                const target = this.unitState.getTarget()
+                if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
+                    if(attacker.unitState.rangedBuilding.formationTier < target.formationTier)
+                        this.changeToUseAbilityState(attacker.unitState.rangedBuilding)
+                }
+            }
+            else this.changeToUseAbilityState(attacker.unitState.rangedBuilding, true)
+            return false 
+        }
+        if(this.unitState instanceof UseAbilityState){
+            const target = this.unitState.getTarget()
+            if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
+                this.changeToUseAbilityState(attacker)
+            }
+        } else this.changeToUseAbilityState(attacker, true)
+        return false 
+    }
+
+    public onClick(target: Entity): void {
+        if(
+            target instanceof RangedUnit && 
+            (target.unitState instanceof OnRangedBuildingState || target.unitState instanceof OnRangedBuildingUseAbilityState)
+        ) return this.changeToUseAbilityState(target.unitState.rangedBuilding, true, true)
+        return this.changeToUseAbilityState(target, true, true)
     }
 }

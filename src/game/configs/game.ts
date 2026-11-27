@@ -14,5 +14,7 @@ export const DEPTH = {
     BULDING: 70,
     TERRAIN: 10,
     RESOURCE: 60,
-    EFFECT: 100
+    EFFECT: 100,
+    PROJECTILE: 100,
+    HP_BAR: 110
 }

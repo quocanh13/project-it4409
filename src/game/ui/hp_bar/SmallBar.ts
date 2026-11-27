@@ -1,5 +1,6 @@
 import * as Phaser from "phaser"
 import { SIDE_DISTANCE, SMALL_BAR_BASE_SPRITESHEETS, SMALL_BAR_FILL_SPRITESHEETS } from "../../configs/spritesheets/ui/small_bar"
+import { DEPTH } from "../../configs/game"
 
 export class SmallBar {
     private start: Phaser.GameObjects.Sprite
@@ -26,13 +27,13 @@ export class SmallBar {
         const midX = x + capWidth/2 + this.midWidth/2
 
         this.start = scene.add.sprite(x, y, SMALL_BAR_BASE_SPRITESHEETS.key, 0)
-                        .setScale(scale, scale*scaleY).setDepth(50)
+                        .setScale(scale, scale*scaleY).setDepth(DEPTH.HP_BAR)
         this.mid = scene.add.sprite(midX, y, SMALL_BAR_BASE_SPRITESHEETS.key, 2)
-                        .setScale(scale, scale*scaleY).setDepth(50)
+                        .setScale(scale, scale*scaleY).setDepth(DEPTH.HP_BAR)
         this.end = scene.add.sprite(x + capWidth + this.midWidth, y, SMALL_BAR_BASE_SPRITESHEETS.key, 4)
-                        .setScale(scale, scale*scaleY).setDepth(50)
+                        .setScale(scale, scale*scaleY).setDepth(DEPTH.HP_BAR)
         this.fill = scene.add.sprite(midX, y, SMALL_BAR_FILL_SPRITESHEETS.key)
-                        .setScale(scale, scale*scaleY).setDepth(50)
+                        .setScale(scale, scale*scaleY).setDepth(DEPTH.HP_BAR)
 
         this.maxFillWidth = this.midWidth + SIDE_DISTANCE*2*scale
 

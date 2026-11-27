@@ -87,7 +87,7 @@ export class GameScene extends Scene {
 
         const warrior = new Warrior(this, 700, 500, 0, 2, "BLACK")
         const warrior1 = new Warrior(this, 600, 500, 0, 1, "RED")
-        const archer1 = new Archer(this, 300, 200, 0, 2, "BLACK")
+        const archer1 = new Archer(this, 1000, 500, 0, 2, "BLACK")
         const archer2 = new Archer(this, 300, 200, 0, 2, "RED")
         const archer3 = new Archer(this, 300, 200, 0, 2, "BLUE")
         const monk = new Monk(this, 200, 200, 0, 1, "BLACK")
@@ -99,8 +99,7 @@ export class GameScene extends Scene {
         new Minotaur(this, 550, 200, 0, 1)
         new Gnoll(this, 750, 950, 0, 2)
         new Gnome(this, 400, 790, 0, 1)
-        new BombFish(this, 950, 200, 0, 2)
-        new HarpoonShark(this, 200, 650, 0, 1)
+
         new PaddleShark(this, 1300, 650, 0, 1)
         new SpearGoblin(this, 1050, 550, 0, 2)
         new SpearGoblin(this, 1120, 550, 0, 2, "PIG_RIDER")
@@ -126,13 +125,10 @@ export class GameScene extends Scene {
         const tower = new Tower(this, 900, 500, 0, 2, "BLUE")
         const castle = new Castle(this, 900, 700, 0, 1, "PURPLE")
 
-        archer1.setPosition(tower.x, tower.y + tower.body!.halfHeight/2)
-        archer1.setPosition(tower.x, tower.y - tower.body!.halfHeight/2)
-        archer2.setPosition(tower.x + tower.body!.halfWidth/4, tower.y - tower.body!.halfHeight/4)
-        archer3.setPosition(tower.x - tower.body!.halfWidth/4, tower.y - tower.body!.halfHeight/4)
-        archer1.setDepth(tower.depth + 1)
-        archer2.setDepth(tower.depth + 1)
-        archer3.setDepth(tower.depth + 1)
+        for(let i = 0; i < 10; i++){
+            (new BombFish(this, 800, 700, 0, 2)).changeToOnRangedBuildingState(castle);
+            (new HarpoonShark(this, 950, 700, 0, 1)).changeToOnRangedBuildingState(castle)
+        }
 
         const tree = new Tree(this, 1000, 300, 0, 0)
         const sheep = new Sheep(this, 1100, 300, 0)

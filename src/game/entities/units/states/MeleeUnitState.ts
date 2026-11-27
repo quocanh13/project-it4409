@@ -1,58 +1,131 @@
 import * as Phaser from "phaser"
-import { ApproachingTargetState } from "./UnitState";
+import { ApproachingTargetState, UseAbilityState } from "./UnitState"
+import { randomInt } from "../../../utils/random"
+import { Unit } from "../Unit"
+import { Entity } from "../../Entity"
+import { Building } from "../../buildings/Building"
+import { Resource } from "../../resources/Resource"
+import { CombatEntity } from "../../CombatEntity"
 
-export class MeleeApproachingTargetState extends ApproachingTargetState{
-    enter(): void {
-        // const unitBody = this.unit.body as Phaser.Physics.Arcade.Body
-        // const targetBody = this.target.body as Phaser.Physics.Arcade.Body
-        // const offset = this.unit.getUseAbilityRange() - 1
+export class MeleeUseAbilityState extends UseAbilityState {
+    protected useAbilityCompleCallback?: () => void
+    protected timer?: ReturnType<typeof setTimeout>
 
-        // const isApproachingFromLeft = this.unit.x <= this.target.x
-
-        // const destinationCenterX = isApproachingFromLeft
-        //     ? targetBody.x - offset - unitBody.width / 2
-        //     : targetBody.x + targetBody.width + offset + unitBody.width / 2
-        // const destinationCenterY = targetBody.center.y
-
-        // this.x = destinationCenterX
-        // this.y = destinationCenterY
-
-        // const spriteX = this.x - (unitBody.center.x - this.unit.x)
-        // const spriteY = this.y - (unitBody.center.y - this.unit.y)
-
-        // this.unit.faceToward(spriteX)
-        // this.unit.moveStraightTo(spriteX, spriteY)
+    getTarget(): Entity{
+        return this.target
     }
 
-    update(): void {
-        if(!this.target.active) return this.unit.changeToIdleState()
+    protected handleTargetNotInRange(){
+        if(this.isChaseTarget) 
+            return this.unit.changeToApproachingTarget(this.target!, this.isChaseTarget)
+        else 
+            return this.unit.changeToIdleState()
+    }
 
-        const unitBody = this.unit.body as Phaser.Physics.Arcade.Body
-        const targetBody = this.target.body as Phaser.Physics.Arcade.Body
-        const offset = this.unit.getUseAbilityRange() - 1
+    protected handleCannotUseAbilityOnTarget(){
+        if(!this.target) return
+        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
+        let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
+        if(this.target instanceof Unit) 
+            targetType = Unit
+        else if(this.target instanceof Building)
+            targetType = Building
+        else 
+            targetType = Unit
+        const target = this.unit.findTarget(targetType, this.target)
 
-        const isApproachingFromLeft = this.unit.x <= this.target.x
+        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
+        else return this.unit.changeToIdleState()
+    }
 
-        const destinationCenterX = isApproachingFromLeft
-            ? targetBody.x - offset - unitBody.width / 2
-            : targetBody.x + targetBody.width + offset + unitBody.width / 2
-        const destinationCenterY = targetBody.center.y
+    protected canStartUseAbility(): boolean{
+        if(this.unit.isValidTarget(this.target)){
+            if(this.unit.isAlly(this.target as CombatEntity)) return false
+        }
+        return true
+    }
 
-        if(this.x != destinationCenterX || this.y != destinationCenterY){
-            this.x = destinationCenterX
-            this.y = destinationCenterY
-            const spriteX = this.x - (unitBody.center.x - this.unit.x)
-            const spriteY = this.y - (unitBody.center.y - this.unit.y)
-            console.log(spriteX, spriteY, destinationCenterX, destinationCenterY)
-            this.unit.faceToward(spriteX)
-            this.unit.moveStraightTo(spriteX, spriteY)
+    enter(){
+        this.useAbilityCompleCallback = () => {
+            if(!this.unit.isValidTarget(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.unit.canUseAbility(this.target) || this.unit.useAbilityOnTarget(this.target!)) 
+                return this.handleCannotUseAbilityOnTarget()
+
+            this.unit.faceToward(this.target!.x)
+            this.unit.playIdle()
+
+            this.timer = setTimeout(()=> {
+                if(!this.unit.isValidTarget(this.target)) 
+                    return this.handleCannotUseAbilityOnTarget()
+
+                if(!this.unit.isTargetInRange(this.target))
+                    return this.handleTargetNotInRange()
+
+                if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
+                    return this.handleCannotUseAbilityOnTarget()
+
+                this.unit.playUseAbility()
+                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+            }, this.unit.getUseAbilityDelay())
+            
         }
 
-        const hasArrived = isApproachingFromLeft
-            ? unitBody.right >= targetBody.x - offset
-            : unitBody.left <= targetBody.x + targetBody.width + offset
+        if(!this.canStartUseAbility()) return this.unit.changeToIdleState()
 
-        if(hasArrived)
+        if(!this.unit.isValidTarget(this.target))
+            return this.handleCannotUseAbilityOnTarget()
+
+        if(!this.unit.isTargetInRange(this.target))
+            return this.handleTargetNotInRange()
+        
+        if(!this.useAbilityCompleCallback) 
+            return this.unit.changeToIdleState()
+
+        if(this.unit.canUseAbility(this.target)) {
+            this.unit.faceToward(this.target!.x)
+            this.unit.playUseAbility()
+            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        } 
+        else 
+            return this.handleCannotUseAbilityOnTarget()
+    }
+    update(){
+    }
+    exit(){
+        if(this.timer) clearTimeout(this.timer)
+        this.timer = undefined
+        if(this.useAbilityCompleCallback) this.unit.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        this.useAbilityCompleCallback = undefined
+    }
+}
+
+export class MeleeApproachingTargetState extends ApproachingTargetState {
+    enter(): void {}
+
+    update(): void {
+        if(!this.target.active)
+            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+        if(this.targetX != this.target.x || this.targetY != this.target.y){
+            this.targetX = this.target.x
+            this.targetY = this.target.y
+
+            this.destinationX = this.targetX > this.unit.x ? 
+                this.targetX - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
+                this.targetX + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
+            
+            this.destinationY = this.targetY + randomInt(-this.target.body!.halfHeight, this.target.body!.halfHeight)
+
+            this.unit.faceToward(this.destinationX)
+            this.unit.moveStraightTo(this.destinationX, this.destinationY)
+        }
+
+        const d = Phaser.Math.Distance.Between(this.destinationX, this.destinationY, this.unit.x, this.unit.y)
+        if(d <= 3)
             this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
     }
 }

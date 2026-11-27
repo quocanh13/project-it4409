@@ -1,7 +1,6 @@
 import * as Phaser from "phaser"
 import { Entity } from "../entities/Entity";
 import { Unit } from "../entities/units/Unit";
-import { Monk } from "../entities/units/soldiers/Monk";
 
 export class GameController{
     private selectedEntity?: Entity

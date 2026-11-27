@@ -5,6 +5,7 @@ import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
 import { DEPTH } from "../../configs/game"
+import { Entity } from "../Entity"
 
 export abstract class Building extends CombatEntity{
     public factionId: number
@@ -57,5 +58,7 @@ export abstract class Building extends CombatEntity{
     destroy(fromScene?: boolean){
         this.hpBar?.destroy()
         super.destroy(fromScene)
+    }
+    public onClick(target: Entity): void {
     }
 }

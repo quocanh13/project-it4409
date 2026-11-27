@@ -2,8 +2,6 @@ import { SCALE } from "../game"
 import { SpritesheetConfig } from "../../types/configs"
 import { BuildingColor, BuildingType, BUILDING_COLOR, BUILDING_TYPE } from "../../types/buildings"
 
-export const BUILDING_SCALE = SCALE * 1.5
-
 export const BUILDING_SIZE: Record<BuildingType, {width: number, height: number}> = {
     ARCHERY: {width: 192, height: 200},
     BARRACKS: {width: 192, height: 220},
@@ -13,6 +11,17 @@ export const BUILDING_SIZE: Record<BuildingType, {width: number, height: number}
     HOUSE3: {width: 128, height: 170},
     MONASTERY: {width: 192, height: 280},
     TOWER: {width: 128, height: 192}
+}
+
+export const BUILDING_SCALES: Record<BuildingType, number> = {
+    ARCHERY: SCALE * 1.5,
+    BARRACKS: SCALE * 1.5,
+    CASTLE: SCALE * 2.5,
+    HOUSE1: SCALE * 1.5,
+    HOUSE2: SCALE * 1.5,
+    HOUSE3: SCALE * 1.5,
+    MONASTERY: SCALE * 1.5,
+    TOWER: SCALE * 1.75
 }
 
 export const BUILDING_SPRITE_SIZE: Record<BuildingType, {width: number, height: number}> = {
@@ -35,7 +44,7 @@ function getSpritesheet(
     const spritesheet: SpritesheetConfig = {
         key: `${color.toLowerCase()}-${type.toLowerCase()}`,
         path: `/assets/buildings/${color.toLowerCase()} buildings/${type.toLowerCase()}.png`,
-        scale: BUILDING_SCALE,
+        scale: BUILDING_SCALES[type],
         size,
         spriteSize : {
             frameHeight: spriteSize.height,
@@ -74,7 +83,7 @@ export const CAVE_SPRITESHEET: SpritesheetConfig = {
         height: 123,
         width: 154
     },
-    scale: BUILDING_SCALE
+    scale: SCALE * 1.5
 }
 
 export const GOBLIN_HUT_SPRITESHEET: SpritesheetConfig = {
@@ -88,7 +97,7 @@ export const GOBLIN_HUT_SPRITESHEET: SpritesheetConfig = {
         height: 150,
         width: 150
     },
-    scale: BUILDING_SCALE
+    scale: SCALE * 1.5
 }
 
 export const WOODEN_FENCE_SPRITESHEET: SpritesheetConfig = {
@@ -116,7 +125,7 @@ export const FISH_HUT_SPRITESHEET: SpritesheetConfig = {
         height: 120,
         width: 120
     },
-    scale: BUILDING_SCALE
+    scale: SCALE * 1.5
 }
 
 export const PIRATE_TOWER_GROUND_SPRITESHEET: SpritesheetConfig = {
@@ -130,7 +139,7 @@ export const PIRATE_TOWER_GROUND_SPRITESHEET: SpritesheetConfig = {
         height: 160,
         width: 110
     },
-    scale: BUILDING_SCALE
+    scale: SCALE * 1.5
 }
 
 export const PIRATE_TOWER_WATER_SPRITESHEET: SpritesheetConfig = {
@@ -144,5 +153,5 @@ export const PIRATE_TOWER_WATER_SPRITESHEET: SpritesheetConfig = {
         height: 160,
         width: 110
     },
-    scale: BUILDING_SCALE
+    scale: SCALE * 1.5
 }

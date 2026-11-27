@@ -1,6 +1,6 @@
 import { Scene } from 'phaser';
 import { BARRACKS_PROPERTIES } from '../../configs/properties/building';
-import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { BUILDING_SCALES, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { BARRACKS_HP_BAR } from '../../ui/hp_bar/config/buildings';
@@ -31,10 +31,10 @@ export class Barracks extends Building {
         return BUILDINGS_SPRITESHEETS[this.color].BARRACKS
     }
     getHeight() {
-        return BUILDING_SIZE.BARRACKS.height * BUILDING_SCALE
+        return BUILDING_SIZE.BARRACKS.height * BUILDING_SCALES.BARRACKS
     }
     getWidth() {
-        return BUILDING_SIZE.BARRACKS.width * BUILDING_SCALE
+        return BUILDING_SIZE.BARRACKS.width * BUILDING_SCALES.BARRACKS
     }
     getMaxHp() {
         return BARRACKS_PROPERTIES.MAX_HP
