@@ -4,7 +4,7 @@ import { ARCHER_SPRITESHEETS } from './spritesheets/units/archer'
 import { LANCER_SPRITESHEETS } from './spritesheets/units/lancer'
 import { MONK_SPRITESHEETS } from './spritesheets/units/monk'
 import { WARRIOR_SPRITESHEETS } from './spritesheets/units/warrior'
-import { BuildingColor } from '../types/buildings'
+import { BuildingColor, BuildingType } from '../types/buildings'
 
 export type ProductionUnitType = 'WARRIOR' | 'LANCER' | 'ARCHER' | 'MONK'
 
@@ -23,7 +23,7 @@ export interface ProductionUnitConfig {
 export const BARRACKS_UNITS: ProductionUnitConfig[] = [
     {
         type: 'WARRIOR',
-        name: 'Warrior',
+        name: 'Bộ binh',
         description: 'Bộ binh cận chiến cân bằng.',
         cost: { wood: 30, gold: 20 },
         duration: 5,
@@ -48,7 +48,7 @@ export const BARRACKS_UNITS: ProductionUnitConfig[] = [
 export const ARCHERY_UNITS: ProductionUnitConfig[] = [
     {
         type: 'ARCHER',
-        name: 'Archer',
+        name: 'Cung thủ',
         description: 'Đánh xa, phù hợp hỗ trợ tuyến trước.',
         cost: { wood: 35, gold: 30 },
         duration: 6,
@@ -62,7 +62,7 @@ export const ARCHERY_UNITS: ProductionUnitConfig[] = [
 export const MONASTERY_UNITS: ProductionUnitConfig[] = [
     {
         type: 'MONK',
-        name: 'Monk',
+        name: 'Tu sĩ',
         description: 'Hỗ trợ hồi máu cho đồng minh.',
         cost: { gold: 45, meat: 20 },
         duration: 8,
@@ -73,12 +73,12 @@ export const MONASTERY_UNITS: ProductionUnitConfig[] = [
     }
 ]
 
-export const PRODUCTION_BY_BUILDING: Record<string, ProductionUnitConfig[]> = {
-    Barracks: BARRACKS_UNITS,
-    Archery: ARCHERY_UNITS,
-    Monastery: MONASTERY_UNITS
+export const PRODUCTION_BY_BUILDING: Partial<Record<BuildingType, ProductionUnitConfig[]>> = {
+    BARRACKS: BARRACKS_UNITS,
+    ARCHERY: ARCHERY_UNITS,
+    MONASTERY: MONASTERY_UNITS
 }
 
-export function getProductionUnits(buildingName: string): ProductionUnitConfig[] {
-    return PRODUCTION_BY_BUILDING[buildingName] ?? []
+export function getProductionUnits(buildingType?: BuildingType): ProductionUnitConfig[] {
+    return buildingType ? PRODUCTION_BY_BUILDING[buildingType] ?? [] : []
 }

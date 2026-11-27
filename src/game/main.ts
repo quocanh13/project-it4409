@@ -1,4 +1,4 @@
-import { AUTO, Game } from 'phaser';
+import { AUTO, Game, Scale } from 'phaser';
 import { GameScene } from './scenes/GameScene';
 
 //  Find out more information about the Game Config at:
@@ -7,14 +7,16 @@ const config: Phaser.Types.Core.GameConfig = {
     type: AUTO,
     width: 1500,
     height: 1000,
+    scale: { mode: Scale.RESIZE },
+    pixelArt: true,
     physics: {
         default: 'arcade',
         arcade: {
             gravity : {x: 0, y: 0},
-            debug: true,
+            debug: false,
         },
     },
-    backgroundColor: '#ffffff',
+    backgroundColor: '#314832',
     scene: [GameScene]
 };
 

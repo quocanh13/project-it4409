@@ -1,7 +1,7 @@
 import * as Phaser from "phaser"
 import { Entity } from "../Entity"
 import { Unit } from "../units/Units"
-import { BuildingColor } from "../../types/buildings"
+import { BUILDING_TYPE, BuildingColor, BuildingType } from "../../types/buildings"
 import { GameScene } from "../../scenes/GameScene"
 
 export abstract class Building extends Entity{
@@ -24,6 +24,12 @@ export abstract class Building extends Entity{
 
     getColor(): BuildingColor | undefined {
         return this.color
+    }
+
+    getBuildingType(): BuildingType | undefined {
+        if (!this.color) return undefined
+        const textureType = this.texture.key.split('-')[1]?.toUpperCase()
+        return BUILDING_TYPE.find(type => type === textureType)
     }
 
     getHpBarTopDistanceRatio(): number {

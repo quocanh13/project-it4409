@@ -24,15 +24,18 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
                 const gameScene = scene as GameScene;
                 if (pointer.button === 2) {
                     gameScene.handleEntityRightClick(this, pointer);
-                    return;
+                } else if (pointer.button === 0) {
+                    gameScene.handleEntityClick(this, pointer);
                 }
-                gameScene.handleEntityClick(this);
             }
         );
         if(isCreateHpBar) this.createHpBar()
     }
 
     abstract getMaxHp(): number
+    getCurrentHp(): number {
+        return Math.max(0, this.hp)
+    }
     abstract takeDamage(enemy: Unit): boolean
     abstract getHeight(): number
     abstract getWidth(): number

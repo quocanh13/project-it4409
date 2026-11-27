@@ -1,283 +1,175 @@
-import * as Phaser from 'phaser'
+import type { Scene } from 'phaser'
 import { getProductionUnits, ProductionUnitConfig, ProductionUnitType } from '../configs/production'
-import { ResourceCost, ResourceStore, Resources } from '../economy/ResourceStore'
+import { ResourceStore } from '../economy/ResourceStore'
 import { Building } from '../entities/buildings/Building'
+import { resourceEntries, spriteIcon } from './assets'
+
+export const PRODUCTION_QUEUE_LIMIT = 3
 
 export interface ProductionQueueItem {
     unit: ProductionUnitConfig
     progress: number
 }
 
-const PANEL_WIDTH = 360
-const PANEL_HEIGHT = 420
-const DEFAULT_PANEL_SCALE = 0.82
+const roles: Record<string, string> = {
+    CASTLE: 'Trung tâm của căn cứ.',
+    HOUSE1: 'Tăng sức chứa dân cư.',
+    HOUSE2: 'Tăng sức chứa dân cư.',
+    HOUSE3: 'Tăng sức chứa dân cư.',
+    TOWER: 'Phòng thủ và kiểm soát khu vực.',
+    CAVE: 'Hang của sinh vật hoang dã.'
+}
 
 export class BuildingPanel {
-    private readonly root: Phaser.GameObjects.Container
-    private readonly resourcesText: Phaser.GameObjects.Text
-    private readonly statusText: Phaser.GameObjects.Text
-    private readonly content: Phaser.GameObjects.Container
+    private readonly root = document.createElement('section')
+    private readonly cards = document.createElement('div')
+    private readonly queueTitle = document.createElement('strong')
+    private readonly queue = document.createElement('div')
+    private readonly status = document.createElement('p')
+    private readonly slots = Array.from({ length: PRODUCTION_QUEUE_LIMIT }, () => ({
+        root: document.createElement('div'),
+        label: document.createElement('span'),
+        progress: document.createElement('progress'),
+        time: document.createElement('span'),
+        unit: undefined as ProductionUnitConfig | undefined
+    }))
     private selectedBuilding?: Building
+    private buttons: { unit: ProductionUnitConfig, button: HTMLButtonElement, note: HTMLElement }[] = []
 
     constructor(
-        private readonly scene: Phaser.Scene,
-        private readonly resourceStore: ResourceStore,
+        private readonly scene: Scene,
+        host: HTMLElement,
+        private readonly resources: ResourceStore,
         private readonly onProduce: (building: Building, unitType: ProductionUnitType) => boolean,
-        private readonly getQueue: (building: Building) => ProductionQueueItem[],
-        private readonly onClose: () => void
+        private readonly getQueue: (building: Building) => ProductionQueueItem[]
     ) {
-        this.root = scene.add.container(0, 0).setDepth(1000).setScrollFactor(0)
+        this.root.className = 'production'
+        this.root.hidden = true
+        this.cards.className = 'training-cards'
+        this.queue.className = 'queue-slots'
+        this.queueTitle.className = 'queue-heading'
+        this.status.className = 'training-status'
+        this.status.setAttribute('role', 'status')
 
-        const background = scene.add.nineslice(
-            0, 0, 'ui-carved-panel', undefined,
-            PANEL_WIDTH, PANEL_HEIGHT, 64, 64, 64, 64
-        ).setOrigin(0.5).setInteractive()
-        background.on('pointerdown', (_pointer: Phaser.Input.Pointer, _localX: number, _localY: number, event: Phaser.Types.Input.EventData) => {
-            event.stopPropagation()
-        })
-        this.root.add(background)
+        for (const slot of this.slots) {
+            slot.root.className = 'queue-slot'
+            slot.progress.max = 1
+            slot.root.append(slot.label, slot.time, slot.progress)
+            this.queue.append(slot.root)
+        }
 
-        const closeX = PANEL_WIDTH / 2 - 30
-        const closeY = -PANEL_HEIGHT / 2 + 38
-        const closeButton = scene.add.nineslice(
-            closeX, closeY, 'ui-button-red', undefined,
-            38, 38, 12, 12, 12, 12
-        ).setOrigin(0.5).setInteractive({ useHandCursor: true })
-        const closeText = this.text(closeX, closeY - 6, '×', 21, '#ffffff').setOrigin(0.5)
-        closeButton.on('pointerdown', (_pointer: Phaser.Input.Pointer, _localX: number, _localY: number, event: Phaser.Types.Input.EventData) => {
-            event.stopPropagation()
-            closeButton.setTexture('ui-button-red-pressed')
-            this.onClose()
-        })
-        closeButton.on('pointerover', () => closeButton.setTexture('ui-button-red-pressed'))
-        closeButton.on('pointerout', () => closeButton.setTexture('ui-button-red'))
-        this.root.add([closeButton, closeText])
-
-        const titleRibbon = scene.add.nineslice(
-            -PANEL_WIDTH / 2 + 18, -PANEL_HEIGHT / 2 + 30,
-            'ui-ribbon-blue', undefined, 240, 34, 26, 26, 17, 17
-        ).setOrigin(0, 0.5)
-        this.root.add(titleRibbon)
-        this.root.add(this.text(-PANEL_WIDTH / 2 + 32, -PANEL_HEIGHT / 2 + 20, 'THÔNG TIN NHÀ', 15, '#ffffff'))
-
-        this.resourcesText = this.text(-PANEL_WIDTH / 2 + 24, -PANEL_HEIGHT / 2 + 58, '', 12, '#5b2b13')
-        this.statusText = this.text(-PANEL_WIDTH / 2 + 24, PANEL_HEIGHT / 2 - 25, '', 12, '#7b1d1d')
-        const statusPaper = scene.add.nineslice(
-            0, PANEL_HEIGHT / 2 - 24, 'ui-paper', undefined,
-            310, 32, 28, 28, 28, 28
-        ).setOrigin(0.5).setAlpha(0.6)
-        this.root.add([statusPaper, this.resourcesText, this.statusText])
-
-        this.content = scene.add.container(0, 0)
-        this.root.add(this.content)
-        this.resourceStore.on('changed', this.refreshResources, this)
-        this.refreshResources(this.resourceStore.getSnapshot())
-        this.scene.scale.on('resize', this.handleResize, this)
-        this.root.setVisible(false)
+        this.root.append(this.cards, this.queueTitle, this.queue, this.status)
+        host.append(this.root)
+        this.resources.on('changed', this.refresh, this)
     }
 
-    setBuilding(building: Building): void {
+    setBuilding(building?: Building): void {
+        if (this.selectedBuilding === building) return
         this.selectedBuilding = building
-        this.statusText.setText('')
-        this.content.removeAll(true)
-        this.positionNearBuilding(building)
-        this.root.setVisible(true)
-
-        const color = building.getColor() ?? 'BLUE'
-        const buildingImage = this.scene.add.sprite(-126, -142, building.texture.key, 0).setDisplaySize(70, 70)
-        this.content.add(buildingImage)
-
-        const buildingName = this.getBuildingName(building)
-        this.content.add(this.text(-72, -168, buildingName, 20, '#2e170e'))
-        this.content.add(this.text(-72, -143, `Phe: ${color}`, 12, '#5b2b13'))
-        this.content.add(this.text(-72, -122, `HP: ${building.getMaxHp()}`, 12, '#5b2b13'))
-        this.content.add(this.scene.add.image(-170, -82, 'ui-icon-info').setDisplaySize(16, 16))
-        this.content.add(this.text(-158, -88, this.getBuildingRole(building), 12, '#5b2b13'))
-
-        const units = getProductionUnits(building.constructor.name)
-        if (units.length > 0) {
-            this.content.add(this.scene.add.image(-170, -58, 'ui-icon-gear').setDisplaySize(14, 14))
-            this.content.add(this.text(-170, -58, 'ĐƠN VỊ', 14, '#2e170e'))
-            units.forEach((unit, index) => this.addUnitCard(unit, index, units.length, color))
-            this.addQueue(92, building, color)
-        } else {
-            this.content.add(this.text(-170, -42, 'CHỨC NĂNG', 14, '#2e170e'))
-            this.content.add(this.text(-170, -10, this.getBuildingRole(building), 12, '#5b2b13'))
-            this.content.add(this.text(-170, 28, 'Các nâng cấp sẽ được mở rộng sau.', 12, '#5b2b13'))
+        this.root.hidden = !building
+        this.cards.replaceChildren()
+        this.status.textContent = ''
+        this.buttons = []
+        for (const slot of this.slots) {
+            slot.unit = undefined
+            slot.root.querySelector('canvas')?.remove()
         }
+        if (!building) return
+
+        const buildingType = building.getBuildingType()
+        const units = getProductionUnits(buildingType)
+        if (!units.length) {
+            const description = document.createElement('p')
+            description.className = 'selection-hint'
+            const role = buildingType ?? building.texture.key.split('-', 1)[0].toUpperCase()
+            description.textContent = roles[role] ?? 'Công trình này không huấn luyện đơn vị.'
+            this.cards.append(description)
+        } else {
+            for (const unit of units) this.addUnitCard(building, unit)
+        }
+        this.queueTitle.hidden = this.queue.hidden = this.status.hidden = !units.length
+        this.refresh()
     }
 
     refresh(): void {
-        if (this.selectedBuilding?.active) this.setBuilding(this.selectedBuilding)
-    }
+        const building = this.selectedBuilding
+        if (!building?.active || !this.buttons.length) return
+        const jobs = this.getQueue(building)
+        const resources = this.resources.getSnapshot()
+        this.queueTitle.textContent = `Huấn luyện · ${jobs.length}/${PRODUCTION_QUEUE_LIMIT}`
 
-    update(): void {
-        if (this.selectedBuilding?.active && this.root.visible) this.positionNearBuilding(this.selectedBuilding)
-    }
-
-    clear(): void {
-        this.selectedBuilding = undefined
-        this.content.removeAll(true)
-        this.root.setVisible(false)
-    }
-
-    private handleResize = () => {
-        if (this.selectedBuilding?.active) this.positionNearBuilding(this.selectedBuilding)
-    }
-
-    private positionNearBuilding(building: Building): void {
-        const camera = this.scene.cameras.main
-        const zoom = camera.zoom || 1
-        const view = camera.worldView
-        const worldX = building.x
-        const worldY = building.y
-        const screenX = (worldX - view.x) * zoom
-        const screenY = (worldY - view.y) * zoom
-        const halfBuildingWidth = building.displayWidth * zoom / 2
-        const panelScale = Math.min(
-            DEFAULT_PANEL_SCALE,
-            (this.scene.scale.width - 16) / PANEL_WIDTH,
-            (this.scene.scale.height - 16) / PANEL_HEIGHT
-        )
-        const panelWidth = PANEL_WIDTH * panelScale
-        const panelHeight = PANEL_HEIGHT * panelScale
-        const gap = 12
-
-        this.root.setScale(panelScale)
-        let x = screenX + halfBuildingWidth + gap + panelWidth / 2
-        if (x + panelWidth / 2 > this.scene.scale.width - 8) {
-            x = screenX - halfBuildingWidth - gap - panelWidth / 2
+        for (const { unit, button, note } of this.buttons) {
+            const missing = resourceEntries.flatMap(({ key, name }) => {
+                const amount = (unit.cost[key] ?? 0) - resources[key]
+                return amount > 0 ? [`${amount} ${name.toLowerCase()}`] : []
+            })
+            const reason = jobs.length >= PRODUCTION_QUEUE_LIMIT
+                ? 'Đã đủ 3 ô'
+                : missing.length ? `Thiếu ${missing.join(', ')}` : ''
+            button.disabled = Boolean(reason)
+            note.textContent = reason
         }
-        x = Phaser.Math.Clamp(x, panelWidth / 2 + 8, this.scene.scale.width - panelWidth / 2 - 8)
 
-        let y = screenY
-        y = Phaser.Math.Clamp(y, panelHeight / 2 + 8, this.scene.scale.height - panelHeight / 2 - 8)
-        this.root.setPosition(x, y)
-    }
-
-    private addUnitCard(unit: ProductionUnitConfig, index: number, total: number, color: Parameters<ProductionUnitConfig['getTextureKey']>[0]): void {
-        const x = total > 1 ? (index === 0 ? -91 : 91) : 0
-        const y = 12
-        const card = this.scene.add.nineslice(
-            x, y, 'ui-banner-slots', undefined, 168, 112, 32, 32, 32, 32
-        ).setOrigin(0.5).setAlpha(0.92)
-        this.content.add(card)
-
-        const portrait = this.scene.add.sprite(x - 54, y - 12, unit.getTextureKey(color), 0).setDisplaySize(42, 42)
-        this.content.add(portrait)
-        this.content.add(this.text(x - 30, y - 44, unit.name, 14, '#2e170e'))
-        this.content.add(this.text(x - 30, y - 25, unit.description, 10, '#5b2b13'))
-        this.content.add(this.scene.add.image(x - 75, y + 19, 'ui-icon-shield').setDisplaySize(14, 14))
-        this.content.add(this.scene.add.image(x - 55, y + 19, 'ui-icon-sword').setDisplaySize(14, 14))
-        this.content.add(this.text(x - 38, y + 13, `${unit.maxHp} | ${unit.damage}`, 10, '#5b2b13'))
-        this.addCostIcons(unit.cost, x - 72, y + 38)
-
-        const canAfford = this.resourceStore.canAfford(unit.cost)
-        const button = this.scene.add.nineslice(
-            x + 43, y + 42,
-            canAfford ? 'ui-button-blue' : 'ui-button-disabled', undefined,
-            70, 28, 13, 13, 13, 13
-        ).setOrigin(0.5).setInteractive({ useHandCursor: true })
-        const buttonText = this.text(x + 43, y + 36, canAfford ? 'SINH' : 'THIẾU', 11, '#ffffff').setOrigin(0.5)
-        this.content.add([button, buttonText])
-
-        button.on('pointerover', () => {
-            if (canAfford) button.setTexture('ui-button-blue-hover')
-            this.statusText.setText(`${unit.name}: ${unit.duration}s huấn luyện`)
-        })
-        button.on('pointerout', () => {
-            if (canAfford) button.setTexture('ui-button-blue')
-            this.statusText.setText('')
-        })
-        button.on('pointerdown', (_pointer: Phaser.Input.Pointer, _localX: number, _localY: number, event: Phaser.Types.Input.EventData) => {
-            event.stopPropagation()
-            if (canAfford) {
-                button.setTexture('ui-button-blue-pressed')
-                if (!this.selectedBuilding) return
-                const success = this.onProduce(this.selectedBuilding, unit.type)
-                if (success) this.setBuilding(this.selectedBuilding)
-                else this.statusText.setText('Hàng đợi đã đầy hoặc không đủ tài nguyên.')
-            } else {
-                this.statusText.setText('Không đủ tài nguyên để huấn luyện đơn vị này.')
+        this.slots.forEach((slot, index) => {
+            const job = jobs[index]
+            if (slot.unit !== job?.unit) {
+                slot.unit = job?.unit
+                slot.root.querySelector('canvas')?.remove()
+                if (job) slot.root.prepend(spriteIcon(this.scene, job.unit.getTextureKey(building.getColor() ?? 'BLUE')))
             }
+            slot.root.classList.toggle('occupied', Boolean(job))
+            slot.label.textContent = job?.unit.name ?? 'Ô trống'
+            slot.time.textContent = job ? `${Math.ceil(job.unit.duration * (1 - job.progress))}s` : ''
+            slot.progress.hidden = !job
+            slot.progress.value = job?.progress ?? 0
+            slot.progress.setAttribute('aria-label', `Tiến độ ${slot.label.textContent}`)
         })
     }
 
-    private addQueue(y: number, building: Building, color: Parameters<ProductionUnitConfig['getTextureKey']>[0]): void {
-        const queue = this.getQueue(building)
-        this.content.add(this.scene.add.nineslice(-82, y, 'ui-ribbon-yellow', undefined, 170, 24, 16, 16, 12, 12).setOrigin(0.5))
-        this.content.add(this.text(-170, y, `HÀNG ĐỢI ${queue.length}/3`, 13, '#2e170e'))
-        if (queue.length === 0) {
-            this.content.add(this.text(-170, y + 28, 'Chưa có đơn vị nào.', 11, '#5b2b13'))
-            return
-        }
-
-        this.content.add(this.scene.add.nineslice(0, y + 62, 'ui-wood-table-slots', undefined, 300, 106, 30, 30, 30, 30).setOrigin(0.5).setAlpha(0.72))
-
-        queue.forEach((item, index) => {
-            const rowY = y + 28 + index * 30
-            this.content.add(this.scene.add.sprite(-156, rowY, item.unit.getTextureKey(color), 0).setDisplaySize(24, 24))
-            this.content.add(this.text(-140, rowY - 8, item.unit.name, 11, '#2e170e'))
-            const base = this.scene.add.image(-30, rowY, 'ui-bigbar-base').setDisplaySize(100, 16).setOrigin(0, 0.5)
-            const fill = this.scene.add.image(-30, rowY, 'ui-bigbar-fill').setDisplaySize(Math.max(2, 100 * item.progress), 16).setOrigin(0, 0.5)
-            this.content.add([base, fill])
-            this.content.add(this.text(80, rowY - 8, `${Math.ceil(item.unit.duration * (1 - item.progress))}s`, 11, '#5b2b13'))
-        })
+    destroy(): void {
+        this.resources.off('changed', this.refresh, this)
+        this.root.remove()
     }
 
-    private addCostIcons(cost: ResourceCost, x: number, y: number): void {
-        const entries: [keyof Resources, string][] = [
-            ['wood', 'ui-icon-wood'],
-            ['gold', 'ui-icon-gold'],
-            ['meat', 'ui-icon-meat']
-        ]
-        let offset = 0
-        for (const [resource, iconKey] of entries) {
-            const amount = cost[resource]
+    private addUnitCard(building: Building, unit: ProductionUnitConfig): void {
+        const card = document.createElement('div')
+        card.className = 'training-card'
+        const portrait = spriteIcon(this.scene, unit.getTextureKey(building.getColor() ?? 'BLUE'))
+        const name = document.createElement('strong')
+        name.textContent = unit.name
+        name.title = unit.description
+        const cost = document.createElement('div')
+        cost.className = 'training-cost'
+        for (const { key, name, icon } of resourceEntries) {
+            const amount = unit.cost[key]
             if (!amount) continue
-            this.content.add(this.scene.add.image(x + offset, y, iconKey).setDisplaySize(18, 18))
-            this.content.add(this.text(x + offset + 12, y - 8, `${amount}`, 12, '#5b2b13'))
-            offset += 54
+            const item = document.createElement('span')
+            const image = document.createElement('img')
+            image.src = icon
+            image.alt = name
+            item.append(image, String(amount))
+            cost.append(item)
         }
-    }
+        const duration = document.createElement('span')
+        duration.textContent = `${unit.duration}s`
+        duration.title = 'Thời gian huấn luyện'
+        cost.append(duration)
 
-    private refreshResources(resources: Resources): void {
-        this.resourcesText.setText(`Gỗ ${resources.wood}   Vàng ${resources.gold}   Thịt ${resources.meat}`)
-    }
-
-    private getBuildingName(building: Building): string {
-        const names: Record<string, string> = {
-            Archery: 'Xưởng cung',
-            Barracks: 'Doanh trại',
-            Castle: 'Lâu đài',
-            House1: 'Nhà dân',
-            House2: 'Nhà dân lớn',
-            House3: 'Nhà dân kiên cố',
-            Monastery: 'Tu viện',
-            Tower: 'Tháp canh'
-        }
-        return names[building.constructor.name] ?? 'Công trình'
-    }
-
-    private getBuildingRole(building: Building): string {
-        const roles: Record<string, string> = {
-            Archery: 'Huấn luyện cung thủ đánh xa.',
-            Castle: 'Trung tâm quyền lực và nâng cấp.',
-            House1: 'Tăng sức chứa dân cư.',
-            House2: 'Tăng sức chứa dân cư.',
-            House3: 'Tăng sức chứa dân cư.',
-            Monastery: 'Huấn luyện tu sĩ hỗ trợ hồi máu.',
-            Tower: 'Phòng thủ và kiểm soát khu vực.'
-        }
-        return roles[building.constructor.name] ?? 'Thông tin công trình'
-    }
-
-    private text(x: number, y: number, value: string, size: number, color: string): Phaser.GameObjects.Text {
-        return this.scene.add.text(x, y, value, {
-            fontFamily: 'Arial',
-            fontSize: `${size}px`,
-            color,
-            wordWrap: { width: 385 }
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'game-button training-button'
+        button.textContent = 'Huấn luyện'
+        button.setAttribute('aria-label', `Huấn luyện ${unit.name}`)
+        const note = document.createElement('small')
+        note.className = 'training-note'
+        button.addEventListener('click', () => {
+            const success = this.onProduce(building, unit.type)
+            this.refresh()
+            this.status.textContent = success ? `${unit.name} đang được huấn luyện.` : 'Không thể huấn luyện đơn vị này.'
         })
+
+        card.append(portrait, name, cost, button, note)
+        this.cards.append(card)
+        this.buttons.push({ unit, button, note })
     }
 }
