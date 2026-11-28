@@ -6,7 +6,7 @@ import { Tower } from "../buildings/Tower";
 import { CombatEntity } from "../CombatEntity";
 import { Entity } from "../Entity";
 import { RangedUseAbilityState, OnRangedBuildingState, OnRangedBuildingUseAbilityState, RangedUnitApproachTargetState} from "./states/RangedUnitState";
-import { MoveState, UseAbilityState } from "./states/UnitState";
+import { IdleState, MoveState, UseAbilityState } from "./states/UnitState";
 import { Unit } from "./Unit";
 
 export abstract class RangedUnit extends Unit{
@@ -64,7 +64,9 @@ export abstract class RangedUnit extends Unit{
         } else this.changeToUseAbilityState(attacker, true)
         return false 
     }
-
+    canHelp(unit: Unit): boolean {
+        return this.unitState instanceof IdleState
+    }
     changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
         const useAbilityState = new RangedUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
         this.changeState(useAbilityState)

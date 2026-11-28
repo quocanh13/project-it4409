@@ -4,7 +4,7 @@ import { Entity } from "../Entity";
 import { RangedUnit } from "./RangedUnit";
 import { MeleeApproachingTargetState, MeleeUseAbilityState } from "./states/MeleeUnitState";
 import { OnRangedBuildingState, OnRangedBuildingUseAbilityState } from "./states/RangedUnitState";
-import { MoveState, UseAbilityState } from "./states/UnitState";
+import { IdleState, MoveState, UseAbilityState } from "./states/UnitState";
 import { Unit } from "./Unit";
 
 export abstract class MeleeUnit extends Unit{
@@ -77,7 +77,9 @@ export abstract class MeleeUnit extends Unit{
         } else this.changeToUseAbilityState(attacker, true)
         return false 
     }
-
+    canHelp(unit: Unit): boolean {
+        return this.unitState instanceof IdleState
+    }
     public onClick(target: Entity): void {
         if(
             target instanceof RangedUnit && 

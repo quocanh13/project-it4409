@@ -7,6 +7,7 @@ import { CALL_FOR_HELP_DELAY, CALL_FOR_HELP_RANGE, DEPTH, FINDING_TARGET_RANGE }
 import { ApproachingTargetState, DeathState, IdleState, MoveState, UnitState, UseAbilityState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
+import { Pawn } from "./soldiers/Pawn"
 
 export abstract class Unit extends CombatEntity{
     public unitState!: UnitState
@@ -32,6 +33,7 @@ export abstract class Unit extends CombatEntity{
     abstract isTargetInRange(target?: Entity, range?: number): boolean
     abstract takeDamage(attacker: Unit): boolean
     abstract canCounter(attacker: Unit): boolean
+    abstract canHelp(unit: Unit): boolean
 
     abstract changeToApproachingTarget(target: Entity, isFindNewTarget: boolean): void
     abstract changeToUseAbilityState(target: Entity, isChaseTarget: boolean, isFindNewTarget: boolean): void
@@ -114,9 +116,6 @@ export abstract class Unit extends CombatEntity{
         return target.takeDamage(this)
     }
 
-    canHelp(unit: Unit){
-        return unit.factionId == this.factionId && unit.active && unit.unitState instanceof IdleState
-    }
     helpAlly(_ally: Unit, enemy: Unit){
         this.changeToUseAbilityState(enemy, true, false)
     }
@@ -126,7 +125,7 @@ export abstract class Unit extends CombatEntity{
         const faction = gameScene.gamePhysics.getFaction(this.factionId)
         for(const obj of faction.units.getChildren()){
             const unit = obj as Unit
-            if(this.canHelp(unit) && Phaser.Math.Distance.Between(ally.x, ally.y, this.x, this.y) < CALL_FOR_HELP_RANGE) 
+            if(unit.canHelp(this) && Phaser.Math.Distance.Between(ally.x, ally.y, this.x, this.y) < CALL_FOR_HELP_RANGE) 
                 unit.helpAlly(this, enemy)
         }
     }

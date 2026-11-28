@@ -13,6 +13,7 @@ import { GameScene } from '../../../scenes/GameScene';
 import { Gold } from '../../resources/Gold';
 import { Tree } from '../../resources/Tree';
 import { Sheep } from '../../resources/Sheep';
+import { Unit } from '../Unit';
 
 export class Pawn extends MeleeUnit {
     protected hp = PAWN_PROPERTIES.MAX_HP
@@ -123,7 +124,9 @@ export class Pawn extends MeleeUnit {
         if(!target.active) return false
         return target instanceof Resource
     }
-
+    canHelp(unit: Unit): boolean {
+        return false
+    }
     findResource(
         ResourceClass: typeof Gold | typeof Sheep | typeof Tree
     ): Resource | undefined{
