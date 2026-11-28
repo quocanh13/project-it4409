@@ -86,12 +86,12 @@ export abstract class Unit extends CombatEntity{
     }
     findTarget(
         TargetType: typeof Entity | typeof Unit | typeof Building | typeof Resource,
-        previousTarget?: Entity
+        previousTarget?: Entity,
+        range?: number
     ): Entity | undefined{
         const gameScene =  this.scene as GameScene
-        const range = this.getFindTargetRange()
+        range = range? range : this.getFindTargetRange()
 
-        // Only look for a replacement in the same faction as the previous target
         const factionId = previousTarget instanceof CombatEntity ? previousTarget.factionId : undefined
         const candidates: Entity[] = []
         for(const faction of gameScene.gamePhysics.factions){
@@ -102,7 +102,6 @@ export abstract class Unit extends CombatEntity{
         }
         if(candidates.length === 0) return undefined
 
-        // Randomly probe the candidates instead of always taking the first valid one
         const maxAttempts = candidates.length * 2
         for(let attempt = 0; attempt < maxAttempts; attempt++){
             const entity = candidates[Phaser.Math.Between(0, candidates.length - 1)]

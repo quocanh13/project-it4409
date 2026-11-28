@@ -18,7 +18,7 @@ export abstract class Resource extends Entity{
     abstract getMaxHp(): number
     abstract getHeight(): number
     abstract getWidth(): number
-    abstract getResource(): number
+    abstract getResourceQuantity(): number
     
     takeDamage(attacker: Unit) {
         this.hp -= attacker.getDamage()
@@ -38,5 +38,7 @@ export abstract class Resource extends Entity{
     destroy(fromScene?: boolean){
         this.hpBar?.destroy()
         super.destroy(fromScene)
+    }
+    public onClick(_target: Entity): void {
     }
 }

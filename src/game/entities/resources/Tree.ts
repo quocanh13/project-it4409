@@ -45,7 +45,7 @@ export class Tree extends Resource{
     getWidth(): number {
         return this.spritesheet.size.width*this.spritesheet.scale
     }
-    getResource(): number {
+    getResourceQuantity(): number {
         return TREE_PROPERTY.WOOD
     }
     private get spritesheet() {

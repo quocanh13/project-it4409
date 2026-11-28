@@ -6,19 +6,20 @@ import { PAWN_PROPERTIES } from '../../../configs/properties/units';
 import { MeleeUnit } from '../MeleeUnit';
 import { Entity } from '../../Entity';
 import { Resource } from '../../resources/Resource';
-import { Tree } from '../../resources/Tree';
-import { Sheep } from '../../resources/Sheep';
-import { Gold } from '../../resources/Gold';
 import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
+import { PawnCarryingResourceState, PawnUseAbilityState } from '../states/PawnState';
+import { GameScene } from '../../../scenes/GameScene';
+import { Gold } from '../../resources/Gold';
+import { Tree } from '../../resources/Tree';
+import { Sheep } from '../../resources/Sheep';
 
 export class Pawn extends MeleeUnit {
     protected hp = PAWN_PROPERTIES.MAX_HP
     formationTier = PAWN_PROPERTIES.FORMATION_TIER
     private color!: PawnColor
-
-    private actionType: "TREE" | "SHEEP" | "GOLD" | "NONE" = "NONE"
-    private isPicking = false
+    public actionType: "TREE" | "SHEEP" | "GOLD" | "NONE" = "NONE"
+    public isPicking = false
     
     constructor(
         scene: Phaser.Scene,
@@ -123,27 +124,40 @@ export class Pawn extends MeleeUnit {
         return target instanceof Resource
     }
 
+    findResource(
+        ResourceClass: typeof Gold | typeof Sheep | typeof Tree
+    ): Resource | undefined{
+        const resources = (this.scene as GameScene).gamePhysics.resources.getChildren()
+        let closestResource: Resource | undefined
+        let closestDistance = Infinity
+
+        for(const resource of resources){
+            if(!(resource instanceof ResourceClass) || !resource.active) continue
+
+            const distance = Phaser.Math.Distance.Between(this.x, this.y, resource.x, resource.y)
+            if(distance < closestDistance){
+                closestResource = resource
+                closestDistance = distance
+            }
+        }
+
+        return closestResource
+    }
+
     canCounter(): boolean {
         return false
     }
 
-    changeToUseAbilityState(target: Entity){
-        this.isPicking = false
-        if(target instanceof Tree)
-            this.actionType = "TREE"
-        else if(target instanceof Sheep)
-            this.actionType = "SHEEP"
-        else if(target instanceof Gold)
-            this.actionType = "GOLD"
-        else
-            this.actionType = "NONE"
-        super.changeToUseAbilityState(target)
+    changeToUseAbilityState(target: Resource){
+        const newState = new PawnUseAbilityState(this, target)
+        this.changeState(newState)
     }
-
+    changeToCarryingResourceState(target: Resource, quantity: number){
+        const newState = new PawnCarryingResourceState(this, target, quantity)
+        this.changeState(newState)
+    }
     useAbilityOnTarget(target: Entity): boolean {
         if(!(target instanceof Resource)) return true
-        const destroyed = target.takeDamage(this)
-        if(destroyed) this.isPicking = true
-        return destroyed
+        return target.takeDamage(this)
     }
 }

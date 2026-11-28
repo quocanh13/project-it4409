@@ -3,6 +3,7 @@ import { CombatEntity } from "../../CombatEntity";
 import { Entity } from "../../Entity";
 import { Unit } from "../Unit";
 import { UseAbilityState } from "./UnitState";
+import { GameScene } from "../../../scenes/GameScene";
 
 export class MonkUseAbilityState extends UseAbilityState{
     protected useAbilityCompleCallback?: () => void
@@ -42,8 +43,13 @@ export class MonkUseAbilityState extends UseAbilityState{
             if(!this.unit.isTargetInRange(this.target))
                 return this.handleTargetNotInRange()
 
-            if(!this.unit.canUseAbility(this.target) || this.unit.useAbilityOnTarget(this.target!)) 
+            if(!this.unit.canUseAbility(this.target)) 
                 return this.handleCannotUseAbilityOnTarget()
+            if(this.unit.useAbilityOnTarget(this.target!)){
+                const gameScene = this.unit.scene as GameScene
+                const castle = gameScene.gameState.castle
+                return this.unit.changeToMoveSate(castle.x, castle.y, )
+            }
 
             this.unit.faceToward(this.target!.x)
             this.unit.playIdle()

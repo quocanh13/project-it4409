@@ -6,6 +6,7 @@ import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
 import { DEPTH } from "../../configs/game"
 import { Entity } from "../Entity"
+import { randomInt } from "../../utils/random"
 
 export abstract class Building extends CombatEntity{
     public factionId: number
@@ -17,8 +18,6 @@ export abstract class Building extends CombatEntity{
     abstract getWidth(): number
     abstract update(): void
     abstract spawnUnit(unitType: UnitType): Unit | void
-
-    playIdle(): void {}
 
     constructor(
         scene: Phaser.Scene,
@@ -35,6 +34,14 @@ export abstract class Building extends CombatEntity{
         this.setDepth(DEPTH.BULDING)
     }
 
+    playIdle(): void {}
+
+    getNearPosition() : {x: number, y: number}{
+        const random = randomInt(-3, 3)
+        const x = this.x + this.body!.halfWidth/3*random
+        const y = this.y + this.body!.halfHeight*1.1
+        return {x, y}
+    }
     init(){
         const spritesheet = this.getDefaultSpritesheet()
         this.setTexture(spritesheet.key, 0)

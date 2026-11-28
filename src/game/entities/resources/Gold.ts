@@ -47,7 +47,7 @@ export class Gold extends Resource{
     getWidth(): number {
         return this.spritesheet.size.width*this.spritesheet.scale
     }
-    getResource(): number {
+    getResourceQuantity(): number {
         return GOLD_PROPERTY[this.variant].GOLD
     }
     protected getHpBarTopDistanceRatio(): number {

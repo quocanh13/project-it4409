@@ -33,7 +33,7 @@ export class Sheep extends Resource{
     getWidth(): number {
         return SHEEP_IDLE_SPRITESHEET.size.width*SHEEP_IDLE_SPRITESHEET.scale
     }
-    getResource(): number {
+    getResourceQuantity(): number {
         return SHEEP_PROPERTY.MEAT
     }
     protected getHpBarTopDistanceRatio(): number {

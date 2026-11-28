@@ -79,10 +79,11 @@ export class GameScene extends Scene {
 
         const textureKeys = this.textures.getTextureKeys()
         console.log(textureKeys)
-
-        this.gameState = new GameState(this, 1)
         this.gamePhysics = new GamePhysics(this, 2)
         this.gameController = new GameController(this)
+
+        const castle = new Castle(this, 900, 700, 0, 1, "PURPLE")
+        this.gameState = new GameState(this, 1, castle)
         this.createAnimations()
 
         const warrior = new Warrior(this, 700, 500, 0, 2, "BLACK")
@@ -93,6 +94,7 @@ export class GameScene extends Scene {
         const monk = new Monk(this, 200, 200, 0, 1, "BLACK")
         const lancer = new Lancer(this, 200, 250, 0, 2, "BLUE")
         const pawn = new Pawn(this, 600, 600, 0, 1, "RED")
+        const pawn1 = new Pawn(this, 700, 600, 0, 1, "BLUE")
         new Skull(this, 350, 450, 0, 2)
         new Panda(this, 680, 730, 0, 1)
         new Thief(this, 850, 400, 0, 2)
@@ -123,7 +125,7 @@ export class GameScene extends Scene {
         const barrack = new Barracks(this, 300, 300, 0, 2, "PURPLE")
         const house1 = new House1(this, 900, 300, 0, 1, "RED")
         const tower = new Tower(this, 900, 500, 0, 2, "BLUE")
-        const castle = new Castle(this, 900, 700, 0, 1, "PURPLE")
+        
         barrack.spawnUnit("WARRIOR")
         archery.spawnUnit("ARCHER")
         for(let i = 0; i < 10; i++){
