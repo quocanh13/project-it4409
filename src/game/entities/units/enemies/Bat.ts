@@ -9,6 +9,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 export class Bat extends FlyingUnit {
     protected hp = BAT_PROPERTIES.MAX_HP
     formationTier = BAT_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "BAT" as const }
 
     constructor(
         scene: Phaser.Scene,

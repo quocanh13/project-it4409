@@ -9,6 +9,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 export class Bear extends MeleeUnit {
     protected hp = BEAR_PROPERTIES.MAX_HP
     formationTier = BEAR_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "BEAR" as const }
 
     constructor(
         scene: Phaser.Scene,

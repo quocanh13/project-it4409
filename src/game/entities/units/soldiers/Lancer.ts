@@ -7,10 +7,12 @@ import { MeleeUnit } from '../MeleeUnit';
 import { Entity } from '../../Entity';
 import { LANCER_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
+import { randomInt } from '../../../utils/random';
 
 export class Lancer extends MeleeUnit {
     protected hp = LANCER_PROPERTIES.MAX_HP
     formationTier = LANCER_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "LANCER" as const }
     private color!: LancerColor
 
     private attackDirection: LancerDirection = "RIGHT"
@@ -21,9 +23,17 @@ export class Lancer extends MeleeUnit {
         y: number,
         altitudeLevel: number,
         factionId: number,
-        color: LancerColor
+        color?: LancerColor
     ) {
         super(scene, x, y, altitudeLevel, factionId);
+        if(!color){
+            const random = randomInt(0, 4)
+            if(random == 0) color = "BLACK"
+            else if(random == 1) color = "BLUE"
+            else if(random == 2) color = "PURPLE"
+            else if(random == 3) color = "RED"
+            else color = "YELLOW"
+        }
         this.color = color
         this.init()
     }

@@ -9,6 +9,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 export class Bee extends FlyingUnit {
     protected hp = BEE_PROPERTIES.MAX_HP
     formationTier = BEE_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "BEE" as const }
 
     constructor(
         scene: Phaser.Scene,

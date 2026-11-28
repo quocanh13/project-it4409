@@ -5,11 +5,11 @@ import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { BARRACKS_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
-import { UNIT_COLOR, UnitType } from '../../types/units';
+import { UnitType } from '../../types/units';
+import { Unit } from '../units/Unit';
+import { GameScene } from '../../scenes/GameScene';
 import { Warrior } from '../units/soldiers/Warrior';
 import { Lancer } from '../units/soldiers/Lancer';
-import { randomInt } from '../../utils/random';
-import { Unit } from '../units/Unit';
 
 
 export class Barracks extends Building {
@@ -24,6 +24,7 @@ export class Barracks extends Building {
         color: BuildingColor
     ) {
         super(scene, x, y, altitudeLevel, factionId)
+        ;(scene as GameScene).gameState.barrackCapacity.max += this.getCapacity()
         this.color = color
         this.init()
     }
@@ -40,6 +41,9 @@ export class Barracks extends Building {
     getMaxHp() {
         return BARRACKS_PROPERTIES.MAX_HP
     }
+    getCapacity(): number {
+        return BARRACKS_PROPERTIES.CAPACITY
+    }
     getHpBarTopDistanceRatio(): number {
         return BARRACKS_HP_BAR.topDistanceRatio
     }
@@ -49,16 +53,19 @@ export class Barracks extends Building {
     update(): void {
         
     }
-    spawnUnit(unitType: UnitType): Unit {
-        const colorIndex = randomInt(0, 4)
-        let unit: Unit
-        if(unitType == "WARRIOR")
-            unit = new Warrior(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
-        else if(unitType == "LANCER")
-            unit = new Lancer(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
-        else throw new Error("Invalid Unit Type")
-        const random = randomInt(-1, 1)
-        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
-        return unit
+    spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        return this.trySpawnUnit(unitType, BARRACKS_PROPERTIES)
+    }
+    protected createUnit(unitType: UnitType): Unit {
+        if(unitType === "WARRIOR")
+            return new Warrior(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "LANCER")
+            return new Lancer(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        throw new Error("Invalid Unit Type")
+    }
+    protected releaseCapacity(): void {
+        const gameState = (this.scene as GameScene).gameState
+        gameState.barrackCapacity.max -= this.getCapacity()
+        gameState.logGameState()
     }
 }

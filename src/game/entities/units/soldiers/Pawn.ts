@@ -14,10 +14,12 @@ import { Gold } from '../../resources/Gold';
 import { Tree } from '../../resources/Tree';
 import { Sheep } from '../../resources/Sheep';
 import { Unit } from '../Unit';
+import { randomInt } from '../../../utils/random';
 
 export class Pawn extends MeleeUnit {
     protected hp = PAWN_PROPERTIES.MAX_HP
     formationTier = PAWN_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "PAWN" as const }
     private color!: PawnColor
     public actionType: "TREE" | "SHEEP" | "GOLD" | "NONE" = "NONE"
     public isPicking = false
@@ -28,9 +30,17 @@ export class Pawn extends MeleeUnit {
         y: number,
         altitudeLevel: number,
         factionId: number,
-        color: PawnColor
+        color?: PawnColor
     ) {
         super(scene, x, y, altitudeLevel, factionId);
+        if(!color){
+            const random = randomInt(0, 4)
+            if(random == 0) color = "BLACK"
+            else if(random == 1) color = "BLUE"
+            else if(random == 2) color = "PURPLE"
+            else if(random == 3) color = "RED"
+            else color = "YELLOW"
+        }
         this.color = color
         this.init()
     }

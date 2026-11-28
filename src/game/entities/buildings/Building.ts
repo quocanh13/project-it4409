@@ -7,17 +7,26 @@ import { GameScene } from "../../scenes/GameScene"
 import { DEPTH } from "../../configs/game"
 import { Entity } from "../Entity"
 import { randomInt } from "../../utils/random"
+import { BuildingProperty } from "../../types/buildings"
 
 export abstract class Building extends CombatEntity{
     public factionId: number
     formationTier = 5
     protected hp: number = this.getMaxHp()
+    private capacityReleased = false
 
     abstract getDefaultSpritesheet(): SpritesheetConfig
     abstract getHeight(): number
     abstract getWidth(): number
     abstract update(): void
-    abstract spawnUnit(unitType: UnitType): Unit | void
+    abstract spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit | void
+    getCapacity(): number {
+        return 0
+    }
+    protected releaseCapacity(): void {}
+    protected createUnit(_unitType: UnitType): Unit {
+        throw new Error("This building cannot create units")
+    }
 
     constructor(
         scene: Phaser.Scene,
@@ -36,10 +45,10 @@ export abstract class Building extends CombatEntity{
 
     playIdle(): void {}
 
-    getNearPosition() : {x: number, y: number}{
+    getNearPosition(hh = 0) : {x: number, y: number}{
         const random = randomInt(-3, 3)
         const x = this.x + this.body!.halfWidth/3*random
-        const y = this.y + this.body!.halfHeight*1.1
+        const y = this.y + this.body!.halfHeight*1.1 + hh
         return {x, y}
     }
     init(){
@@ -62,10 +71,33 @@ export abstract class Building extends CombatEntity{
         }
         return false
     }
+    protected trySpawnUnit(
+        unitType: UnitType,
+        properties: BuildingProperty
+    ): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        if(!properties.CAN_SPAWN.includes(unitType))
+            throw new Error("Invalid Unit Type")
+
+        const gameState = (this.scene as GameScene).gameState
+        const message = gameState.canSpawn(unitType)
+        if(message != "OK") return message
+
+        gameState.reserveUnit(unitType)
+        const unit = this.createUnit(unitType)
+        const {x, y} = this.getNearPosition(unit.body!.halfHeight)
+        unit.changeToMoveSate(x, y)
+        return unit
+    }
     destroy(fromScene?: boolean){
+        if(this.capacityReleased){
+            super.destroy(fromScene)
+            return
+        }
+        this.capacityReleased = true
+        this.releaseCapacity()
         this.hpBar?.destroy()
         super.destroy(fromScene)
     }
-    public onClick(target: Entity): void {
+    public onClick(_target: Entity): void {
     }
 }

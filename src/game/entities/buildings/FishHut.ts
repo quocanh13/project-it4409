@@ -6,15 +6,16 @@ import { FISH_HUT_PROPERTIES } from "../../configs/properties/building"
 import { FISH_HUT_HP_BAR } from "../../ui/hp_bar/config/buildings"
 import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
+import { Unit } from "../units/Unit"
+import { GameScene } from "../../scenes/GameScene"
 import { BombFish } from "../units/fishes/BombFish"
 import { HarpoonShark } from "../units/fishes/HarpoonShark"
 import { PaddleShark } from "../units/fishes/PaddleShark"
-import { Unit } from "../units/Unit"
-import { randomInt } from "../../utils/random"
 
 export class FishHut extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
         super(scene, x, y, altitudeLevel, factionId)
+        ;(scene as GameScene).gameState.fishHutCapacity.max += this.getCapacity()
         this.init()
     }
 
@@ -30,6 +31,9 @@ export class FishHut extends Building {
     getMaxHp(): number {
         return FISH_HUT_PROPERTIES.MAX_HP
     }
+    getCapacity(): number {
+        return FISH_HUT_PROPERTIES.CAPACITY
+    }
     getHpBarTopDistanceRatio(): number {
         return FISH_HUT_HP_BAR.topDistanceRatio
     }
@@ -40,17 +44,18 @@ export class FishHut extends Building {
         this.play(FISH_HUT_ANIMATION.key, true)
     }
     update(): void {}
-    spawnUnit(unitType: UnitType): Unit {
-        let unit: Unit
-        if(unitType === "BOMB_FISH")
-            unit = new BombFish(this.scene, this.x, this.y, 0, this.factionId)
-        else if(unitType === "HARPOON_SHARK")
-            unit = new HarpoonShark(this.scene, this.x, this.y, 0, this.factionId)
-        else if(unitType === "PADDLE_SHARK")
-            unit = new PaddleShark(this.scene, this.x, this.y, 0, this.factionId)
-        else throw new Error("Invalid Unit Type")
-        const random = randomInt(-1, 1)
-        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
-        return unit
+    spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        return this.trySpawnUnit(unitType, FISH_HUT_PROPERTIES)
+    }
+    protected createUnit(unitType: UnitType): Unit {
+        if(unitType === "BOMB_FISH") return new BombFish(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "HARPOON_SHARK") return new HarpoonShark(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "PADDLE_SHARK") return new PaddleShark(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        throw new Error("Invalid Unit Type")
+    }
+    protected releaseCapacity(): void {
+        const gameState = (this.scene as GameScene).gameState
+        gameState.fishHutCapacity.max -= this.getCapacity()
+        gameState.logGameState()
     }
 }

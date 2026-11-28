@@ -6,17 +6,18 @@ import { CAVE_PROPERTIES } from "../../configs/properties/building"
 import { CAVE_HP_BAR } from "../../ui/hp_bar/config/buildings"
 import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
+import { Unit } from "../units/Unit"
+import { GameScene } from "../../scenes/GameScene"
 import { Bear } from "../units/animals/Bear"
 import { Lizard } from "../units/animals/Lizard"
 import { Snake } from "../units/animals/Snake"
 import { Spider } from "../units/animals/Spider"
 import { Turtle } from "../units/animals/Turtle"
-import { Unit } from "../units/Unit"
-import { randomInt } from "../../utils/random"
 
 export class Cave extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
         super(scene, x, y, altitudeLevel, factionId)
+        ;(scene as GameScene).gameState.caveCapacity.max += this.getCapacity()
         this.init()
     }
 
@@ -32,6 +33,9 @@ export class Cave extends Building {
     getMaxHp(): number {
         return CAVE_PROPERTIES.MAX_HP
     }
+    getCapacity(): number {
+        return CAVE_PROPERTIES.CAPACITY
+    }
     getHpBarTopDistanceRatio(): number {
         return CAVE_HP_BAR.topDistanceRatio
     }
@@ -46,21 +50,20 @@ export class Cave extends Building {
     update(): void {
 
     }
-    spawnUnit(unitType: UnitType): Unit {
-        let unit: Unit
-        if(unitType == "BEAR")
-            unit = new Bear(this.scene, this.x, this.y, 0, this.factionId)
-        else if(unitType == "SNAKE")
-            unit = new Snake(this.scene, this.x, this.y, 0, this.factionId)
-        else if(unitType == "SPIDER")
-            unit = new Spider(this.scene, this.x, this.y, 0, this.factionId)
-        else if(unitType == "TURTLE")
-            unit = new Turtle(this.scene, this.x, this.y, 0, this.factionId)
-        else if(unitType == "LIZARD")
-            unit = new Lizard(this.scene, this.x, this.y, 0, this.factionId)
-        else throw new Error("Invalid Unit Type")
-        const random = randomInt(-1, 1)
-        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
-        return unit
+    spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        return this.trySpawnUnit(unitType, CAVE_PROPERTIES)
+    }
+    protected createUnit(unitType: UnitType): Unit {
+        if(unitType === "BEAR") return new Bear(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "LIZARD") return new Lizard(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "SNAKE") return new Snake(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "SPIDER") return new Spider(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "TURTLE") return new Turtle(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        throw new Error("Invalid Unit Type")
+    }
+    protected releaseCapacity(): void {
+        const gameState = (this.scene as GameScene).gameState
+        gameState.caveCapacity.max -= this.getCapacity()
+        gameState.logGameState()
     }
 }

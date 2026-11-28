@@ -9,6 +9,7 @@ import { MeleeUnit } from '../MeleeUnit';
 export class TorchGoblin extends MeleeUnit {
     protected hp = TORCH_GOBLIN_PROPERTIES.MAX_HP
     formationTier = TORCH_GOBLIN_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "TORCH_GOBLIN" as const }
 
     constructor(
         scene: Phaser.Scene,

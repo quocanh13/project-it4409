@@ -5,10 +5,10 @@ import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { HOUSE3_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
-import { UNIT_COLOR, UnitType } from '../../types/units';
-import { Pawn } from '../units/soldiers/Pawn';
+import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
-import { randomInt } from '../../utils/random';
+import { GameScene } from '../../scenes/GameScene';
+import { Pawn } from '../units/soldiers/Pawn';
 
 
 export class House3 extends Building {
@@ -23,6 +23,7 @@ export class House3 extends Building {
         color: BuildingColor
     ) {
         super(scene, x, y, altitudeLevel, factionId)
+        ;(scene as GameScene).gameState.houseCapacity.max += this.getCapacity()
         this.color = color
         this.init()
     }
@@ -39,6 +40,9 @@ export class House3 extends Building {
     getMaxHp() {
         return HOUSE3_PROPERTIES.MAX_HP
     }
+    getCapacity(): number {
+        return HOUSE3_PROPERTIES.CAPACITY
+    }
     getHpBarTopDistanceRatio(): number {
         return HOUSE3_HP_BAR.topDistanceRatio
     }
@@ -48,14 +52,16 @@ export class House3 extends Building {
     update(): void {
         
     }
-    spawnUnit(unitType: UnitType): Unit {
-        const colorIndex = randomInt(0, 4)
-        let unit: Unit
-        if(unitType == "PAWN")
-            unit = new Pawn(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
-        else throw new Error("Invalid Unit Type")
-        const random = randomInt(-1, 1)
-        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
-        return unit
+    spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        return this.trySpawnUnit(unitType, HOUSE3_PROPERTIES)
+    }
+    protected createUnit(unitType: UnitType): Unit {
+        if(unitType !== "PAWN") throw new Error("Invalid Unit Type")
+        return new Pawn(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+    }
+    protected releaseCapacity(): void {
+        const gameState = (this.scene as GameScene).gameState
+        gameState.houseCapacity.max -= this.getCapacity()
+        gameState.logGameState()
     }
 }

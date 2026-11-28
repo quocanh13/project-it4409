@@ -5,10 +5,10 @@ import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { MONASTERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
-import { UNIT_COLOR, UnitType } from '../../types/units';
-import { Monk } from '../units/soldiers/Monk';
+import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
-import { randomInt } from '../../utils/random';
+import { GameScene } from '../../scenes/GameScene';
+import { Monk } from '../units/soldiers/Monk';
 
 
 export class Monastery extends Building {
@@ -23,6 +23,7 @@ export class Monastery extends Building {
         color: BuildingColor
     ) {
         super(scene, x, y, altitudeLevel, factionId)
+        ;(scene as GameScene).gameState.monasteryCapacity.max += this.getCapacity()
         this.color = color
         this.init()
     }
@@ -39,6 +40,9 @@ export class Monastery extends Building {
     getMaxHp() {
         return MONASTERY_PROPERTIES.MAX_HP
     }
+    getCapacity(): number {
+        return MONASTERY_PROPERTIES.CAPACITY
+    }
     getHpBarTopDistanceRatio(): number {
         return MONASTERY_HP_BAR.topDistanceRatio
     }
@@ -49,14 +53,16 @@ export class Monastery extends Building {
     update(): void {
         
     }
-    spawnUnit(unitType: UnitType): Unit {
-        const colorIndex = randomInt(0, 4)
-        let unit: Unit
-        if(unitType == "MONK")
-            unit = new Monk(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
-        else throw new Error("Invalid Unit Type")
-        const random = randomInt(-1, 1)
-        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
-        return unit
+    spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        return this.trySpawnUnit(unitType, MONASTERY_PROPERTIES)
+    }
+    protected createUnit(unitType: UnitType): Unit {
+        if(unitType !== "MONK") throw new Error("Invalid Unit Type")
+        return new Monk(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+    }
+    protected releaseCapacity(): void {
+        const gameState = (this.scene as GameScene).gameState
+        gameState.monasteryCapacity.max -= this.getCapacity()
+        gameState.logGameState()
     }
 }

@@ -7,9 +7,13 @@ import { CASTLE_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UnitType } from '../../types/units';
 import { RangedBuilding } from './RangedBuilding';
+import { Unit } from '../units/Unit';
 
 
 export class Castle extends RangedBuilding {
+    spawnUnit(unitType: UnitType): 'GOLD' | 'MEAT' | 'WOOD' | 'CAPACITY' | Unit {
+        return "CAPACITY"
+    }
     private color: BuildingColor
     protected availablePositions: OnRangedBuildingPostion[];
 
@@ -131,9 +135,6 @@ export class Castle extends RangedBuilding {
         return CASTLE_HP_BAR
     }
     update(): void {
-        
-    }
-    spawnUnit(_unitType: UnitType): void {
         
     }
 }

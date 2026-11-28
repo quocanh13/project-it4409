@@ -6,14 +6,16 @@ import { GOBLIN_HUT_PROPERTIES } from "../../configs/properties/building"
 import { GOBLIN_HUT_HP_BAR } from "../../ui/hp_bar/config/buildings"
 import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
+import { Unit } from "../units/Unit"
+import { GameScene } from "../../scenes/GameScene"
 import { SpearGoblin } from "../units/elves/SpearGoblin"
 import { TorchGoblin } from "../units/elves/TorchGoblin"
-import { Unit } from "../units/Unit"
-import { randomInt } from "../../utils/random"
+import { Minotaur } from "../units/elves/Minotaur"
 
 export class GoblinHut extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
         super(scene, x, y, altitudeLevel, factionId)
+        ;(scene as GameScene).gameState.goblinHutCapacity.max += this.getCapacity()
         this.init()
     }
 
@@ -29,6 +31,9 @@ export class GoblinHut extends Building {
     getMaxHp(): number {
         return GOBLIN_HUT_PROPERTIES.MAX_HP
     }
+    getCapacity(): number {
+        return GOBLIN_HUT_PROPERTIES.CAPACITY
+    }
     getHpBarTopDistanceRatio(): number {
         return GOBLIN_HUT_HP_BAR.topDistanceRatio
     }
@@ -39,15 +44,18 @@ export class GoblinHut extends Building {
         this.play(GOBLIN_HUT_ANIMATION.key, true)
     }
     update(): void {}
-    spawnUnit(unitType: UnitType): Unit {
-        let unit: Unit
-        if(unitType === "SPEAR_GOBLIN")
-            unit = new SpearGoblin(this.scene, this.x, this.y, 0, this.factionId)
-        else if(unitType === "TORCH_GOBLIN")
-            unit = new TorchGoblin(this.scene, this.x, this.y, 0, this.factionId)
-        else throw new Error("Invalid Unit Type")
-        const random = randomInt(-1, 1)
-        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
-        return unit
+    spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        return this.trySpawnUnit(unitType, GOBLIN_HUT_PROPERTIES)
+    }
+    protected createUnit(unitType: UnitType): Unit {
+        if(unitType === "SPEAR_GOBLIN") return new SpearGoblin(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "TORCH_GOBLIN") return new TorchGoblin(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "MINOTAUR") return new Minotaur(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        throw new Error("Invalid Unit Type")
+    }
+    protected releaseCapacity(): void {
+        const gameState = (this.scene as GameScene).gameState
+        gameState.goblinHutCapacity.max -= this.getCapacity()
+        gameState.logGameState()
     }
 }

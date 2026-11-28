@@ -16,6 +16,7 @@ import { MeleeUnit } from '../MeleeUnit';
 export class SpearGoblin extends MeleeUnit {
     protected hp = SPEAR_GOBLIN_PROPERTIES.MAX_HP
     formationTier = SPEAR_GOBLIN_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "SPEAR_GOBLIN" as const }
     private attackVariant: "FAST" | "STRONG" = "FAST"
 
     constructor(

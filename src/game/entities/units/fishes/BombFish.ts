@@ -12,6 +12,7 @@ import { RangedUnit } from '../RangedUnit';
 export class BombFish extends RangedUnit {
     protected hp = BOMB_FISH_PROPERTIES.MAX_HP
     formationTier = BOMB_FISH_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "BOMB_FISH" as const }
 
     constructor(
         scene: Phaser.Scene,
@@ -49,7 +50,7 @@ export class BombFish extends RangedUnit {
         return BOMB_FISH_PROPERTIES.ATTACK_DELAY
     }
     getLaunchFrame(): number {
-        return BOMB_FISH_PROPERTIES.SHOOT_FRAME
+        return BOMB_FISH_PROPERTIES.PROJECTILE_FRAME
     }
     playIdle(){
         this.play(BOMB_FISH_ANIMATIONS.IDLE.key, true)
@@ -72,7 +73,7 @@ export class BombFish extends RangedUnit {
         const targetY = target.y
         const a = calculateAlphaByTime(
             this.x, this.y, targetX, targetY,
-            Bomb.ACCELERATION_Y, BOMB_FISH_PROPERTIES.BOMB_FLYING_DURATION
+            Bomb.ACCELERATION_Y, BOMB_FISH_PROPERTIES.PROJECTILE_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
         const bomb = new Bomb(this.scene, this, this.factionId);

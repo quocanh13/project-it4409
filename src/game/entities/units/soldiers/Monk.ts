@@ -3,7 +3,6 @@ import { MONK_SPRITESHEETS, MONK_BASE_SPRITESHEET } from '../../../configs/sprit
 import { MONK_ANIMATIONS } from '../../../configs/animations/units/monk';
 import { MonkColor } from '../../../types/units';
 import { MONK_PROPERTIES } from '../../../configs/properties/units';
-import { MeleeUnit } from '../MeleeUnit';
 import { Unit } from '../Unit';
 import { Entity } from '../../Entity';
 import { MONK_HP_BAR } from '../../../ui/hp_bar/config/units';
@@ -11,10 +10,12 @@ import { SpritesheetConfig } from '../../../types/configs';
 import { MonkUseAbilityState } from '../states/MonkState';
 import { MonkHeal } from '../../../effects/MonkHeal';
 import { RangedUnit } from '../RangedUnit';
+import { randomInt } from '../../../utils/random';
 
 export class Monk extends RangedUnit {
     protected hp = MONK_PROPERTIES.MAX_HP
     formationTier = MONK_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "MONK" as const }
     private color!: MonkColor
 
     private healTarget?: Unit
@@ -26,9 +27,17 @@ export class Monk extends RangedUnit {
         y: number,
         altitudeLevel: number,
         factionId: number,
-        color: MonkColor
+        color?: MonkColor
     ) {
         super(scene, x, y, altitudeLevel, factionId);
+        if(!color){
+            const random = randomInt(0, 4)
+            if(random == 0) color = "BLACK"
+            else if(random == 1) color = "BLUE"
+            else if(random == 2) color = "PURPLE"
+            else if(random == 3) color = "RED"
+            else color = "YELLOW"
+        }
         this.color = color
         this.init()
     }

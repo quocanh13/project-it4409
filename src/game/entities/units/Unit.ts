@@ -3,11 +3,11 @@ import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
-import { CALL_FOR_HELP_DELAY, CALL_FOR_HELP_RANGE, DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
-import { ApproachingTargetState, DeathState, IdleState, MoveState, UnitState, UseAbilityState } from "./states/UnitState"
+import { CALL_FOR_HELP_RANGE, DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
+import { DeathState, IdleState, MoveState, UnitState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
-import { Pawn } from "./soldiers/Pawn"
+import { UnitType } from "../../types/units"
 
 export abstract class Unit extends CombatEntity{
     public unitState!: UnitState
@@ -26,6 +26,7 @@ export abstract class Unit extends CombatEntity{
     abstract getSpeed(): number
     abstract getUseAbilityRange(): number
     abstract getUseAbilityDelay(): number
+    abstract getUnitType(): UnitType
     
     abstract playIdle(): void
     abstract playMove(): void
@@ -102,15 +103,29 @@ export abstract class Unit extends CombatEntity{
             for(const object of faction.entities.getChildren())
                 candidates.push(object as Entity)
         }
-        if(candidates.length === 0) return undefined
+        const validTargets = candidates.filter(
+            (entity) =>
+                entity instanceof TargetType &&
+                this.isTargetInRange(entity, range) &&
+                this.isValidTarget(entity)
+        )
+        if(validTargets.length === 0) return undefined
 
-        const maxAttempts = candidates.length * 2
-        for(let attempt = 0; attempt < maxAttempts; attempt++){
-            const entity = candidates[Phaser.Math.Between(0, candidates.length - 1)]
-            if(entity instanceof TargetType && this.isTargetInRange(entity, range) && this.isValidTarget(entity)) 
-                return entity
-        }
-        return undefined
+        const combatTargets = validTargets.filter(
+            (entity): entity is CombatEntity => entity instanceof CombatEntity
+        )
+        const targetsWithFormation = combatTargets.length > 0 ? combatTargets : validTargets
+        const lowestFormationTier = Math.min(
+            ...targetsWithFormation.map((target) =>
+                target instanceof CombatEntity ? target.formationTier : Infinity
+            )
+        )
+        const preferredTargets = targetsWithFormation.filter(
+            (target) =>
+                !(target instanceof CombatEntity) ||
+                target.formationTier === lowestFormationTier
+        )
+        return preferredTargets[Phaser.Math.Between(0, preferredTargets.length - 1)]
     }
     useAbilityOnTarget(target: Entity): boolean {
         return target.takeDamage(this)
@@ -155,6 +170,8 @@ export abstract class Unit extends CombatEntity{
         this.unitState?.exit()
         this.hpBar?.destroy()
         this.active = false
+        const gameScene = this.scene as GameScene
+        gameScene.gameState.returnCapacity(this.getUnitType())
         super.destroy(fromScene)
     }
     changeState(unitState: UnitState){

@@ -10,10 +10,12 @@ import { ARCHER_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { RangedUnit } from '../RangedUnit';
 import { GRAVITY } from '../../../configs/game';
+import { randomInt } from '../../../utils/random';
 
 export class Archer extends RangedUnit {
     protected hp = ARCHER_PROPERTIES.MAX_HP
     formationTier = ARCHER_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "ARCHER" as const }
     damage = ARCHER_PROPERTIES.DAMAGE
     private color!: ArcherColor
 
@@ -23,9 +25,17 @@ export class Archer extends RangedUnit {
         y: number,
         altitudeLevel: number,
         factionId: number,
-        color: ArcherColor
+        color?: ArcherColor
     ) {
         super(scene, x, y, altitudeLevel, factionId);
+        if(!color){
+            const random = randomInt(0, 4)
+            if(random == 0) color = "BLACK"
+            else if(random == 1) color = "BLUE"
+            else if(random == 2) color = "PURPLE"
+            else if(random == 3) color = "RED"
+            else color = "YELLOW"
+        }
         this.color = color
         this.init()
     }
@@ -55,7 +65,7 @@ export class Archer extends RangedUnit {
         return ARCHER_PROPERTIES.ATTACK_DELAY
     }
     getLaunchFrame(): number {
-        return 6
+        return ARCHER_PROPERTIES.PROJECTILE_FRAME
     }
     playIdle(){
         this.play(ARCHER_ANIMATIONS[this.color]["IDLE"].key, true)
@@ -78,7 +88,7 @@ export class Archer extends RangedUnit {
         const targetY = target.y
         const a = calculateAlphaByTime(
             this.x, this.y, targetX, targetY, 
-            GRAVITY, ARCHER_PROPERTIES.ARROW_FLYING_DURATION
+            GRAVITY, ARCHER_PROPERTIES.PROJECTILE_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
         const arrow = new ArcherArrow(this.scene, this, this.factionId);

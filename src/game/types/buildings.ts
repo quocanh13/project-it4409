@@ -17,7 +17,7 @@ export type BuildingType = typeof BUILDING_TYPE[number]
 
 export interface BuildingProperty {
     MAX_HP: number,
-    MAX_CAPACITY: number,
+    CAPACITY: number,
     CAN_SPAWN: UnitType[]
 }
 

@@ -9,6 +9,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 export class Imp extends FlyingUnit {
     protected hp = IMP_PROPERTIES.MAX_HP
     formationTier = IMP_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "IMP" as const }
 
     constructor(
         scene: Phaser.Scene,

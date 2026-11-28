@@ -9,6 +9,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 export class Skull extends MeleeUnit {
     protected hp = SKULL_PROPERTIES.MAX_HP
     formationTier = SKULL_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "SKULL" as const }
 
     constructor(
         scene: Phaser.Scene,

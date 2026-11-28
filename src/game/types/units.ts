@@ -80,7 +80,22 @@ export const CAVEBORN_ACTION = [
     "GUARD_OUT"
 ] as const
 export type CavebornAction = typeof CAVEBORN_ACTION[number]
-
+export type BaseUnitProperty = {
+    MAX_HP: number,
+    DAMAGE: number,
+    ATTACK_RANGE: number,
+    SPEED: number,
+    ATTACK_DELAY: number,
+    FORMATION_TIER: number,
+    CAPACITY: number,
+    MEAT: number,
+    GOLD: number,
+    WOOD: number
+}
+export type RangedUnitProperty = BaseUnitProperty & {
+    PROJECTILE_FLYING_DURATION: number,
+    PROJECTILE_FRAME: number
+}
 export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE", "GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH", "PADDLE_SHARK", "SPEAR_GOBLIN", "TORCH_GOBLIN", "BAT", "BEE", "IMP"] as const
 export type UnitType = typeof UNIT_TYPES[number]
 

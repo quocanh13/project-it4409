@@ -115,7 +115,7 @@ export class GameScene extends Scene {
         // new Bat(this, 1150, 500, 1, 2)
         // new Bee(this, 1200, 500, 1, 1)
         // new Imp(this, 1250, 500, 1, 2)
-        new GoblinHut(this, 1450, 550, 0, 2)
+        const goblinHut = new GoblinHut(this, 1450, 550, 0, 2)
         new WoodenFence(this, 1380, 550, 0, 2)
         new FishHut(this, 1450, 750, 0, 1)
         new PirateTower(this, 1550, 750, 0, 1)
@@ -126,8 +126,11 @@ export class GameScene extends Scene {
         const house1 = new House1(this, 900, 300, 0, 1, "RED")
         const tower = new Tower(this, 900, 500, 0, 2, "BLUE")
         
-        barrack.spawnUnit("WARRIOR")
-        archery.spawnUnit("ARCHER")
+        for(let i = 0; i < 5; i++){
+            barrack.spawnUnit("WARRIOR")
+            archery.spawnUnit("ARCHER")
+            goblinHut.spawnUnit("MINOTAUR")
+        }
         for(let i = 0; i < 10; i++){
             (new BombFish(this, 800, 700, 0, 2)).changeToOnRangedBuildingState(castle);
             (new HarpoonShark(this, 950, 700, 0, 1)).changeToOnRangedBuildingState(castle)

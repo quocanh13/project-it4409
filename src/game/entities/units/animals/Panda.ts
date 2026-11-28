@@ -9,6 +9,7 @@ import { SpritesheetConfig } from '../../../types/configs';
 export class Panda extends MeleeUnit {
     protected hp = PANDA_PROPERTIES.MAX_HP
     formationTier = PANDA_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "PANDA" as const }
 
     constructor(
         scene: Phaser.Scene,

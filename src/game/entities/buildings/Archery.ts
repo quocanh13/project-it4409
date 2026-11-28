@@ -5,11 +5,10 @@ import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { ARCHERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
-import { UNIT_COLOR, UnitType } from '../../types/units';
-import { Archer } from '../units/soldiers/Archer';
+import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
-import { randomInt } from '../../utils/random';
-
+import { GameScene } from '../../scenes/GameScene';
+import { Archer } from '../units/soldiers/Archer';
 
 export class Archery extends Building {
     private color: BuildingColor
@@ -23,6 +22,8 @@ export class Archery extends Building {
         color: BuildingColor
     ) {
         super(scene, x, y, altitudeLevel, factionId)
+        const gameScene = this.scene as GameScene
+        gameScene.gameState.archeryCapacity.max += ARCHERY_PROPERTIES.CAPACITY
         this.color = color
         this.init()
     }
@@ -39,6 +40,9 @@ export class Archery extends Building {
     getMaxHp() {
         return ARCHERY_PROPERTIES.MAX_HP
     }
+    getCapacity(): number {
+        return ARCHERY_PROPERTIES.CAPACITY
+    }
     getHpBarTopDistanceRatio(): number {
         return ARCHERY_HP_BAR.topDistanceRatio
     }
@@ -48,14 +52,16 @@ export class Archery extends Building {
     update(): void {
         
     }
-    spawnUnit(unitType: UnitType): Unit {
-        const colorIndex = randomInt(0, 4)
-        let unit: Unit
-        if(unitType == "ARCHER")
-            unit = new Archer(this.scene, this.x, this.y, 0, this.factionId, UNIT_COLOR[colorIndex])
-        else throw new Error("Invalid Unit Type")
-        const random = randomInt(-1, 1)
-        unit.changeToMoveSate(this.x + this.body!.halfWidth/2*random, this.y + this.body!.halfHeight)
-        return unit
+    spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        return this.trySpawnUnit(unitType, ARCHERY_PROPERTIES)
+    }
+    protected createUnit(unitType: UnitType): Unit {
+        if(unitType !== "ARCHER") throw new Error("Invalid Unit Type")
+        return new Archer(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+    }
+    protected releaseCapacity(): void {
+        const gameState = (this.scene as GameScene).gameState
+        gameState.archeryCapacity.max -= this.getCapacity()
+        gameState.logGameState()
     }
 }
