@@ -70,25 +70,57 @@ export abstract class RangedUnit extends Unit{
         } else this.changeToUseAbilityState(attacker, true)
         return false 
     }
-    canHelp(unit: Unit): boolean {
-        return this.unitState instanceof IdleState
+    canHelp(enemy: Unit): boolean {
+        if(this.unitState instanceof IdleState) return true
+        // A unit already fighting only switches target for a more important (lower tier) enemy
+        if(this.unitState instanceof UseAbilityState){
+            const target = this.unitState.getTarget()
+            if(!(target instanceof CombatEntity)) return false
+            return enemy.formationTier < target.formationTier
+        }
+        return false
+    }
+    getRangedBuilding(): RangedBuilding | undefined{
+        const unitState = this.unitState
+        if(
+            unitState instanceof OnRangedBuildingState ||
+            unitState instanceof OnRangedBuildingUseAbilityState
+        ) return unitState.rangedBuilding
+        return undefined
+    }
+    isOnRangedBuilding(): boolean{
+        return this.getRangedBuilding() !== undefined
     }
     changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
         const useAbilityState = new RangedUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
         this.changeState(useAbilityState)
     }
+    private getCurrentBuildingState(building: RangedBuilding):
+        OnRangedBuildingState | OnRangedBuildingUseAbilityState | undefined{
+        const unitState = this.unitState
+        if(
+            (unitState instanceof OnRangedBuildingState || unitState instanceof OnRangedBuildingUseAbilityState) &&
+            unitState.rangedBuilding === building
+        ) return unitState
+        return undefined
+    }
     changeToOnRangedBuildingState(building: RangedBuilding){
         const onTowerState = new OnRangedBuildingState(this, building)
-        this.changeState(onTowerState)
+        const currentState = this.getCurrentBuildingState(building)
+        if(!currentState) return this.changeState(onTowerState)
+
+        // The unit is already standing on this building: keep its reserved position
+        currentState.exit(false)
+        this.unitState = onTowerState
+        this.unitState.enter()
     }
     changeToOnRangedBuildingUseAbility(target: Entity, building: RangedBuilding, isFindNewTarget = false){
         const state = new OnRangedBuildingUseAbilityState(this, target, building, isFindNewTarget)
-        if(this.unitState instanceof OnRangedBuildingState)
-            this.unitState.exit(false)
-        else if(this.unitState instanceof OnRangedBuildingUseAbilityState)
-            this.unitState.exit()
-        else
-            return this.changeToUseAbilityState(target, true, isFindNewTarget)
+        const currentState = this.getCurrentBuildingState(building)
+        if(!currentState) return this.changeToUseAbilityState(target, true, isFindNewTarget)
+
+        // Keep the reserved position so the unit never steps off the building
+        currentState.exit(false)
         this.unitState = state
         this.unitState.enter()
     }
@@ -101,7 +133,10 @@ export abstract class RangedUnit extends Unit{
         if(target instanceof RangedBuilding)
             return this.changeToOnRangedBuildingState(target)
         if(target instanceof Unit || target instanceof Building){
-            if(this.unitState instanceof OnRangedBuildingState)
+            if(
+                this.unitState instanceof OnRangedBuildingState ||
+                this.unitState instanceof OnRangedBuildingUseAbilityState
+            )
                 return this.changeToOnRangedBuildingUseAbility(target, this.unitState.rangedBuilding, true)
             else
                 return this.changeToUseAbilityState(target, true, true)

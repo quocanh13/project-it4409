@@ -99,7 +99,7 @@ export const GNOME_HP_BAR: HpBarConfig = {
 }
 
 export const MINOTAUR_HP_BAR: HpBarConfig = {
-    scaleX: 1.4*MINOTAUR_SPRITESHEETS.IDLE.scale,
+    scaleX: 1.8*MINOTAUR_SPRITESHEETS.IDLE.scale,
     scaleY: 2*MINOTAUR_SPRITESHEETS.IDLE.scale,
     topDistanceRatio: 0.8
 }
@@ -153,9 +153,9 @@ export const HEX_SHAMAN_HP_BAR: HpBarConfig = {
 }
 
 export const TROLL_HP_BAR: HpBarConfig = {
-    scaleX: 1.4*TROLL_SPRITESHEETS.IDLE.scale,
-    scaleY: 2*TROLL_SPRITESHEETS.IDLE.scale,
-    topDistanceRatio: 0.8
+    scaleX: 1.8*TROLL_SPRITESHEETS.IDLE.scale,
+    scaleY: 2.5*TROLL_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.7
 }
 
 export const PADDLE_SHARK_HP_BAR: HpBarConfig = {

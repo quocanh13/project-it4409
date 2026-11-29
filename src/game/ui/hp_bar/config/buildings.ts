@@ -10,7 +10,7 @@ import { HpBarConfig } from "../../../types/hp_bar"
 
 export const ARCHERY_HP_BAR: HpBarConfig = {
     scaleX: 3*BUILDINGS_SPRITESHEETS.BLACK.ARCHERY.scale,
-    scaleY: 1.4*BUILDINGS_SPRITESHEETS.BLACK.ARCHERY.scale,
+    scaleY: 1.6*BUILDINGS_SPRITESHEETS.BLACK.ARCHERY.scale,
     topDistanceRatio: 0.4
 }
 
@@ -22,8 +22,8 @@ export const BARRACKS_HP_BAR: HpBarConfig = {
 
 export const CASTLE_HP_BAR: HpBarConfig = {
     scaleX: 6*BUILDINGS_SPRITESHEETS.BLACK.CASTLE.scale,
-    scaleY: 1.4*BUILDINGS_SPRITESHEETS.BLACK.CASTLE.scale,
-    topDistanceRatio: 0.45
+    scaleY: 1.2*BUILDINGS_SPRITESHEETS.BLACK.CASTLE.scale,
+    topDistanceRatio: 0.5
 }
 
 export const CAVE_HP_BAR: HpBarConfig = {
@@ -33,33 +33,33 @@ export const CAVE_HP_BAR: HpBarConfig = {
 }
 
 export const HOUSE1_HP_BAR: HpBarConfig = {
-    scaleX: 1.6*BUILDINGS_SPRITESHEETS.BLACK.HOUSE1.scale,
-    scaleY: 1.4*BUILDINGS_SPRITESHEETS.BLACK.HOUSE1.scale,
-    topDistanceRatio: 0.5
+    scaleX: 1.8*BUILDINGS_SPRITESHEETS.BLACK.HOUSE1.scale,
+    scaleY: 1.6*BUILDINGS_SPRITESHEETS.BLACK.HOUSE1.scale,
+    topDistanceRatio: 0.55
 }
 
 export const HOUSE2_HP_BAR: HpBarConfig = {
-    scaleX: 1.6*BUILDINGS_SPRITESHEETS.BLACK.HOUSE2.scale,
-    scaleY: 1.4*BUILDINGS_SPRITESHEETS.BLACK.HOUSE2.scale,
-    topDistanceRatio: 0.5
+    scaleX: 1.8*BUILDINGS_SPRITESHEETS.BLACK.HOUSE2.scale,
+    scaleY: 1.6*BUILDINGS_SPRITESHEETS.BLACK.HOUSE2.scale,
+    topDistanceRatio: 0.55
 }
 
 export const HOUSE3_HP_BAR: HpBarConfig = {
-    scaleX: 1.6*BUILDINGS_SPRITESHEETS.BLACK.HOUSE3.scale,
-    scaleY: 1.4*BUILDINGS_SPRITESHEETS.BLACK.HOUSE3.scale,
-    topDistanceRatio: 0.5
+    scaleX: 1.8*BUILDINGS_SPRITESHEETS.BLACK.HOUSE3.scale,
+    scaleY: 1.6*BUILDINGS_SPRITESHEETS.BLACK.HOUSE3.scale,
+    topDistanceRatio: 0.55
 }
 
 export const MONASTERY_HP_BAR: HpBarConfig = {
     scaleX: 2.5*BUILDINGS_SPRITESHEETS.BLACK.MONASTERY.scale,
-    scaleY: 1.4*BUILDINGS_SPRITESHEETS.BLACK.MONASTERY.scale,
-    topDistanceRatio: 0.4
+    scaleY: 1.6*BUILDINGS_SPRITESHEETS.BLACK.MONASTERY.scale,
+    topDistanceRatio: 0.5
 }
 
 export const TOWER_HP_BAR: HpBarConfig = {
     scaleX: 2*BUILDINGS_SPRITESHEETS.BLACK.TOWER.scale,
     scaleY: 1.4*BUILDINGS_SPRITESHEETS.BLACK.TOWER.scale,
-    topDistanceRatio: 0.4
+    topDistanceRatio: 0.55
 }
 
 export const GOBLIN_HUT_HP_BAR: HpBarConfig = {

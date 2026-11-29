@@ -4,7 +4,7 @@ import { SpritesheetConfig } from "../../types/configs"
 import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
-import { DEPTH } from "../../configs/game"
+import { CALL_FOR_HELP_DELAY, DEPTH } from "../../configs/game"
 import { Entity } from "../Entity"
 import { randomInt } from "../../utils/random"
 import { BuildingProperty } from "../../types/buildings"
@@ -13,6 +13,7 @@ export abstract class Building extends CombatEntity{
     public factionId: number
     formationTier = 5
     protected hp: number = this.getMaxHp()
+    protected canCallForHelp = true
     private capacityReleased = false
 
     abstract getDefaultSpritesheet(): SpritesheetConfig
@@ -65,6 +66,11 @@ export abstract class Building extends CombatEntity{
     takeDamage(enemy: Unit){
         this.hp -= enemy.getDamage()
         this.updateHpBar()
+        if(this.canCallForHelp){
+            this.canCallForHelp = false
+            this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
+            this.callForHelp(this, enemy)
+        }
         if(this.hp <= 0){
             this.destroy()
             return true

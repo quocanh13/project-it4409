@@ -174,7 +174,8 @@ export class OnRangedBuildingState implements UnitState{
         }
         else{
             this.rangedUnit.setPosition(this.rangedBuilding.x, this.rangedBuilding.y)
-            return this.rangedUnit.changeToMoveSate(this.rangedBuilding.x - this.rangedBuilding.body!.width, this.rangedBuilding.y + this.rangedBuilding.body!.halfHeight)
+            const {x, y} = this.rangedBuilding.getNearPosition(this.rangedUnit.body!.halfHeight + 5)
+            return this.rangedUnit.changeToMoveSate(x, y)
         }
         this.rangedUnit.onRangedBuildingPostion = onRangedBuildingPostion
     }
@@ -246,13 +247,8 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
         }
     }
 
-    protected handleTargetNotInRange(){
-        if(!this.target) return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
-    }
-
-    protected handleCannotUseAbilityOnTarget(){
-        if(!this.target) return
-        if(!this.isFindNewTarget) return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
+    private findTargetInRange(): Entity | undefined{
+        if(!this.target) return undefined
         let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
         if(this.target instanceof Unit) 
             targetType = Unit
@@ -260,10 +256,30 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
             targetType = Building
         else 
             targetType = Unit
-        const target = this.unit.findTarget(targetType, this.target)
 
-        if(target) return this.unit.changeToUseAbilityState(target, this.isFindNewTarget)
+        // Only look for targets already inside the attack range, so the unit never has to leave the tower
+        return this.unit.findTarget(targetType, this.target, this.unit.getUseAbilityRange())
+    }
+
+    // Keeps the unit on the tower: either shoot another target in range, or go back to the on-building state
+    private findNewTargetOrReturnToRangedBuilding(){
+        if(!this.target || !this.isFindNewTarget)
+            return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
+
+        const target = this.findTargetInRange()
+
+        if(target) return this.unit.changeToOnRangedBuildingUseAbility(target, this.rangedBuilding, true)
         else return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
+    }
+
+    protected handleTargetNotInRange(){
+        // Target is still alive but has left the range: never chase it on foot
+        return this.findNewTargetOrReturnToRangedBuilding()
+    }
+
+    protected handleCannotUseAbilityOnTarget(){
+        // Target is dead or can no longer be attacked
+        return this.findNewTargetOrReturnToRangedBuilding()
     }
 
     enter(){
@@ -296,12 +312,18 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
     }
     update(){
     }
-    exit(){
+    exit(isResetPosition = true){
         if(this.timer) clearTimeout(this.timer)
         this.timer = undefined
 
         if(this.useAbilityCompleCallback) this.unit.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
         if(this.shootArrowCallback) this.unit.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+
+        if(isResetPosition && this.unit.onRangedBuildingPostion){
+            this.rangedBuilding.returnPosition(this.unit.onRangedBuildingPostion)
+            this.unit.onRangedBuildingPostion = undefined
+            this.unit.setDepth(DEPTH.UNIT)
+        }
 
         this.target = undefined
         this.useAbilityCompleCallback = undefined

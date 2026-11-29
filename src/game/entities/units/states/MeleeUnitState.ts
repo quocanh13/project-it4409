@@ -119,7 +119,7 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
                 this.targetX + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
             
             if(this.target instanceof Building)
-                this.destinationY = this.targetY + randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
+                this.destinationY = this.targetY + randomInt(this.target.body!.halfHeight*0.5, this.target.body!.halfHeight*0.9)
             else 
                 this.destinationY = this.targetY + randomInt(-this.target.body!.halfHeight, this.target.body!.halfHeight)
 

@@ -323,7 +323,7 @@ export const IMP_PROPERTIES: BaseUnitProperty = {
 export const HEX_SHAMAN_PROPERTIES: RangedUnitProperty = {
     MAX_HP: 300,
     SPEED: 100,
-    DAMAGE: 100,
+    DAMAGE: 500,
     ATTACK_RANGE: 320,
     ATTACK_DELAY: 1000,
     PROJECTILE_FLYING_DURATION: 1.5,

@@ -3,7 +3,7 @@ import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
-import { CALL_FOR_HELP_RANGE, DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
+import { DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
 import { DeathState, IdleState, MoveState, UnitState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
@@ -34,7 +34,7 @@ export abstract class Unit extends CombatEntity{
     abstract isTargetInRange(target?: Entity, range?: number): boolean
     abstract takeDamage(attacker: Unit): boolean
     abstract canCounter(attacker: Unit): boolean
-    abstract canHelp(unit: Unit): boolean
+    abstract canHelp(enemy: Unit): boolean
 
     abstract changeToApproachingTarget(target: Entity, isFindNewTarget: boolean): void
     abstract changeToUseAbilityState(target: Entity, isChaseTarget: boolean, isFindNewTarget: boolean): void
@@ -75,6 +75,10 @@ export abstract class Unit extends CombatEntity{
         if(!(target instanceof Unit) && !(target instanceof Building)) return false
         return true
     }
+    // A unit standing on a ranged building has to be attacked through that building
+    isOnRangedBuilding(): boolean{
+        return false
+    }
     isAlly(target: CombatEntity){
         return this.factionId === target.factionId
     }
@@ -103,12 +107,12 @@ export abstract class Unit extends CombatEntity{
             for(const object of faction.entities.getChildren())
                 candidates.push(object as Entity)
         }
-        const validTargets = candidates.filter(
-            (entity) =>
-                entity instanceof TargetType &&
-                this.isTargetInRange(entity, range) &&
-                this.isValidTarget(entity)
-        )
+        const validTargets = candidates.filter((entity) => {
+            if(!(entity instanceof TargetType) || !this.isValidTarget(entity)) return false
+            // Enemy units standing on a ranged building are attacked through the building, never picked automatically
+            if(entity instanceof Unit && !this.isAlly(entity) && entity.isOnRangedBuilding()) return false
+            return this.isTargetInRange(entity, range)
+        })
         if(validTargets.length === 0) return undefined
 
         const combatTargets = validTargets.filter(
@@ -131,18 +135,8 @@ export abstract class Unit extends CombatEntity{
         return target.takeDamage(this)
     }
 
-    helpAlly(_ally: Unit, enemy: Unit){
+    helpAlly(_ally: Entity, enemy: Unit){
         this.changeToUseAbilityState(enemy, true, false)
-    }
-    callForHelp(ally: Unit, enemy: Unit, range?: number){
-        // if(!range) range = CALL_FOR_HELP_RANGE
-        // const gameScene = this.scene as GameScene
-        // const faction = gameScene.gamePhysics.getFaction(this.factionId)
-        // for(const obj of faction.units.getChildren()){
-        //     const unit = obj as Unit
-        //     if(unit.canHelp(this) && Phaser.Math.Distance.Between(ally.x, ally.y, this.x, this.y) < CALL_FOR_HELP_RANGE) 
-        //         unit.helpAlly(this, enemy)
-        // }
     }
 
     isFullHp(){

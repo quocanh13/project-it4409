@@ -2,10 +2,9 @@ export const SCALE = 0.5
 export const GRAVITY = 400
 export const FRAMERATE_RATIO = 0.8
 export const FINDING_TARGET_RANGE = 500
-export const CALL_FOR_HELP_RANGE = 400
+export const CALL_FOR_HELP_RANGE = 2000
 export const CALL_FOR_HELP_DELAY = 5000
 
-/** Altitude level of a unit that flies above the ground (ground level is 0). */
 export const FLYING_ALTITUDE_LEVEL = 1
 
 export const DEPTH = {

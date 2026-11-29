@@ -3,7 +3,7 @@ import { CombatEntity } from "../CombatEntity";
 import { Entity } from "../Entity";
 import { RangedUnit } from "./RangedUnit";
 import { MeleeApproachingTargetState, MeleeUseAbilityState } from "./states/MeleeUnitState";
-import { OnRangedBuildingState, OnRangedBuildingUseAbilityState } from "./states/RangedUnitState";
+import { OnRangedBuildingUseAbilityState } from "./states/RangedUnitState";
 import { IdleState, MoveState, UseAbilityState } from "./states/UnitState";
 import { Unit } from "./Unit";
 
@@ -30,12 +30,20 @@ export abstract class MeleeUnit extends Unit{
         return gapX <= range
     }
 
+    protected resolveAttackTarget(target: Entity): Entity{
+        if(target instanceof RangedUnit){
+            const building = target.getRangedBuilding()
+            if(building) return building
+        }
+        return target
+    }
+
     changeToApproachingTarget(target: Entity, isFindNewTarget = false){
-        this.changeState(new MeleeApproachingTargetState(this, target, isFindNewTarget))
+        this.changeState(new MeleeApproachingTargetState(this, this.resolveAttackTarget(target), isFindNewTarget))
     }
 
     changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
-        const newState = new MeleeUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
+        const newState = new MeleeUseAbilityState(this, this.resolveAttackTarget(target), isChaseTarget, isFindNewTarget)
         this.changeState(newState)
     }
 
@@ -77,14 +85,16 @@ export abstract class MeleeUnit extends Unit{
         } else this.changeToUseAbilityState(attacker, true)
         return false 
     }
-    canHelp(unit: Unit): boolean {
-        return this.unitState instanceof IdleState
+    canHelp(enemy: Unit): boolean {
+        if(this.unitState instanceof IdleState) return true
+        if(this.unitState instanceof UseAbilityState){
+            const target = this.unitState.getTarget()
+            if(!(target instanceof CombatEntity)) return false
+            return enemy.formationTier < target.formationTier
+        }
+        return false
     }
     public onClick(target: Entity): void {
-        if(
-            target instanceof RangedUnit && 
-            (target.unitState instanceof OnRangedBuildingState || target.unitState instanceof OnRangedBuildingUseAbilityState)
-        ) return this.changeToUseAbilityState(target.unitState.rangedBuilding, true, true)
-        return this.changeToUseAbilityState(target, true, true)
+        this.changeToUseAbilityState(target, true, true)
     }
 }

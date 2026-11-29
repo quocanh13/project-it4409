@@ -15,7 +15,7 @@ const GOLD_HP_BAR_BASE = [
 export const TREE_HP_BAR: HpBarConfig[] = TREE_SPRITESHEETS.map((spritesheet) => ({
     scaleX: 1.6*spritesheet.scale,
     scaleY: 2*spritesheet.scale,
-    topDistanceRatio: 0.65
+    topDistanceRatio: 0.55
 }))
 
 export const SHEEP_HP_BAR: HpBarConfig = {

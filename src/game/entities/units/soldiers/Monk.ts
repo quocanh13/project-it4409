@@ -8,6 +8,7 @@ import { Entity } from '../../Entity';
 import { MONK_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { MonkUseAbilityState } from '../states/MonkState';
+import { IdleState } from '../states/UnitState';
 import { MonkHeal } from '../../../effects/MonkHeal';
 import { RangedUnit } from '../RangedUnit';
 import { randomInt } from '../../../utils/random';
@@ -123,7 +124,11 @@ export class Monk extends RangedUnit {
         this.healTarget = undefined
         this.changeToIdleState()
     }
-    helpAlly(ally: Unit, _enemy: Unit): void {
+    canHelp(_enemy: Unit): boolean {
+        // A healing Monk does not abandon its patient to answer a call for help
+        return this.unitState instanceof IdleState
+    }
+    helpAlly(ally: Entity, _enemy: Unit): void {
         this.changeToUseAbilityState(ally, true, false)
     }
     changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
