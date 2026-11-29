@@ -2,7 +2,7 @@ import * as Phaser from "phaser"
 import { SmallBar } from "../ui/hp_bar/SmallBar"
 import { SMALL_BAR_BASE_SPRITESHEETS } from "../configs/spritesheets/ui/small_bar"
 import { Unit } from "./units/Unit"
-import { GameScene } from "../scenes/GameScene"
+import { FOG } from "../configs/game"
 
 export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     protected abstract hp: number
@@ -20,20 +20,6 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     ){
         super(scene, x, y, texture)
         this.setInteractive({ pixelPerfect: true, alphaTolerance: 1 })
-        this.on(
-            'pointerdown',
-            (
-                _pointer: Phaser.Input.Pointer,
-                _localX: number,
-                _localY: number,
-                event: Phaser.Types.Input.EventData
-            ) => {
-                event.stopPropagation();
-
-                const gameScene = scene as GameScene;
-                gameScene.gameController.handleEntityClick(this);
-            }
-        );
         if(isCreateHpBar) this.createHpBar()
     }
 
@@ -68,6 +54,15 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
             scaleY
         )
         this.hpBar.setVisible(false)
+    }
+    /** How far (cells of the fog of war) this entity sees for its faction. */
+    getSightRange(): number {
+        return FOG.SIGHT.UNIT
+    }
+    /** Draws the entity, or hides it (and its HP bar) from a player who does not see it. */
+    setSeen(seen: boolean){
+        this.setVisible(seen)
+        this.hpBar?.setAlpha(seen ? 1 : 0)
     }
     showHpBar(){
         this.hpBar.setVisible(true)

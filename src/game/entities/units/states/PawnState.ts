@@ -135,7 +135,7 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
             this.destinationY = this.targetY + randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
 
             this.unit.faceToward(this.destinationX)
-            this.unit.moveStraightTo(this.destinationX, this.destinationY)
+            this.unit.moveTo(this.destinationX, this.destinationY)
         }
 
         const d = Phaser.Math.Distance.Between(this.destinationX, this.destinationY, this.unit.x, this.unit.y)
@@ -160,7 +160,7 @@ export class PawnCarryingResourceState implements UnitState {
         this.castleX = castle.x
         this.castleY = castle.y
         this.unit.faceToward(this.castleX)
-        this.unit.moveStraightTo(this.castleX, this.castleY) 
+        this.unit.moveTo(this.castleX, this.castleY)
     }
     update(){
         const body = this.unit.body as Phaser.Physics.Arcade.Body

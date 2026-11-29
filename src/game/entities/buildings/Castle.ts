@@ -1,3 +1,4 @@
+import { FOG } from "../../configs/game"
 import { Scene } from 'phaser';
 import { CASTLE_PROPERTIES } from '../../configs/properties/building';
 import { BUILDING_SCALES, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
@@ -112,6 +113,9 @@ export class Castle extends RangedBuilding {
         ]
     }
 
+    getSightRange(): number {
+        return FOG.SIGHT.CASTLE
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return BUILDINGS_SPRITESHEETS[this.color].CASTLE
     }

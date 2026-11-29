@@ -6,6 +6,18 @@ import { ProjectileLoader } from '../loaders/projectile';
 import { EffectLoader } from '../loaders/effect';
 import { UILoader } from '../loaders/ui';
 import { ResourceLoader } from '../loaders/resource';
+import { NavMap } from '../pathfinding/NavMap';
+import { MapLoader } from '../loaders/map';
+import { getSelectedMap, MAP_TEAMS, NO_MAP } from '../configs/maps';
+import { MapLogicData } from '../types/maps';
+import { createMapMenu } from '../ui/map_controls';
+import { Minimap } from '../ui/Minimap';
+import { FogOfWar } from '../fog/FogOfWar';
+import { CameraController } from '../camera/CameraController';
+import { WorldPoint } from '../pathfinding/NavMap';
+import { Building } from '../entities/buildings/Building';
+import { CombatEntity } from '../entities/CombatEntity';
+import { CAMERA_ZOOM, SCALE } from '../configs/game';
 import { Archer } from '../entities/units/soldiers/Archer';
 import { Monk } from '../entities/units/soldiers/Monk';
 import { Lancer } from '../entities/units/soldiers/Lancer';
@@ -50,7 +62,23 @@ import { Bee } from '../entities/units/enemies/Bee';
 import { Imp } from '../entities/units/enemies/Imp';
 import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
 
+/** Side (px) of the test field without a map. */
+const FIELD_SIZE = 5000
+/** Part of the test field its minimap shows. */
+const TEST_FIELD_VIEW = { width: 2000, height: 1300 }
+/** A world wider than this (px) is too big to show at once: see CameraControllerOptions.limit. */
+const LARGE_WORLD = 8000
+const LARGE_WORLD_MIN_ZOOM = 0.35
+/** Water units, by the names used in the map files. */
+const FISH = { harpoon: HarpoonShark, paddle: PaddleShark, bomb: BombFish }
+
 export class GameScene extends Scene {
+    private cameraController: CameraController
+    private minimap: Minimap
+    /** What each player has seen of the map, and which player is at the mouse. */
+    fog: FogOfWar
+    /** Where units can walk, and the paths around the buildings. */
+    navigation: NavMap
     gamePhysics: GamePhysics
     gameState: GameState
     gameController: GameController
@@ -68,23 +96,116 @@ export class GameScene extends Scene {
             );
         });
         this.loadSpritesheets()
+        const config = getSelectedMap()
+        if(config) MapLoader.load(this, config)
     }
 
     create() {
-        const MAP_WIDTH = 5000
-        const MAP_HEIGHT = 5000
+        const config = getSelectedMap()
+        const logic: MapLogicData | undefined = config ? this.cache.json.get(config.logicKey) : undefined
+        // Before any building is created: each one adds itself to this grid.
+        this.navigation = logic ? new NavMap(logic, logic.tile * SCALE) : NavMap.flat(FIELD_SIZE, FIELD_SIZE)
+        if(config) MapLoader.create(this, config, this.navigation)
 
-        this.physics.world.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT)
-        this.cameras.main.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT)
+        const { widthInPixels, heightInPixels } = this.navigation
+        this.physics.world.setBounds(0, 0, widthInPixels, heightInPixels)
+        this.cameras.main.setBounds(0, 0, widthInPixels, heightInPixels)
 
-        const textureKeys = this.textures.getTextureKeys()
-        console.log(textureKeys)
         this.gamePhysics = new GamePhysics(this, 2)
         this.gameController = new GameController(this)
+        this.createAnimations()
 
+        if(logic) this.createMapEntities(logic)
+        else this.createTestField()
+    }
+
+    update(time: number, delta: number) {
+        this.cameraController.update(delta)
+        this.fog.update(time)
+        this.gameController.update()
+        this.minimap.update(time)
+    }
+
+    /** Camera controls, the minimap and the menu. The view starts on `start`, F1, F2, ... show `bases`, and
+     * until a unit is selected the camera locks on `home`. */
+    private setupCamera(logic: MapLogicData | undefined, start: WorldPoint, bases: WorldPoint[], home: () => WorldPoint) {
+        const { widthInPixels, heightInPixels } = this.navigation
+        let showLock: (locked: boolean) => void = () => {}
+        this.cameraController = new CameraController(this, {
+            width: widthInPixels,
+            height: heightInPixels,
+            getFocus: () => this.gameController.getFocus() ?? home(),
+            bases,
+            limit: widthInPixels > LARGE_WORLD
+                ? { minZoom: LARGE_WORLD_MIN_ZOOM, showOverview: () => this.minimap.toggle() }
+                : undefined,
+            onLockChange: locked => showLock(locked)
+        })
+        // On the test field players 1 and 2 fight each other.
+        this.fog = new FogOfWar(this, this.gamePhysics, widthInPixels, heightInPixels, this.navigation.cellSize,
+            logic ? MAP_TEAMS : [[1], [2]])
+        // Beyond the map is as unknown as the black fog.
+        this.cameras.main.setBackgroundColor('#000000')
+        this.cameraController.setZoom(logic ? CAMERA_ZOOM.DEFAULT : 0.8)
+        this.cameras.main.centerOn(start.x, start.y)
+
+        // The test field is much bigger than what stands on it: its minimap shows the corner in use.
+        const size = logic ? { width: widthInPixels, height: heightInPixels } : TEST_FIELD_VIEW
+        this.minimap = new Minimap(this, this.cameraController, size.width, size.height, logic, () =>
+            this.gamePhysics.factions.filter(Boolean).flatMap(faction => [
+                ...faction.buildings.getChildren(), ...faction.units.getChildren()
+            ]).filter(object => object.active && this.fog.canSee(object as CombatEntity)).map(object => {
+                const entity = object as CombatEntity
+                return { x: entity.x, y: entity.y, factionId: entity.factionId, isBuilding: entity instanceof Building }
+            }), this.fog, point => this.gameController.orderAt(point))
+        showLock = createMapMenu(getSelectedMap()?.key ?? NO_MAP, this.cameraController, this.fog).showLock
+    }
+
+    /** A castle, villagers and a few soldiers at every base of the map, plus its bears and fish. */
+    private createMapEntities(logic: MapLogicData) {
+        const colours = ["BLUE", "RED", "YELLOW", "PURPLE"] as const
+        const size = this.navigation.cellSize
+        const taken = new Set<number>()
+        const spawns = [...logic.spawns].sort((a, b) => a.player - b.player)
+        const castles = spawns.map(spawn => {
+            const point = this.navigation.cellToWorld(spawn.x, spawn.y)
+            return new Castle(this, point.x, point.y, 0, spawn.player, colours[spawn.player - 1])
+        })
+        this.gameState = new GameState(this, 1, castles[0])
+
+        for(const spawn of spawns){
+            const base = this.navigation.cellToWorld(spawn.x, spawn.y)
+            const colour = colours[spawn.player - 1]
+            // A unit takes the free ground closest to its place below the castle.
+            const place = (dx: number, dy: number, create: (x: number, y: number) => void) => {
+                const found = this.navigation.findFreeSpot(base.x + dx * size, base.y + dy * size, 2, taken)
+                if(!found) return
+                for(const cell of found.cells) taken.add(cell)
+                create(found.x, found.y)
+            }
+            for(const dx of [-3, 0, 3]) place(dx, 6, (x, y) => new Pawn(this, x, y, 0, spawn.player, colour))
+            for(const dx of [-2, 2]) place(dx, 9, (x, y) => new Warrior(this, x, y, 0, spawn.player, colour))
+            place(0, 9, (x, y) => new Archer(this, x, y, 0, spawn.player, colour))
+        }
+        // Bears belong to nobody (faction 0).
+        for(const [x, y] of logic.bears){
+            const point = this.navigation.cellToWorld(x, y)
+            new Bear(this, point.x, point.y, 0, 0)
+        }
+        for(const [x, y, player, kind] of logic.fish ?? []){
+            const point = this.navigation.cellToWorld(x, y)
+            new FISH[kind](this, point.x, point.y, 0, player)
+        }
+
+        // Start on the base of player 1, a little below the castle.
+        const bases = castles.map(castle => ({ x: castle.x, y: castle.y }))
+        this.setupCamera(logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases, () => bases[0])
+    }
+
+    /** The old field without a map (?map=none), with one of nearly everything. */
+    private createTestField() {
         const castle = new Castle(this, 900, 700, 0, 1, "PURPLE")
         this.gameState = new GameState(this, 1, castle)
-        this.createAnimations()
 
         const warrior = new Warrior(this, 700, 500, 0, 2, "BLACK")
         const warrior1 = new Warrior(this, 600, 500, 0, 1, "RED")
@@ -139,8 +260,7 @@ export class GameScene extends Scene {
             new Gold(this, 800 + 100*i, 400, 0, i)
         }
 
-        this.cameras.main.startFollow(pawn, true)
-        this.cameras.main.setZoom(0.8)
+        this.setupCamera(undefined, pawn, [{ x: castle.x, y: castle.y }], () => pawn.active ? pawn : castle)
         const camera = this.cameras.main
         console.log({
             zoom: camera.zoom,

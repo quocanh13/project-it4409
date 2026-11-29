@@ -1,3 +1,4 @@
+import { MovementLayer } from "../../../pathfinding/NavMap"
 import * as Phaser from 'phaser'
 import { PADDLE_SHARK_SPRITESHEETS } from '../../../configs/spritesheets/units/fishes/paddle_shark'
 import { PADDLE_SHARK_ANIMATIONS } from '../../../configs/animations/units/paddle_shark'
@@ -21,6 +22,9 @@ export class PaddleShark extends MeleeUnit {
         this.init()
     }
 
+    getMovementLayer(): MovementLayer {
+        return "water"
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return PADDLE_SHARK_SPRITESHEETS.IDLE
     }

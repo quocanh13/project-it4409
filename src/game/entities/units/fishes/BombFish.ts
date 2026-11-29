@@ -1,3 +1,4 @@
+import { MovementLayer } from "../../../pathfinding/NavMap"
 import * as Phaser from 'phaser';
 import { BOMB_FISH_SPRITESHEETS } from '../../../configs/spritesheets/units/fishes/bomb_fish';
 import { BOMB_FISH_ANIMATIONS } from '../../../configs/animations/units/bomb_fish';
@@ -24,6 +25,9 @@ export class BombFish extends RangedUnit {
         this.init()
     }
 
+    getMovementLayer(): MovementLayer {
+        return "water"
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return BOMB_FISH_SPRITESHEETS.IDLE
     }

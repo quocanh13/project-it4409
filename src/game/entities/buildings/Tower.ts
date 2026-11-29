@@ -1,3 +1,4 @@
+import { FOG } from "../../configs/game"
 import { Scene } from 'phaser';
 import { TOWER_PROPERTIES } from '../../configs/properties/building';
 import { BUILDING_SCALES, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
@@ -52,6 +53,9 @@ export class Tower extends RangedBuilding {
         ]
     }
 
+    getSightRange(): number {
+        return FOG.SIGHT.TOWER
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return BUILDINGS_SPRITESHEETS[this.color].TOWER
     }

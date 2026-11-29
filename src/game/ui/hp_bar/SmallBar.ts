@@ -60,6 +60,14 @@ export class SmallBar {
         this.fill.setPosition(this.mid.x - (this.maxFillWidth - w)/2, this.mid.y)
     }
 
+    /** Fades the bar out independently of setVisible(), for an owner hidden by the fog of war. */
+    setAlpha(alpha: number){
+        this.start.setAlpha(alpha)
+        this.mid.setAlpha(alpha)
+        this.end.setAlpha(alpha)
+        this.fill.setAlpha(alpha)
+    }
+
     setVisible(visible: boolean){
         this.start.setVisible(visible)
         this.mid.setVisible(visible)

@@ -23,7 +23,7 @@ export class RangedUnitApproachTargetState extends ApproachingTargetState{
             this.destinationY = this.targetY
 
             this.unit.faceToward(this.destinationX)
-            this.unit.moveStraightTo(this.destinationX, this.destinationY)
+            this.unit.moveTo(this.destinationX, this.destinationY)
         }
 
         const d = Phaser.Math.Distance.Between(this.destinationX, this.destinationY, this.unit.x, this.unit.y)

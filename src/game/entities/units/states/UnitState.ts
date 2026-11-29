@@ -30,14 +30,15 @@ export class MoveState implements UnitState {
     ) {}
     enter(){ 
         this.unit.faceToward(this.x)
-        this.unit.moveStraightTo(this.x, this.y) 
+        this.unit.moveTo(this.x, this.y)
     }
     update(){
         const body = this.unit.body as Phaser.Physics.Arcade.Body
 
         const distance = Phaser.Math.Distance.Between(body.center.x, body.center.y, this.x, this.y)
 
-        if(distance <= 10){
+        // The path of an unreachable destination ends short of it: the move is over there too.
+        if(distance <= 10 || this.unit.isAtPathEnd()){
             if(this.onMoveComplete)
                 this.onMoveComplete(this.unit)
             else
@@ -46,6 +47,35 @@ export class MoveState implements UnitState {
     }
     exit(): void {
         this.unit.setVelocity(0, 0)
+    }
+}
+
+/** How often (ms) an attack-moving unit looks around for enemies. */
+const LOOK_INTERVAL = 250
+
+/**
+ * Walking to a point while ready to fight: the unit engages the closest enemy its team can see within its
+ * sight, and walks on to the point once that enemy is gone.
+ */
+export class AttackMoveState extends MoveState {
+    private nextLook = 0
+
+    constructor(private attacker: Unit, private goalX: number, private goalY: number) {
+        super(attacker, goalX, goalY)
+    }
+
+    update(){
+        const now = this.attacker.scene.time.now
+        if(now >= this.nextLook){
+            this.nextLook = now + LOOK_INTERVAL
+            const enemy = this.attacker.findEnemyInSight()
+            if(enemy){
+                // Remembered by the unit: it comes back to this order when it has nothing left to do.
+                this.attacker.resumeOrder = { x: this.goalX, y: this.goalY }
+                return this.attacker.changeToUseAbilityState(enemy, true, false)
+            }
+        }
+        super.update()
     }
 }
 

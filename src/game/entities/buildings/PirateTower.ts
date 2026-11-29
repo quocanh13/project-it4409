@@ -1,3 +1,4 @@
+import { FOG } from "../../configs/game"
 import * as Phaser from "phaser"
 import { Building } from "./Building"
 import {
@@ -19,6 +20,9 @@ export class PirateTower extends Building {
         this.init()
     }
 
+    getSightRange(): number {
+        return FOG.SIGHT.TOWER
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return PIRATE_TOWER_GROUND_SPRITESHEET
     }

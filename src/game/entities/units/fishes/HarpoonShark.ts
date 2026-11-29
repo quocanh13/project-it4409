@@ -1,3 +1,4 @@
+import { MovementLayer } from "../../../pathfinding/NavMap"
 import * as Phaser from 'phaser';
 import { HARPOON_SHARK_SPRITESHEETS } from '../../../configs/spritesheets/units/fishes/harpoon_shark';
 import { HARPOON_SHARK_ANIMATIONS } from '../../../configs/animations/units/harpoon_shark';
@@ -24,6 +25,9 @@ export class HarpoonShark extends RangedUnit {
         this.init()
     }
 
+    getMovementLayer(): MovementLayer {
+        return "water"
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return HARPOON_SHARK_SPRITESHEETS.IDLE
     }
