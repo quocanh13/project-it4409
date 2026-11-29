@@ -42,6 +42,8 @@ export class GameState{
         "PADDLE_SHARK": this.fishHutCapacity,
         "SPEAR_GOBLIN": this.goblinHutCapacity,
         "TORCH_GOBLIN": this.goblinHutCapacity,
+        "HEX_SHAMAN": this.goblinHutCapacity,
+        "TROLL": this.goblinHutCapacity,
         "SKULL": this.goblinHutCapacity,
         "MINOTAUR": this.goblinHutCapacity
     }

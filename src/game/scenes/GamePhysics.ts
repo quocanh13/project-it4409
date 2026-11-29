@@ -30,18 +30,28 @@ export class GamePhysics{
         const faction = new Faction(factionId, this.scene)
         this.factions[factionId] = faction
 
-        // Projectiles of a faction can only hit entities of the other factions
+        // Projectiles of a faction can only hit units and buildings of the other factions
         for(const other of this.factions){
             if(!other || other === faction) continue
 
             this.scene.physics.add.overlap(
                 faction.projectiles,
-                other.entities,
+                other.units,
+                this.handleProjectileHit
+            )
+            this.scene.physics.add.overlap(
+                faction.projectiles,
+                other.buildings,
                 this.handleProjectileHit
             )
             this.scene.physics.add.overlap(
                 other.projectiles,
-                faction.entities,
+                faction.units,
+                this.handleProjectileHit
+            )
+            this.scene.physics.add.overlap(
+                other.projectiles,
+                faction.buildings,
                 this.handleProjectileHit
             )
         }

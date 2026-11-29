@@ -320,6 +320,34 @@ export const IMP_PROPERTIES: BaseUnitProperty = {
     WOOD: 1
 }
 
+export const HEX_SHAMAN_PROPERTIES: RangedUnitProperty = {
+    MAX_HP: 300,
+    SPEED: 100,
+    DAMAGE: 100,
+    ATTACK_RANGE: 320,
+    ATTACK_DELAY: 1000,
+    PROJECTILE_FLYING_DURATION: 1.5,
+    PROJECTILE_FRAME: 5,
+    FORMATION_TIER: 3,
+    CAPACITY: 1,
+    GOLD: 1,
+    MEAT: 1,
+    WOOD: 1
+}
+
+export const TROLL_PROPERTIES: BaseUnitProperty = {
+    MAX_HP: 2500,
+    SPEED: 60,
+    DAMAGE: 120,
+    ATTACK_RANGE: 12,
+    ATTACK_DELAY: 2500,
+    FORMATION_TIER: 1,
+    CAPACITY: 1,
+    GOLD: 1,
+    MEAT: 1,
+    WOOD: 1
+}
+
 export const UNIT_PROPERTIES: Record<UnitType, BaseUnitProperty> = {
     "ARCHER" : ARCHER_PROPERTIES,
     "WARRIOR" : WARRIOR_PROPERTIES,
@@ -342,6 +370,8 @@ export const UNIT_PROPERTIES: Record<UnitType, BaseUnitProperty> = {
     "PADDLE_SHARK": PADDLE_SHARK_PROPERTIES,
     "SPEAR_GOBLIN": SPEAR_GOBLIN_PROPERTIES,
     "TORCH_GOBLIN": TORCH_GOBLIN_PROPERTIES,
+    "HEX_SHAMAN": HEX_SHAMAN_PROPERTIES,
+    "TROLL": TROLL_PROPERTIES,
     "BAT": BAT_PROPERTIES,
     "BEE": BEE_PROPERTIES,
     "IMP": IMP_PROPERTIES

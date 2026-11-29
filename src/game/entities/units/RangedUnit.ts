@@ -55,10 +55,16 @@ export abstract class RangedUnit extends Unit{
             this.destroy()
             return true
         }
+        if(
+            this.unitState instanceof OnRangedBuildingState ||
+            this.unitState instanceof OnRangedBuildingUseAbilityState
+        ){
+            this.changeToOnRangedBuildingUseAbility(attacker, this.unitState.rangedBuilding)
+            return false
+        }
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
-                console.log(attacker.formationTier, target.formationTier)
                 this.changeToUseAbilityState(attacker, true)
             }
         } else this.changeToUseAbilityState(attacker, true)
@@ -77,8 +83,12 @@ export abstract class RangedUnit extends Unit{
     }
     changeToOnRangedBuildingUseAbility(target: Entity, building: RangedBuilding, isFindNewTarget = false){
         const state = new OnRangedBuildingUseAbilityState(this, target, building, isFindNewTarget)
-        const unitState = this.unitState as OnRangedBuildingState
-        unitState.exit(false)
+        if(this.unitState instanceof OnRangedBuildingState)
+            this.unitState.exit(false)
+        else if(this.unitState instanceof OnRangedBuildingUseAbilityState)
+            this.unitState.exit()
+        else
+            return this.changeToUseAbilityState(target, true, isFindNewTarget)
         this.unitState = state
         this.unitState.enter()
     }
