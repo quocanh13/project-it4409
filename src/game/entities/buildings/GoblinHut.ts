@@ -12,6 +12,8 @@ import { SpearGoblin } from "../units/elves/SpearGoblin"
 import { PigSpearGoblin } from "../units/elves/PigSpearGoblin"
 import { TorchGoblin } from "../units/elves/TorchGoblin"
 import { Minotaur } from "../units/elves/Minotaur"
+import { ProjectileHexShaman } from "../units/elves/ProjectileHexShaman"
+import { SpellHexShaman } from "../units/elves/SpellHexShaman"
 
 export class GoblinHut extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
@@ -52,6 +54,8 @@ export class GoblinHut extends Building {
         if(unitType === "SPEAR_GOBLIN") return new SpearGoblin(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "PIG_SPEAR_GOBLIN") return new PigSpearGoblin(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "TORCH_GOBLIN") return new TorchGoblin(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "PROJECTILE_HEX_SHAMAN") return new ProjectileHexShaman(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "SPELL_HEX_SHAMAN") return new SpellHexShaman(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "MINOTAUR") return new Minotaur(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }

@@ -19,7 +19,8 @@ import { BOMB_FISH_SPRITESHEETS } from "../../../configs/spritesheets/units/fish
 import { SPEAR_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spear_goblin"
 import { PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spear_goblin"
 import { TORCH_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/torch_goblin"
-import { HEX_SHAMAN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/hex_shaman"
+import { PROJECTILE_HEX_SHAMAN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/projectile_hex_shaman"
+import { SPELL_HEX_SHAMAN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spell_hex_shaman"
 import { TROLL_SPRITESHEETS } from "../../../configs/spritesheets/units/enemies/troll"
 import { PADDLE_SHARK_SPRITESHEETS } from "../../../configs/spritesheets/units/fishes/paddle_shark"
 import { BAT_SPRITESHEETS } from "../../../configs/spritesheets/units/enemies/bat"
@@ -153,9 +154,15 @@ export const TORCH_GOBLIN_HP_BAR: HpBarConfig = {
     topDistanceRatio: 0.8
 }
 
-export const HEX_SHAMAN_HP_BAR: HpBarConfig = {
-    scaleX: 1.4*HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
-    scaleY: 2*HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
+export const PROJECTILE_HEX_SHAMAN_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*PROJECTILE_HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*PROJECTILE_HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const SPELL_HEX_SHAMAN_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*SPELL_HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*SPELL_HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
     topDistanceRatio: 0.8
 }
 

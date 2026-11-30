@@ -32,11 +32,13 @@ import { BOMB_FISH_ANIMATIONS_ARRAY } from "../configs/animations/units/bomb_fis
 import { SPEAR_GOBLIN_SPRITESHEETS } from "../configs/spritesheets/units/elves/spear_goblin";
 import { PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS } from "../configs/spritesheets/units/elves/spear_goblin";
 import { TORCH_GOBLIN_SPRITESHEETS } from "../configs/spritesheets/units/elves/torch_goblin";
-import { HEX_SHAMAN_SPRITESHEETS } from "../configs/spritesheets/units/elves/hex_shaman";
+import { PROJECTILE_HEX_SHAMAN_SPRITESHEETS } from "../configs/spritesheets/units/elves/projectile_hex_shaman";
+import { SPELL_HEX_SHAMAN_SPRITESHEETS } from "../configs/spritesheets/units/elves/spell_hex_shaman";
 import { TROLL_SPRITESHEETS } from "../configs/spritesheets/units/enemies/troll";
 import { SPEAR_GOBLIN_ANIMATIONS_ARRAY } from "../configs/animations/units/elves/spear_goblin";
 import { TORCH_GOBLIN_ANIMATIONS_ARRAY } from "../configs/animations/units/elves/torch_goblin";
-import { HEX_SHAMAN_ANIMATIONS_ARRAY } from "../configs/animations/units/elves/hex_shaman";
+import { PROJECTILE_HEX_SHAMAN_ANIMATIONS_ARRAY } from "../configs/animations/units/elves/projectile_hex_shaman";
+import { SPELL_HEX_SHAMAN_ANIMATIONS_ARRAY } from "../configs/animations/units/elves/spell_hex_shaman";
 import { TROLL_ANIMATIONS_ARRAY } from "../configs/animations/units/enemies/troll";
 import { PADDLE_SHARK_SPRITESHEETS } from "../configs/spritesheets/units/fishes/paddle_shark";
 import { PADDLE_SHARK_ANIMATIONS_ARRAY } from "../configs/animations/units/paddle_shark";
@@ -76,7 +78,8 @@ const ENEMY_SPRITESHEETS_ARRAY: SpritesheetConfig[] = [
     ...Object.values(SPEAR_GOBLIN_SPRITESHEETS),
     ...Object.values(PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS),
     ...Object.values(TORCH_GOBLIN_SPRITESHEETS),
-    ...Object.values(HEX_SHAMAN_SPRITESHEETS),
+    ...Object.values(PROJECTILE_HEX_SHAMAN_SPRITESHEETS),
+    ...Object.values(SPELL_HEX_SHAMAN_SPRITESHEETS),
     ...Object.values(TROLL_SPRITESHEETS),
     ...Object.values(BAT_SPRITESHEETS),
     ...Object.values(BEE_SPRITESHEETS),
@@ -95,7 +98,8 @@ const ENEMY_ANIMATIONS_ARRAY: AnimationConfig[] = [
     ...PADDLE_SHARK_ANIMATIONS_ARRAY,
     ...SPEAR_GOBLIN_ANIMATIONS_ARRAY,
     ...TORCH_GOBLIN_ANIMATIONS_ARRAY,
-    ...HEX_SHAMAN_ANIMATIONS_ARRAY,
+    ...PROJECTILE_HEX_SHAMAN_ANIMATIONS_ARRAY,
+    ...SPELL_HEX_SHAMAN_ANIMATIONS_ARRAY,
     ...TROLL_ANIMATIONS_ARRAY,
     ...BAT_ANIMATIONS_ARRAY,
     ...BEE_ANIMATIONS_ARRAY,

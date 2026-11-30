@@ -42,7 +42,8 @@ import { Panda } from '../entities/units/animals/Panda';
 import { SpearGoblin } from '../entities/units/elves/SpearGoblin';
 import { PigSpearGoblin } from '../entities/units/elves/PigSpearGoblin';
 import { TorchGoblin } from '../entities/units/elves/TorchGoblin';
-import { HexShaman } from '../entities/units/elves/HexShaman';
+import { ProjectileHexShaman } from '../entities/units/elves/ProjectileHexShaman';
+import { SpellHexShaman } from '../entities/units/elves/SpellHexShaman';
 import { Troll } from '../entities/units/enemies/Troll';
 import { GoblinHut } from '../entities/buildings/GoblinHut';
 import { WoodenFence } from '../entities/buildings/WoodenFence';
@@ -111,7 +112,8 @@ export class GameScene extends Scene {
         new SpearGoblin(this, 1050, 550, 0, 2)
         new PigSpearGoblin(this, 1120, 550, 0, 2)
         new TorchGoblin(this, 1200, 550, 0, 2)
-        new HexShaman(this, 1250, 600, 0, 2)
+        new ProjectileHexShaman(this, 1250, 600, 0, 2)
+        new SpellHexShaman(this, 1320, 600, 0, 2)
         new Troll(this, 1350, 650, 0, 2)
         new Cave(this, 1350, 300, 0, 2)
         new Bear(this, 1100, 600, 0, 1)

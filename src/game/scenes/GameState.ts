@@ -43,7 +43,8 @@ export class GameState{
         "SPEAR_GOBLIN": this.goblinHutCapacity,
         "PIG_SPEAR_GOBLIN": this.goblinHutCapacity,
         "TORCH_GOBLIN": this.goblinHutCapacity,
-        "HEX_SHAMAN": this.goblinHutCapacity,
+        "PROJECTILE_HEX_SHAMAN": this.goblinHutCapacity,
+        "SPELL_HEX_SHAMAN": this.goblinHutCapacity,
         "TROLL": this.goblinHutCapacity,
         "SKULL": this.goblinHutCapacity,
         "MINOTAUR": this.goblinHutCapacity

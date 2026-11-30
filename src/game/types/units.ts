@@ -65,7 +65,7 @@ export type UnitColor = typeof UNIT_COLOR[number]
 export const CAVEBORN_UNIT_TYPE = ["BEAR", "LIZARD", "SNAKE", "SPIDER", "TURTLE"] as const
 export type CavebornUnitType = typeof CAVEBORN_UNIT_TYPE[number]
 
-export const ENEMY_UNIT_TYPE = ["GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH", "PADDLE_SHARK", "SPEAR_GOBLIN", "PIG_SPEAR_GOBLIN", "TORCH_GOBLIN", "HEX_SHAMAN", "TROLL", "BAT", "BEE", "IMP"] as const
+export const ENEMY_UNIT_TYPE = ["GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH", "PADDLE_SHARK", "SPEAR_GOBLIN", "PIG_SPEAR_GOBLIN", "TORCH_GOBLIN", "PROJECTILE_HEX_SHAMAN", "SPELL_HEX_SHAMAN", "TROLL", "BAT", "BEE", "IMP"] as const
 export type EnemyUnitType = typeof ENEMY_UNIT_TYPE[number]
 
 export const HUMAN_UNIT_TYPE = ["PAWN", "WARRIOR", "MONK", "ARCHER", "LANCER"] as const
@@ -96,6 +96,6 @@ export type RangedUnitProperty = BaseUnitProperty & {
     PROJECTILE_FLYING_DURATION: number,
     PROJECTILE_FRAME: number
 }
-export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE", "GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH", "PADDLE_SHARK", "SPEAR_GOBLIN", "PIG_SPEAR_GOBLIN", "TORCH_GOBLIN", "HEX_SHAMAN", "TROLL", "BAT", "BEE", "IMP"] as const
+export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE", "GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH", "PADDLE_SHARK", "SPEAR_GOBLIN", "PIG_SPEAR_GOBLIN", "TORCH_GOBLIN", "PROJECTILE_HEX_SHAMAN", "SPELL_HEX_SHAMAN", "TROLL", "BAT", "BEE", "IMP"] as const
 export type UnitType = typeof UNIT_TYPES[number]
 
