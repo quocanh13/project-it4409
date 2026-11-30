@@ -158,13 +158,20 @@ export class OnRangedBuildingState implements UnitState{
     ){}
 
     enter(): void {
+        if(!this.rangedBuilding.active)
+            return this.rangedUnit.changeToIdleState()
         this.rangedUnit.playIdle()
         if(this.rangedUnit.onRangedBuildingPostion) return
         if(Phaser.Math.Distance.Between(this.rangedUnit.x, this.rangedUnit.y, this.rangedBuilding.x, this.rangedBuilding.y) >= 5)
             return this.rangedUnit.changeToMoveSate(
                 this.rangedBuilding.x, 
                 this.rangedBuilding.y, 
-                ()=>this.rangedUnit.changeToOnRangedBuildingState(this.rangedBuilding)
+                ()=>{
+                    if(this.rangedBuilding.active)
+                        this.rangedUnit.changeToOnRangedBuildingState(this.rangedBuilding)
+                    else
+                        this.rangedUnit.changeToIdleState()
+                }
             )
 
         const onRangedBuildingPostion = this.rangedBuilding.getOnRangedBuilding()
@@ -178,6 +185,7 @@ export class OnRangedBuildingState implements UnitState{
             return this.rangedUnit.changeToMoveSate(x, y)
         }
         this.rangedUnit.onRangedBuildingPostion = onRangedBuildingPostion
+        this.rangedBuilding.addUnit(this.rangedUnit)
     }
     update(time?: number, delta?: number): void {
 
@@ -187,6 +195,7 @@ export class OnRangedBuildingState implements UnitState{
         if(!isResetPosition) return
         if(this.rangedUnit.onRangedBuildingPostion)
             this.rangedBuilding.returnPosition(this.rangedUnit.onRangedBuildingPostion)
+        this.rangedBuilding.removeUnit(this.rangedUnit)
         this.rangedUnit.onRangedBuildingPostion = undefined
         this.rangedUnit.setDepth(DEPTH.UNIT)
     }
@@ -321,6 +330,7 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
 
         if(isResetPosition && this.unit.onRangedBuildingPostion){
             this.rangedBuilding.returnPosition(this.unit.onRangedBuildingPostion)
+            this.rangedBuilding.removeUnit(this.unit)
             this.unit.onRangedBuildingPostion = undefined
             this.unit.setDepth(DEPTH.UNIT)
         }

@@ -72,6 +72,9 @@ export abstract class RangedUnit extends Unit{
     }
     canHelp(_ally: CombatEntity, enemy: Unit): boolean {
         if(this.unitState instanceof IdleState) return true
+        if(this.unitState instanceof OnRangedBuildingState)
+            return this.isTargetInRange(enemy)
+        if(this.unitState instanceof OnRangedBuildingUseAbilityState) return false
         // A unit already fighting only switches target for a more important (lower tier) enemy
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
@@ -79,6 +82,15 @@ export abstract class RangedUnit extends Unit{
             return enemy.formationTier < target.formationTier
         }
         return false
+    }
+    helpAlly(ally: Entity, enemy: Unit): void {
+        if(this.unitState instanceof OnRangedBuildingState){
+            const building = this.unitState.rangedBuilding
+            if(this.isTargetInRange(enemy))
+                this.changeToOnRangedBuildingUseAbility(enemy, building)
+            return
+        }
+        super.helpAlly(ally, enemy)
     }
     getRangedBuilding(): RangedBuilding | undefined{
         const unitState = this.unitState
@@ -105,6 +117,8 @@ export abstract class RangedUnit extends Unit{
         return undefined
     }
     changeToOnRangedBuildingState(building: RangedBuilding){
+        if(building.factionId !== this.factionId) return
+        if(!building.active) return this.changeToIdleState()
         const onTowerState = new OnRangedBuildingState(this, building)
         const currentState = this.getCurrentBuildingState(building)
         if(!currentState) return this.changeState(onTowerState)
@@ -115,6 +129,8 @@ export abstract class RangedUnit extends Unit{
         this.unitState.enter()
     }
     changeToOnRangedBuildingUseAbility(target: Entity, building: RangedBuilding, isFindNewTarget = false){
+        if(building.factionId !== this.factionId)
+            return this.changeToUseAbilityState(target, true, isFindNewTarget)
         const state = new OnRangedBuildingUseAbilityState(this, target, building, isFindNewTarget)
         const currentState = this.getCurrentBuildingState(building)
         if(!currentState) return this.changeToUseAbilityState(target, true, isFindNewTarget)
@@ -130,7 +146,7 @@ export abstract class RangedUnit extends Unit{
     }
 
     public onClick(target: Entity): void {
-        if(target instanceof RangedBuilding)
+        if(target instanceof RangedBuilding && target.factionId === this.factionId)
             return this.changeToOnRangedBuildingState(target)
         if(target instanceof Unit || target instanceof Building){
             if(
