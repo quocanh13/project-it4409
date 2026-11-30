@@ -26,7 +26,7 @@ export class PawnUseAbilityState extends UseAbilityState {
 
     protected handleTargetNotInRange(){
         if(this.isChaseTarget) 
-            return this.unit.changeToApproachingTarget(this.target!, this.isChaseTarget)
+            return this.unit.changeToApproachingTarget(this.target!, this.isFindNewTarget)
         else 
             return this.unit.changeToIdleState()
     }

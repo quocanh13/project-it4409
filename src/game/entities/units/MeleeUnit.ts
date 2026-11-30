@@ -85,7 +85,7 @@ export abstract class MeleeUnit extends Unit{
         } else this.changeToUseAbilityState(attacker, true)
         return false 
     }
-    canHelp(enemy: Unit): boolean {
+    canHelp(_ally: CombatEntity, enemy: Unit): boolean {
         if(this.unitState instanceof IdleState) return true
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()

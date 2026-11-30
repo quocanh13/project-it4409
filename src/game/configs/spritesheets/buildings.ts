@@ -94,7 +94,7 @@ export const GOBLIN_HUT_SPRITESHEET: SpritesheetConfig = {
         frameWidth: 192
     },
     size: {
-        height: 150,
+        height: 240,
         width: 150
     },
     scale: SCALE * 1.5

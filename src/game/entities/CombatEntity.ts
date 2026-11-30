@@ -15,7 +15,7 @@ export abstract class CombatEntity extends Entity{
         for(const obj of faction.units.getChildren()){
             const unit = obj as Unit
             if((unit as CombatEntity) === this) continue
-            if(!unit.canHelp(enemy)) continue
+            if(!unit.canHelp(ally, enemy)) continue
             if(Phaser.Math.Distance.Between(ally.x, ally.y, unit.x, unit.y) > range) continue
             unit.helpAlly(ally, enemy)
         }

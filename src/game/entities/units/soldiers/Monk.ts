@@ -124,11 +124,12 @@ export class Monk extends RangedUnit {
         this.healTarget = undefined
         this.changeToIdleState()
     }
-    canHelp(_enemy: Unit): boolean {
-        // A healing Monk does not abandon its patient to answer a call for help
-        return this.unitState instanceof IdleState
+    canHelp(ally: Entity, _enemy: Unit): boolean {
+        // A healing Monk does not abandon its patient and cannot heal a building
+        return ally instanceof Unit && this.unitState instanceof IdleState
     }
     helpAlly(ally: Entity, _enemy: Unit): void {
+        if(!(ally instanceof Unit)) return
         this.changeToUseAbilityState(ally, true, false)
     }
     changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {

@@ -1,6 +1,9 @@
 import * as Phaser from "phaser"
 import { Entity } from "../entities/Entity";
 import { Unit } from "../entities/units/Unit";
+import { MAX_ZOOM, MIN_ZOOM } from "../configs/game";
+
+const ZOOM_STEP = 0.1
 
 export class GameController{
     private selectedEntity?: Entity
@@ -16,6 +19,28 @@ export class GameController{
                 this.selectedEntity.changeToMoveSate(pointer.worldX, pointer.worldY);
             this.selectedEntity = undefined
         });
+
+        this.scene.input.on(
+            'wheel',
+            (
+                _pointer: Phaser.Input.Pointer,
+                _currentlyOver: Phaser.GameObjects.GameObject[],
+                _deltaX: number,
+                deltaY: number
+            ) => this.handleZoom(deltaY)
+        )
+    }
+
+    private handleZoom(deltaY: number){
+        const camera = this.scene.cameras.main
+        const direction = deltaY > 0 ? -1 : 1
+        const zoom = Phaser.Math.Clamp(
+            Math.round((camera.zoom + direction * ZOOM_STEP) * 100) / 100,
+            MIN_ZOOM,
+            MAX_ZOOM
+        )
+        if(zoom === camera.zoom) return
+        camera.setZoom(zoom)
     }
 
     private hideHpBar(){

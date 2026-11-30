@@ -14,6 +14,7 @@ import { Gold } from '../../resources/Gold';
 import { Tree } from '../../resources/Tree';
 import { Sheep } from '../../resources/Sheep';
 import { Unit } from '../Unit';
+import { CombatEntity } from '../../CombatEntity';
 import { randomInt } from '../../../utils/random';
 
 export class Pawn extends MeleeUnit {
@@ -134,7 +135,7 @@ export class Pawn extends MeleeUnit {
         if(!target.active) return false
         return target instanceof Resource
     }
-    canHelp(unit: Unit): boolean {
+    canHelp(_ally: CombatEntity, _enemy: Unit): boolean {
         return false
     }
     findResource(

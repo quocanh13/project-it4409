@@ -34,7 +34,7 @@ export abstract class Unit extends CombatEntity{
     abstract isTargetInRange(target?: Entity, range?: number): boolean
     abstract takeDamage(attacker: Unit): boolean
     abstract canCounter(attacker: Unit): boolean
-    abstract canHelp(enemy: Unit): boolean
+    abstract canHelp(ally: CombatEntity, enemy: Unit): boolean
 
     abstract changeToApproachingTarget(target: Entity, isFindNewTarget: boolean): void
     abstract changeToUseAbilityState(target: Entity, isChaseTarget: boolean, isFindNewTarget: boolean): void
@@ -58,6 +58,7 @@ export abstract class Unit extends CombatEntity{
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
+        ;(this.body as Phaser.Physics.Arcade.Body).updateBounds()
         this.playIdle()
     }
     moveStraightTo(x: number, y: number){

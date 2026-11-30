@@ -70,7 +70,7 @@ export abstract class RangedUnit extends Unit{
         } else this.changeToUseAbilityState(attacker, true)
         return false 
     }
-    canHelp(enemy: Unit): boolean {
+    canHelp(_ally: CombatEntity, enemy: Unit): boolean {
         if(this.unitState instanceof IdleState) return true
         // A unit already fighting only switches target for a more important (lower tier) enemy
         if(this.unitState instanceof UseAbilityState){

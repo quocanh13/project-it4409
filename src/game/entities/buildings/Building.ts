@@ -48,8 +48,10 @@ export abstract class Building extends CombatEntity{
 
     getNearPosition(hh = 0) : {x: number, y: number}{
         const random = randomInt(-3, 3)
-        const x = this.x + this.body!.halfWidth/3*random
-        const y = this.y + this.body!.halfHeight*1.1 + hh
+        const halfWidth = this.getWidth() / 2
+        const halfHeight = this.getHeight() / 2
+        const x = this.x + halfWidth/3*random
+        const y = this.y + halfHeight*1.1 + hh
         return {x, y}
     }
     init(){
@@ -90,7 +92,7 @@ export abstract class Building extends CombatEntity{
 
         gameState.reserveUnit(unitType)
         const unit = this.createUnit(unitType)
-        const {x, y} = this.getNearPosition(unit.body!.halfHeight)
+        const {x, y} = this.getNearPosition(unit.body!.halfHeight + 5)
         unit.changeToMoveSate(x, y)
         return unit
     }

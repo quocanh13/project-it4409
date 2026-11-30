@@ -45,7 +45,8 @@ import { Troll } from '../entities/units/enemies/Troll';
 import { GoblinHut } from '../entities/buildings/GoblinHut';
 import { WoodenFence } from '../entities/buildings/WoodenFence';
 import { FishHut } from '../entities/buildings/FishHut';
-import { PirateTower } from '../entities/buildings/PirateTower';
+import { GroundPirateTower } from '../entities/buildings/GroundPirateTower';
+import { WaterPirateTower } from '../entities/buildings/WaterPirateTower';
 import { PaddleShark } from '../entities/units/fishes/PaddleShark';
 import { Bat } from '../entities/units/enemies/Bat';
 import { Bee } from '../entities/units/enemies/Bee';
@@ -122,7 +123,8 @@ export class GameScene extends Scene {
         const goblinHut = new GoblinHut(this, 1450, 550, 0, 2)
         new WoodenFence(this, 1380, 550, 0, 2)
         new FishHut(this, 1450, 750, 0, 1)
-        new PirateTower(this, 1550, 750, 0, 1)
+        new WaterPirateTower(this, 1550, 750, 0, 1)
+        new GroundPirateTower(this, 1650, 750, 0, 1)
 
         const archery = new Archery(this, 380, 570, 0, 2, 'BLUE')
         const monarch = new Monastery(this, 500, 650, 0, 1, "YELLOW")
