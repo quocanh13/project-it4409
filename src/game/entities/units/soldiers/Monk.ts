@@ -11,7 +11,8 @@ import { MonkUseAbilityState } from '../states/MonkState';
 import { IdleState } from '../states/UnitState';
 import { MonkHeal } from '../../../effects/MonkHeal';
 import { RangedUnit } from '../RangedUnit';
-import { randomInt } from '../../../utils/random';
+import { randomInt, selectRandomSubset } from '../../../utils/random';
+import { GameScene } from '../../../scenes/GameScene';
 
 export class Monk extends RangedUnit {
     protected hp = MONK_PROPERTIES.MAX_HP
@@ -19,8 +20,7 @@ export class Monk extends RangedUnit {
     getUnitType(){ return "MONK" as const }
     private color!: MonkColor
 
-    private healTarget?: Unit
-    private healEffect?: MonkHeal
+    private healEffects: { target: Unit, effect: MonkHeal }[] = []
 
     constructor(
         scene: Phaser.Scene,
@@ -101,27 +101,65 @@ export class Monk extends RangedUnit {
         return true
     }
     useAbilityOnTarget(target: Entity): boolean {
-        this.healTarget = target as Unit
-        this.healEffect?.destroy()
-
-        this.healEffect = new MonkHeal(
-            this.scene,
-            target.x,
-            target.y,
-            target.getWidth(),
-            target.getHeight()
+        if(!(target instanceof Unit)) return false
+        const targets = selectRandomSubset(
+            this.getValidHealTargets(target),
+            MONK_PROPERTIES.MAX_NUM_TARGET
         )
+        if(targets.length === 0) return false
 
-        return this.healTarget.takeHealing(MONK_PROPERTIES.DAMAGE)
+        let pendingTargets = targets.length
+        let allTargetsFullyHealed = true
+        for(const healTarget of targets){
+            const effect = new MonkHeal(
+                this.scene,
+                healTarget.x,
+                healTarget.y,
+                healTarget.getWidth(),
+                healTarget.getHeight(),
+                healTarget,
+                MONK_PROPERTIES.DAMAGE,
+                (targetFullyHealed) => {
+                    allTargetsFullyHealed = allTargetsFullyHealed && targetFullyHealed
+                    pendingTargets--
+                    if(pendingTargets > 0 || !allTargetsFullyHealed) return
+                    if(!this.active || !(this.unitState instanceof MonkUseAbilityState)) return
+                    if(this.getValidHealTargets().length > 0) return
+                    const castle = (this.scene as GameScene).gameState.castle
+                    this.changeToMoveSate(castle.x, castle.y)
+                }
+            )
+            this.healEffects.push({ target: healTarget, effect })
+        }
+
+        return false
+    }
+
+    private getValidHealTargets(primaryTarget?: Unit): Unit[] {
+        const faction = (this.scene as GameScene).gamePhysics.getFaction(this.factionId)
+        const targets = faction.units.getChildren().filter(
+            (entity): entity is Unit =>
+                entity instanceof Unit &&
+                this.isValidTarget(entity) &&
+                this.isTargetInRange(entity)
+        )
+        if(
+            primaryTarget &&
+            !targets.includes(primaryTarget) &&
+            this.isValidTarget(primaryTarget) &&
+            this.isTargetInRange(primaryTarget)
+        )
+            targets.push(primaryTarget)
+        return targets
     }
 
     canCounter(_attacker: Unit): boolean {
         return false
     }
     cancelHeal(){
-        this.healEffect?.destroy()
-        this.healEffect = undefined
-        this.healTarget = undefined
+        for(const { effect } of this.healEffects)
+            effect.destroy()
+        this.healEffects = []
         this.changeToIdleState()
     }
     canHelp(ally: Entity, _enemy: Unit): boolean {
@@ -130,7 +168,7 @@ export class Monk extends RangedUnit {
     }
     helpAlly(ally: Entity, _enemy: Unit): void {
         if(!(ally instanceof Unit)) return
-        this.changeToUseAbilityState(ally, true, false)
+        this.changeToUseAbilityState(ally, true, true)
     }
     changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
         const useAbilityState = new MonkUseAbilityState(this, target, isChaseTarget, isFindNewTarget)
@@ -138,14 +176,10 @@ export class Monk extends RangedUnit {
     }
     update(){
         super.update()
-        if(!this.healEffect) return
-
-        if(!this.healEffect.active){
-            this.healEffect = undefined
-            return
-        }
-
-        if(this.healTarget)
-            this.healEffect.setPosition(this.healTarget.x, this.healTarget.y)
+        this.healEffects = this.healEffects.filter(({ target, effect }) => {
+            if(!effect.active) return false
+            effect.setPosition(target.x, target.y)
+            return true
+        })
     }
 }

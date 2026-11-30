@@ -1,4 +1,4 @@
-import { RangedUnitProperty, BaseUnitProperty, UnitType} from "../../types/units"
+import { RangedUnitProperty, BaseUnitProperty, UnitType, EffectUnitProperty} from "../../types/units"
 
 export const ARCHER_PROPERTIES: RangedUnitProperty = {
     MAX_HP: 300,
@@ -28,12 +28,13 @@ export const WARRIOR_PROPERTIES: BaseUnitProperty = {
     WOOD: 1
 }
 
-export const MONK_PROPERTIES: BaseUnitProperty = {
+export const MONK_PROPERTIES: EffectUnitProperty= {
     MAX_HP: 300,
     SPEED: 100,
-    DAMAGE: 15,
+    DAMAGE: 10,
     ATTACK_RANGE: 300,
     ATTACK_DELAY: 500,
+    MAX_NUM_TARGET: 5,
     FORMATION_TIER: 4,
     CAPACITY: 1,
     GOLD: 1,
@@ -327,7 +328,7 @@ export const IMP_PROPERTIES: BaseUnitProperty = {
 export const PROJECTILE_HEX_SHAMAN_PROPERTIES: RangedUnitProperty = {
     MAX_HP: 300,
     SPEED: 100,
-    DAMAGE: 500,
+    DAMAGE: 10,
     ATTACK_RANGE: 320,
     ATTACK_DELAY: 1000,
     PROJECTILE_FLYING_DURATION: 1.5,
@@ -339,13 +340,14 @@ export const PROJECTILE_HEX_SHAMAN_PROPERTIES: RangedUnitProperty = {
     WOOD: 1
 }
 
-export const SPELL_HEX_SHAMAN_PROPERTIES: BaseUnitProperty = {
+export const SPELL_HEX_SHAMAN_PROPERTIES: EffectUnitProperty = {
     MAX_HP: 300,
     SPEED: 100,
-    DAMAGE: 500,
+    DAMAGE: 10,
     ATTACK_RANGE: 320,
     ATTACK_DELAY: 1000,
     FORMATION_TIER: 3,
+    MAX_NUM_TARGET: 5,
     CAPACITY: 1,
     GOLD: 1,
     MEAT: 1,
