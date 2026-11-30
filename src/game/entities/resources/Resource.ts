@@ -1,6 +1,7 @@
 import * as Phaser from "phaser"
 import { Entity } from "../Entity"
 import { Unit } from "../units/Unit"
+import { DEPTH } from "../../configs/game"
 
 export abstract class Resource extends Entity{
     constructor(
@@ -12,7 +13,7 @@ export abstract class Resource extends Entity{
         isCreateHpBar = true
     ){
         super(scene, x, y, altitudeLevel, texture, isCreateHpBar)
-        this.setDepth(80)
+        this.setDepth(DEPTH.RESOURCE)
     }
 
     abstract getMaxHp(): number

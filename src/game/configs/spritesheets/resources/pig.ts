@@ -15,12 +15,12 @@ const PIG_BASE_SPRITESHEET = {
 
 export const PIG_IDLE_SPRITESHEET: SpritesheetConfig = {
     key: "pig-idle",
-    path: "/assets/resources/pig/pig_idle.png",
+    path: "/assets/terrain/resources/pig/pig_idle.png",
     ...PIG_BASE_SPRITESHEET
 }
 
 export const PIG_RUN_SPRITESHEET: SpritesheetConfig = {
     key: "pig-run",
-    path: "/assets/resources/pig/pig_run.png",
+    path: "/assets/terrain/resources/pig/pig_run.png",
     ...PIG_BASE_SPRITESHEET
 }
