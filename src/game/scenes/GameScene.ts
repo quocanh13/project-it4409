@@ -18,6 +18,7 @@ import { Tower } from '../entities/buildings/Tower';
 import { Castle } from '../entities/buildings/Castle';
 import { Tree } from '../entities/resources/Tree';
 import { Sheep } from '../entities/resources/Sheep';
+import { Pig } from '../entities/resources/Pig';
 import { Cave } from '../entities/buildings/Cave';
 import { Gold } from '../entities/resources/Gold';
 import { Warrior } from '../entities/units/soldiers/Warrior';
@@ -144,6 +145,7 @@ export class GameScene extends Scene {
 
         const tree = new Tree(this, 1000, 300, 0, 0)
         const sheep = new Sheep(this, 1100, 300, 0)
+        const pig = new Pig(this, 1200, 300, 0)
         for(let i = 0; i < 6; i++){
             new Gold(this, 800 + 100*i, 400, 0, i)
         }

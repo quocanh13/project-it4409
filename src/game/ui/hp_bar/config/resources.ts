@@ -1,6 +1,7 @@
 import { GOLD_STONE_SIZE } from "../../../configs/spritesheets/resources/gold_stone"
 import { TREE_SPRITESHEETS } from "../../../configs/spritesheets/resources/tree"
 import { SHEEP_IDLE_SPRITESHEET } from "../../../configs/spritesheets/resources/sheep"
+import { PIG_IDLE_SPRITESHEET } from "../../../configs/spritesheets/resources/pig"
 import { HpBarConfig } from "../../../types/hp_bar"
 
 const GOLD_HP_BAR_BASE = [
@@ -21,6 +22,12 @@ export const TREE_HP_BAR: HpBarConfig[] = TREE_SPRITESHEETS.map((spritesheet) =>
 export const SHEEP_HP_BAR: HpBarConfig = {
     scaleX: 1.6*SHEEP_IDLE_SPRITESHEET.scale,
     scaleY: 2*SHEEP_IDLE_SPRITESHEET.scale,
+    topDistanceRatio: 0.9
+}
+
+export const PIG_HP_BAR: HpBarConfig = {
+    scaleX: 1.6*PIG_IDLE_SPRITESHEET.scale,
+    scaleY: 2*PIG_IDLE_SPRITESHEET.scale,
     topDistanceRatio: 0.9
 }
 

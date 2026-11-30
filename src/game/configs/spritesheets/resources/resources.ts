@@ -5,6 +5,7 @@ import {
     SHEEP_MOVE_SPRITESHEET,
     SHEEP_GRASS_SPRITESHEET
 } from "./sheep"
+import { PIG_IDLE_SPRITESHEET, PIG_RUN_SPRITESHEET } from "./pig"
 import { GOLD_STONE_SPRITESHEETS } from "./gold_stone"
 
 export const RESOURCES_SPRITESHEETS: SpritesheetConfig[] = [
@@ -13,5 +14,7 @@ export const RESOURCES_SPRITESHEETS: SpritesheetConfig[] = [
     SHEEP_IDLE_SPRITESHEET,
     SHEEP_MOVE_SPRITESHEET,
     SHEEP_GRASS_SPRITESHEET,
+    PIG_IDLE_SPRITESHEET,
+    PIG_RUN_SPRITESHEET,
     ...GOLD_STONE_SPRITESHEETS
 ]

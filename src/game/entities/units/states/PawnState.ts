@@ -6,6 +6,7 @@ import { Pawn } from "../soldiers/Pawn"
 import { Gold } from "../../resources/Gold"
 import { Tree } from "../../resources/Tree"
 import { Sheep } from "../../resources/Sheep"
+import { Pig } from "../../resources/Pig"
 import { GameScene } from "../../../scenes/GameScene"
 import { ResourceType } from "../../../types/resources"
 
@@ -41,6 +42,8 @@ export class PawnUseAbilityState extends UseAbilityState {
             newTarget = this.unit.findResource(Tree)
         else if(this.target instanceof Sheep)
             newTarget = this.unit.findResource(Sheep)
+        else if(this.target instanceof Pig)
+            newTarget = this.unit.findResource(Pig)
 
         if(newTarget) return this.unit.changeToUseAbilityState(newTarget)
         else {
@@ -55,6 +58,7 @@ export class PawnUseAbilityState extends UseAbilityState {
         if(this.target instanceof Gold) return this.unit.actionType = "GOLD"
         if(this.target instanceof Tree) return this.unit.actionType = "TREE"
         if(this.target instanceof Sheep) return this.unit.actionType = "SHEEP"
+        if(this.target instanceof Pig) return this.unit.actionType = "SHEEP"
         return this.unit.actionType = "NONE"
     }
 
@@ -170,6 +174,7 @@ export class PawnCarryingResourceState implements UnitState {
             let resouceType: ResourceType
             if(this.target instanceof Gold) resouceType = "GOLD"
             else if(this.target instanceof Tree) resouceType = "TREE"
+            else if(this.target instanceof Pig) resouceType = "PIG"
             else resouceType = "SHEEP"
             gameScene.gameState.addResource(resouceType, this.quantity)
             this.unit.changeToUseAbilityState(this.target)

@@ -62,6 +62,7 @@ export class GameState{
         console.log(this.gold, this.wood, this.meat)
         if(type == "GOLD") return this.gold += quantity
         if(type == "SHEEP") return this.meat += quantity
+        if(type == "PIG") return this.meat += quantity
         if(type == "TREE") return this.wood += quantity
     }
 

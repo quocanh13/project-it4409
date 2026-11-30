@@ -10,6 +10,11 @@ export const SHEEP_PROPERTY = {
     MEAT: 10
 }
 
+export const PIG_PROPERTY = {
+    MAX_HP: 100,
+    MEAT: 10
+}
+
 export const GOLD_PROPERTY = [
     {
         MAX_HP: 1*4*PAWN_PROPERTIES.DAMAGE,

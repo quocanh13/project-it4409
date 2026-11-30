@@ -13,6 +13,7 @@ import { GameScene } from '../../../scenes/GameScene';
 import { Gold } from '../../resources/Gold';
 import { Tree } from '../../resources/Tree';
 import { Sheep } from '../../resources/Sheep';
+import { Pig } from '../../resources/Pig';
 import { Unit } from '../Unit';
 import { CombatEntity } from '../../CombatEntity';
 import { randomInt } from '../../../utils/random';
@@ -139,7 +140,7 @@ export class Pawn extends MeleeUnit {
         return false
     }
     findResource(
-        ResourceClass: typeof Gold | typeof Sheep | typeof Tree
+        ResourceClass: typeof Gold | typeof Sheep | typeof Pig | typeof Tree
     ): Resource | undefined{
         const resources = (this.scene as GameScene).gamePhysics.resources.getChildren()
         let closestResource: Resource | undefined
