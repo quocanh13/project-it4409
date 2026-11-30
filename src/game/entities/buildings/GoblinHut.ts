@@ -9,6 +9,7 @@ import { UnitType } from "../../types/units"
 import { Unit } from "../units/Unit"
 import { GameScene } from "../../scenes/GameScene"
 import { SpearGoblin } from "../units/elves/SpearGoblin"
+import { PigSpearGoblin } from "../units/elves/PigSpearGoblin"
 import { TorchGoblin } from "../units/elves/TorchGoblin"
 import { Minotaur } from "../units/elves/Minotaur"
 
@@ -49,6 +50,7 @@ export class GoblinHut extends Building {
     }
     protected createUnit(unitType: UnitType): Unit {
         if(unitType === "SPEAR_GOBLIN") return new SpearGoblin(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "PIG_SPEAR_GOBLIN") return new PigSpearGoblin(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "TORCH_GOBLIN") return new TorchGoblin(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "MINOTAUR") return new Minotaur(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")

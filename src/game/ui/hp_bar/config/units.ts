@@ -17,6 +17,7 @@ import { THIEF_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/th
 import { HARPOON_SHARK_SPRITESHEETS } from "../../../configs/spritesheets/units/fishes/harpoon_shark"
 import { BOMB_FISH_SPRITESHEETS } from "../../../configs/spritesheets/units/fishes/bomb_fish"
 import { SPEAR_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spear_goblin"
+import { PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spear_goblin"
 import { TORCH_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/torch_goblin"
 import { HEX_SHAMAN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/hex_shaman"
 import { TROLL_SPRITESHEETS } from "../../../configs/spritesheets/units/enemies/troll"
@@ -137,6 +138,12 @@ export const BOMB_FISH_HP_BAR: HpBarConfig = {
 export const SPEAR_GOBLIN_HP_BAR: HpBarConfig = {
     scaleX: 1.4*SPEAR_GOBLIN_SPRITESHEETS.IDLE.scale,
     scaleY: 2*SPEAR_GOBLIN_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const PIG_SPEAR_GOBLIN_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS.IDLE.scale,
     topDistanceRatio: 0.8
 }
 

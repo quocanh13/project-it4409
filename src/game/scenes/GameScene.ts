@@ -40,6 +40,7 @@ import { Spider } from '../entities/units/animals/Spider';
 import { Turtle } from '../entities/units/animals/Turtle';
 import { Panda } from '../entities/units/animals/Panda';
 import { SpearGoblin } from '../entities/units/elves/SpearGoblin';
+import { PigSpearGoblin } from '../entities/units/elves/PigSpearGoblin';
 import { TorchGoblin } from '../entities/units/elves/TorchGoblin';
 import { HexShaman } from '../entities/units/elves/HexShaman';
 import { Troll } from '../entities/units/enemies/Troll';
@@ -108,7 +109,7 @@ export class GameScene extends Scene {
 
         new PaddleShark(this, 1300, 650, 0, 1)
         new SpearGoblin(this, 1050, 550, 0, 2)
-        new SpearGoblin(this, 1120, 550, 0, 2, "PIG_RIDER")
+        new PigSpearGoblin(this, 1120, 550, 0, 2)
         new TorchGoblin(this, 1200, 550, 0, 2)
         new HexShaman(this, 1250, 600, 0, 2)
         new Troll(this, 1350, 650, 0, 2)

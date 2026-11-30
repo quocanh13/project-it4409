@@ -1,8 +1,6 @@
 import { SCALE } from "../../../game"
 import { SpritesheetConfig } from "../../../../types/configs"
 
-export type SpearGoblinVariant = "NORMAL" | "PIG_RIDER"
-
 export const SPEAR_GOBLIN_ACTION = ["IDLE", "RUN", "ATTACK_FAST", "ATTACK_STRONG"] as const
 export type SpearGoblinAction = typeof SPEAR_GOBLIN_ACTION[number]
 

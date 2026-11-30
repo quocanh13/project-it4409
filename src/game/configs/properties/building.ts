@@ -49,7 +49,7 @@ export const CAVE_PROPERTIES: BuildingProperty = {
 export const GOBLIN_HUT_PROPERTIES: BuildingProperty = {
     MAX_HP: 4000,
     CAPACITY: 8,
-    CAN_SPAWN: ["SPEAR_GOBLIN", "TORCH_GOBLIN", "MINOTAUR", "SKULL"]
+    CAN_SPAWN: ["SPEAR_GOBLIN", "PIG_SPEAR_GOBLIN", "TORCH_GOBLIN", "MINOTAUR", "SKULL"]
 }
 
 export const WOODEN_FENCE_PROPERTIES: BuildingProperty = {
