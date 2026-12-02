@@ -1,158 +1,222 @@
-# Phaser Vite TypeScript Template
+# Game Phaser – Real-time Strategy
 
-This is a Phaser project template that uses Vite for bundling. It supports hot-reloading for quick development workflow, includes TypeScript support and scripts to generate production-ready builds.
+Game chiến thuật thời gian thực 2D xây dựng trên **Phaser 4**, **Vite** và **TypeScript**. Dự án đang ở giai đoạn phát triển: có nhiều loại unit, building, resource, projectile, hiệu ứng chiến đấu và hệ thống leo tháp.
 
-**[This Template is also available as a JavaScript version.](https://github.com/phaserjs/template-vite)**
+## Công nghệ
 
-### Versions
+| Thành phần | Phiên bản |
+|---|---|
+| Phaser | 4.0.0 |
+| Vite | 6.3.1 |
+| TypeScript | 5.7.2 |
 
-This template has been updated for:
-
-- [Phaser 4](https://github.com/phaserjs/phaser)
-- [Vite 6.3.1](https://github.com/vitejs/vite)
-- [TypeScript 5.7.2](https://github.com/microsoft/TypeScript)
-
-![screenshot](screenshot.png)
-
-## Requirements
-
-[Node.js](https://nodejs.org) is required to install dependencies and run scripts via `npm`.
-
-## Available Commands
-
-| Command | Description |
-|---------|-------------|
-| `npm install` | Install project dependencies |
-| `npm run dev` | Launch a development web server |
-| `npm run build` | Create a production build in the `dist` folder |
-| `npm run dev-nolog` | Launch a development web server without sending anonymous data (see "About log.js" below) |
-| `npm run build-nolog` | Create a production build in the `dist` folder without sending anonymous data (see "About log.js" below) |
-
-## Writing Code
-
-After cloning the repo, run `npm install` from your project directory. Then, you can start the local development server by running `npm run dev`.
-
-The local development server runs on `http://localhost:8080` by default. Please see the Vite documentation if you wish to change this, or add SSL support.
-
-Once the server is running you can edit any of the files in the `src` folder. Vite will automatically recompile your code and then reload the browser.
-
-## Template Project Structure
-
-We have provided a default project structure to get you started. This is as follows:
-
-## Template Project Structure
-
-We have provided a default project structure to get you started:
-
-| Path                         | Description                                                |
-|------------------------------|------------------------------------------------------------|
-| `index.html`                 | A basic HTML page to contain the game.                     |
-| `public/assets`              | Game sprites, audio, etc. Served directly at runtime.      |
-| `public/style.css`           | Global layout styles.                                      |
-| `src/main.ts`                | Application bootstrap.                                     |
-| `src/game`                   | Folder containing the game code.                           |
-| `src/game/main.ts`           | Game entry point: configures and starts the game.          |
-| `src/game/scenes`            | Folder with all Phaser game scenes.                        | 
-
-
-## Handling Assets
-
-Vite supports loading assets via JavaScript module `import` statements.
-
-This template provides support for both embedding assets and also loading them from a static folder. To embed an asset, you can import it at the top of the JavaScript file you are using it in:
-
-```js
-import logoImg from './assets/logo.png'
-```
-
-To load static files such as audio files, videos, etc place them into the `public/assets` folder. Then you can use this path in the Loader calls within Phaser:
-
-```js
-preload ()
-{
-    //  This is an example of an imported bundled image.
-    //  Remember to import it at the top of this file
-    this.load.image('logo', logoImg);
-
-    //  This is an example of loading a static image
-    //  from the public/assets folder:
-    this.load.image('background', 'assets/bg.png');
-}
-```
-
-When you issue the `npm run build` command, all static assets are automatically copied to the `dist/assets` folder.
-
-## Deploying to Production
-
-After you run the `npm run build` command, your code will be built into a single bundle and saved to the `dist` folder, along with any other assets your project imported, or stored in the public assets folder.
-
-In order to deploy your game, you will need to upload *all* of the contents of the `dist` folder to a public facing web server.
-
-## Customizing the Template
-
-### Vite
-
-If you want to customize your build, such as adding plugin (i.e. for loading CSS or fonts), you can modify the `vite/config.*.mjs` file for cross-project changes, or you can modify and/or create new configuration files and target them in specific npm tasks inside of `package.json`. Please see the [Vite documentation](https://vitejs.dev/) for more information.
-
-## About log.js
-
-If you inspect our node scripts you will see there is a file called `log.js`. This file makes a single silent API call to a domain called `gryzor.co`. This domain is owned by Phaser Studio Inc. The domain name is a homage to one of our favorite retro games.
-
-We send the following 3 pieces of data to this API: The name of the template being used (vue, react, etc). If the build was 'dev' or 'prod' and finally the version of Phaser being used.
-
-At no point is any personal data collected or sent. We don't know about your project files, device, browser or anything else. Feel free to inspect the `log.js` file to confirm this.
-
-Why do we do this? Because being open source means we have no visible metrics about which of our templates are being used. We work hard to maintain a large and diverse set of templates for Phaser developers and this is our small anonymous way to determine if that work is actually paying off, or not. In short, it helps us ensure we're building the tools for you.
-
-However, if you don't want to send any data, you can use these commands instead:
-
-Dev:
+## Cài đặt và chạy
 
 ```bash
-npm run dev-nolog
+npm install
+npm run dev-nolog     # http://localhost:8080
+npm run build-nolog   # build production vào thư mục dist/
 ```
 
-Build:
+Các lệnh khác:
 
-```bash
-npm run build-nolog
+| Lệnh | Mô tả |
+|---|---|
+| `npm run dev` | Dev server (có gửi thống kê ẩn danh của template Phaser) |
+| `npm run build` | Build production (có gửi thống kê ẩn danh) |
+| `npx tsc --noEmit` | Kiểm tra kiểu TypeScript |
+
+## Cấu trúc thư mục
+
+```text
+index.html                  Trang HTML chứa #game-container
+public/
+  assets/                   Toàn bộ sprite, spritesheet, tilemap (phục vụ trực tiếp)
+  style.css                 Style toàn cục
+src/
+  main.ts                   Điểm khởi động: chờ DOM rồi gọi StartGame('game-container')
+  game/
+    main.ts                 Cấu hình Phaser Game (kích thước, arcade physics, scene)
+    scenes/
+      GameScene.ts          Scene chính: preload asset, tạo animation, spawn thế giới
+      GamePhysics.ts        Quản lý faction, group vật lý, va chạm projectile
+      Faction.ts            Group units / buildings / projectiles / entities của 1 faction
+      GameState.ts          Tài nguyên (gold/wood/meat), sức chứa, castle, logic spawn
+      GameController.ts     Chọn unit, di chuyển, hiện HP bar, zoom camera
+    entities/
+      Entity.ts             Base class cho mọi thực thể (Arcade Sprite + HP bar)
+      CombatEntity.ts       Base cho Unit/Building: faction, formationTier, callForHelp
+      units/
+        Unit.ts             Base unit: state machine, tìm mục tiêu, nhận sát thương
+        MeleeUnit.ts        Đánh cận chiến, tự đổi mục tiêu sang building khi đánh unit trên tháp
+        RangedUnit.ts       Đánh xa, leo ranged building, bắn projectile
+        FlyingUnit.ts       Unit bay (altitudeLevel cao hơn)
+        soldiers/           Warrior, Archer, Monk, Lancer, Pawn
+        animals/            Bear, Lizard, Snake, Spider, Turtle, Panda
+        elves/              Gnoll, Gnome, Minotaur, Skull, Thief, SpearGoblin,
+                            PigSpearGoblin, TorchGoblin, ProjectileHexShaman, SpellHexShaman
+        fishes/             BombFish, HarpoonShark, PaddleShark
+        enemies/            Troll, Bat, Bee, Imp
+        states/             State machine của unit và trạng thái đứng trên tháp
+      buildings/
+        Building.ts         Base building: HP, spawn unit, nhận sát thương, gọi cứu viện
+        RangedBuilding.ts   Building có slot cho ranged unit leo lên
+        Castle, Barracks, Archery, Monastery, House1/2/3, Tower,
+        Cave, GoblinHut, WoodenFence, FishHut,
+        WaterPirateTower, GroundPirateTower
+      resources/            Tree, Sheep, Pig, Gold
+      projectiles/          Projectile + ArcherArrow, Bomb, GnollBone, Harpoon,
+                            HexShamanProjectile và các state bay/va chạm
+    effects/                MonkHeal (hiệu ứng hồi máu), SpellHexShamanExplosion
+    configs/
+      game.ts               SCALE, depth, zoom, khoảng cách tìm mục tiêu / gọi cứu viện
+      properties/           Thông số cân bằng: units, buildings, resources
+      spritesheets/         Khai báo key + đường dẫn + kích thước frame
+      animations/           Khai báo animation theo spritesheet
+    loaders/                UnitLoader, BuildingLoader, ResourceLoader,
+                            ProjectileLoader, EffectLoader, TerrainLoader, UILoader
+    terrains/               Tilemap, Shadow, WaterFoam
+    types/                  Kiểu dữ liệu dùng chung (units, buildings, resources, configs...)
+    ui/hp_bar/              SmallBar + cấu hình HP bar cho từng loại thực thể
+    utils/                  Random, physics, data structure
 ```
 
-Or, to disable the log entirely, simply delete the file `log.js` and remove the call to it in the `scripts` section of `package.json`:
+## Cách game khởi động
 
-Before:
+1. `src/main.ts` chờ `DOMContentLoaded` rồi gọi `StartGame('game-container')`.
+2. `src/game/main.ts` tạo `Phaser.Game` với:
+   - kích thước bằng cửa sổ trình duyệt,
+   - Arcade Physics, gravity `(0, 0)`,
+   - scene duy nhất là `GameScene`.
+3. `GameScene.preload()` gọi toàn bộ loader để nạp spritesheet.
+4. `GameScene.create()`:
+   - đặt biên thế giới và camera `5000 × 5000`,
+   - tạo `GamePhysics` (2 faction), `GameController`, `Castle` của người chơi, `GameState`,
+   - tạo animation,
+   - spawn unit/building/resource mẫu,
+   - camera theo dõi `Pawn` với zoom mặc định `0.8`.
 
-```json
-"scripts": {
-    "dev": "node log.js dev & dev-template-script",
-    "build": "node log.js build & build-template-script"
-},
+## Vòng đời một frame
+
+- Mỗi group unit/projectile có `runChildUpdate: true` nên Phaser tự gọi `update()`.
+- `Unit.update()` gọi `unitState.update()` → state hiện tại quyết định di chuyển, tìm mục tiêu, tấn công...
+- `Entity.update()` cập nhật vị trí HP bar theo entity.
+- Va chạm projectile được đăng ký trong `GamePhysics`: projectile của faction này chỉ overlap unit/building của faction khác.
+
+## Mô hình thực thể
+
+```text
+Phaser.Physics.Arcade.Sprite
+└── Entity                  HP bar, click, hiển thị HP
+    ├── Resource            Tree, Sheep, Pig, Gold
+    └── CombatEntity        factionId, formationTier, callForHelp
+        ├── Unit            state machine, tìm mục tiêu, nhận sát thương
+        │   ├── MeleeUnit
+        │   ├── RangedUnit  (Monk, SpellHexShaman, Hex Shaman, Archer...)
+        │   └── FlyingUnit
+        └── Building
+            └── RangedBuilding
 ```
 
-After:
+Mọi constructor đều nhận `altitudeLevel` (bắt buộc). Unit mặt đất dùng `0`, unit bay dùng `FLYING_ALTITUDE_LEVEL = 1`. Melee chỉ đánh được mục tiêu cùng `altitudeLevel`; ranged kiểm tra khoảng cách theo body.
 
-```json
-"scripts": {
-    "dev": "dev-template-script",
-    "build": "build-template-script"
-},
-```
+### State machine của unit
 
-Either of these will stop `log.js` from running. If you do decide to do this, please could you at least join our Discord and tell us which template you're using! Or send us a quick email. Either will be super-helpful, thank you.
+| State | Vai trò |
+|---|---|
+| `IdleState` | Đứng yên, phát animation idle |
+| `MoveState` | Di chuyển tới toạ độ, có callback khi tới nơi |
+| `ApproachingTargetState` | Tiến tới mục tiêu (melee/ranged/pawn có biến thể riêng) |
+| `UseAbilityState` | Thực hiện đòn đánh/kỹ năng theo `ATTACK_DELAY` |
+| `DeathState` | Destroy unit |
+| `OnRangedBuildingState` | Unit đang đứng trên slot của ranged building |
+| `OnRangedBuildingUseAbilityState` | Unit bắn từ trên tháp, không rời tháp khi đổi mục tiêu |
 
-## Join the Phaser Community!
+## Chiến đấu và chọn mục tiêu
 
-We love to see what developers like you create with Phaser! It really motivates us to keep improving. So please join our community and show-off your work 😄
+- `Unit.findTarget()` tìm mục tiêu trong bán kính `FINDING_TARGET_RANGE + tầm đánh`, ưu tiên `formationTier` nhỏ hơn (mục tiêu quan trọng hơn).
+- Unit địch đang đứng trên ranged building **không được chọn tự động**; melee đánh vào unit đó sẽ chuyển mục tiêu sang chính building (`MeleeUnit.resolveAttackTarget`).
+- `CombatEntity.callForHelp()` gọi các unit đồng minh trong `CALL_FOR_HELP_RANGE = 2000`:
+  - unit idle → tới cứu,
+  - unit đang đánh → chỉ đổi mục tiêu nếu kẻ tấn công có `formationTier` thấp hơn mục tiêu hiện tại.
+- Building khi bị đánh cũng gọi cứu viện, tối đa mỗi `CALL_FOR_HELP_DELAY = 5000ms`.
+- `formationTier` càng nhỏ càng ưu tiên (Troll = 1, building = 5).
 
-**Visit:** The [Phaser website](https://phaser.io) and follow on [Phaser Twitter](https://twitter.com/phaser_)<br />
-**Play:** Some of the amazing games [#madewithphaser](https://twitter.com/search?q=%23madewithphaser&src=typed_query&f=live)<br />
-**Learn:** [API Docs](https://newdocs.phaser.io), [Support Forum](https://phaser.discourse.group/) and [StackOverflow](https://stackoverflow.com/questions/tagged/phaser-framework)<br />
-**Discord:** Join us on [Discord](https://discord.gg/phaser)<br />
-**Code:** 2000+ [Examples](https://labs.phaser.io)<br />
-**Read:** The [Phaser World](https://phaser.io/community/newsletter) Newsletter<br />
+### Hồi máu
 
-Created by [Phaser Studio](mailto:support@phaser.io). Powered by coffee, anime, pixels and love.
+- `Monk` và `SpellHexShaman` là healer:
+  - chỉ chọn đồng minh là `Unit` chưa đầy máu,
+  - hồi tối đa `MAX_NUM_TARGET` mục tiêu mỗi lần dùng kỹ năng,
+  - dùng hiệu ứng `MonkHeal` và hồi máu tại frame impact,
+  - không bỏ bệnh nhân đang hồi để chạy cứu chỗ khác, không hồi building,
+  - khi hết bệnh nhân trong tầm thì quay về castle.
+- `SpellHexShaman` dùng animation `TRANSFORMATION_SPELL` khi cast, sau đó áp dụng `MonkHeal` lên các đồng minh bị thương trong tầm.
 
-The Phaser logo and characters are &copy; 2011 - 2025 Phaser Studio Inc.
+## Ranged building và leo tháp
 
-All rights reserved.
+- `RangedBuilding` quản lý danh sách slot (`availablePositions`), cấp slot khi unit leo lên và trả slot khi rời đi.
+- `Tower`, `WaterPirateTower`, `GroundPirateTower` đều là `RangedBuilding` với 4 slot.
+- `RangedUnit.changeToOnRangedBuildingState()` đưa unit lên tháp; `OnRangedBuildingUseAbilityState` giữ nguyên slot và depth khi bắn.
+- Click một unit đang ở trên tháp bằng melee → đánh building, không đánh unit.
+
+## Chọn và điều khiển
+
+`GameController` xử lý input:
+
+| Thao tác | Kết quả |
+|---|---|
+| Click entity | Hiện HP bar; click lần đầu chọn unit cùng faction với người chơi |
+| Click unit/building khác khi đang chọn | Gọi `onClick()` của entity đang chọn (di chuyển/tấn công/hồi máu/leo tháp) |
+| Click nền đất | Unit đang chọn di chuyển tới vị trí click |
+| Lăn chuột | Zoom camera theo bước `0.1`, giới hạn `MIN_ZOOM = 0.5` – `MAX_ZOOM = 1` |
+
+Camera đang `startFollow` một `Pawn`, nên zoom thay đổi quanh tâm camera.
+
+## Tài nguyên và kinh tế
+
+| Resource | Loại | Sản lượng |
+|---|---|---|
+| `Tree` | Gỗ | `TREE_PROPERTY.WOOD` |
+| `Sheep` | Thịt | `SHEEP_PROPERTY.MEAT` |
+| `Pig` | Thịt | `PIG_PROPERTY.MEAT` |
+| `Gold` | Vàng | Theo cấp mỏ (`GOLD_PROPERTY`) |
+
+- `Pawn` tự tìm resource gần nhất (`findResource`), đánh tới khi resource hết HP rồi mang tài nguyên về castle.
+- `GameState` giữ `gold`, `wood`, `meat` và sức chứa theo từng loại building; `addResource()` cộng tài nguyên khi Pawn về tới castle.
+- `Building.trySpawnUnit()` kiểm tra tài nguyên + sức chứa qua `GameState.canSpawn()` trước khi tạo unit.
+
+## Cấu hình theo dữ liệu
+
+Game được điều khiển bởi config thay vì hard-code:
+
+1. **Spritesheet**: `configs/spritesheets/**` khai báo `key`, `path`, `spriteSize`, `size`, `scale`.
+2. **Animation**: `configs/animations/**` tạo animation từ frame index.
+3. **Properties**: `configs/properties/**` chứa HP, damage, speed, range, delay, chi phí, capacity.
+4. **HP bar**: `ui/hp_bar/config/**` chứa scale và khoảng cách hiển thị.
+
+`SCALE = 0.5` là hệ số scale chung cho hầu hết sprite.
+
+## Thêm một loại unit mới
+
+1. Thêm type vào `types/units.ts` (`UNIT_TYPES`, `ENEMY_UNIT_TYPE` nếu là địch).
+2. Khai báo spritesheet trong `configs/spritesheets/units/**`.
+3. Khai báo animation trong `configs/animations/units/**`.
+4. Thêm properties vào `configs/properties/units.ts` và đăng ký trong `UNIT_PROPERTIES`.
+5. Thêm HP bar vào `ui/hp_bar/config/units.ts`.
+6. Tạo class kế thừa `MeleeUnit` / `RangedUnit` / `FlyingUnit`, implement các getter và `getUnitType()`.
+7. Đăng ký spritesheet/animation trong `loaders/unit.ts`.
+8. Thêm vào `GameState.CAPACITY_MAP`, `createUnit()` của building tương ứng và `CAN_SPAWN`.
+9. Spawn thử trong `GameScene.create()`.
+
+## Asset
+
+- Tất cả asset nằm trong `public/assets` và được nạp bằng đường dẫn tuyệt đối, ví dụ:
+  `/assets/enemy/enemies/goblin raiders/spell hex shaman/hex_shaman_idle.png`.
+- Vite copy nguyên thư mục `public` vào `dist` khi build.
+- Spritesheet phải khai báo đúng `frameWidth` / `frameHeight`; animation tham chiếu theo index frame.
+
+## Ghi chú phát triển
+
+- Debug physics: bật `debug: true` trong `src/game/main.ts`.
+- Một số unit đã có asset/config nhưng chưa được spawn trong scene mẫu: `Bat`, `Bee`, `Imp` (đang comment trong `GameScene`).
+- `GameScene.create()` hiện là nơi dựng map mẫu; khi mở rộng game nên tách phần spawn map ra khỏi scene.

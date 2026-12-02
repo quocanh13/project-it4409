@@ -2,6 +2,7 @@ import * as Phaser from "phaser"
 import { Entity } from "../entities/Entity";
 import { Unit } from "../entities/units/Unit";
 import { MAX_ZOOM, MIN_ZOOM } from "../configs/game";
+import type { GameScene } from "./GameScene";
 
 const ZOOM_STEP = 0.1
 
@@ -54,7 +55,9 @@ export class GameController{
         this.hpBarEntity = entity
 
         if(this.selectedEntity === undefined){
-            this.selectedEntity = entity
+            const factionId = (this.scene as GameScene).gameState.factionId
+            if(entity instanceof Unit && entity.factionId === factionId)
+                this.selectedEntity = entity
             return
         }
 

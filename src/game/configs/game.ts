@@ -17,5 +17,6 @@ export const DEPTH = {
     RESOURCE: 60,
     EFFECT: 100,
     PROJECTILE: 100,
-    HP_BAR: 110
+    HP_BAR: 110,
+    DECORATION: 20
 }
