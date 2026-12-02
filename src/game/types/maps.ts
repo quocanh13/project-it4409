@@ -1,0 +1,40 @@
+export interface MapConfig {
+    key: string,
+    /** Tiled JSON map. */
+    path: string,
+    logicKey: string,
+    /** JSON with the pathfinding grid and the starting places (see MapLogicData). */
+    logicPath: string,
+    terrainTilesetPrefix: string
+}
+
+/** A stair of a grid with height levels: its top tile; the bottom tile is the cell below it. */
+export interface MapStair {
+    x: number,
+    y: number,
+    /** Which side of the plateau the stair is on. */
+    side: "left" | "right",
+    to: number
+}
+
+/** What the pathfinding grid is built from. */
+export interface MapGridData {
+    width: number,
+    height: number,
+    /** Height level of each cell, -1 for water. */
+    heights: number[][],
+    /** 1 where a unit on land can stand. */
+    walkable: number[][],
+    stairs: MapStair[]
+}
+
+/** Content of a <map>.logic.json file written by tools/mapgen. */
+export interface MapLogicData extends MapGridData {
+    /** Size (px) of a tile of the map file. */
+    tile: number,
+    spawns: { player: number, x: number, y: number }[],
+    /** Cells where bears start. */
+    bears: [number, number][],
+    /** Starting fleets of the water maps: cell x, cell y, player, kind of fish. */
+    fish?: [number, number, number, "harpoon" | "paddle" | "bomb"][]
+}
