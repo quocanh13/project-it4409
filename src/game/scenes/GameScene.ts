@@ -1,4 +1,15 @@
 import { Scene } from 'phaser';
+import { MapLoader } from '../loaders/map';
+import { getSelectedMap, NO_MAP } from '../configs/maps';
+import { MapLogicData } from '../types/maps';
+import { createMapMenu } from '../ui/map_controls';
+import { Minimap } from '../ui/Minimap';
+import { CameraController } from '../camera/CameraController';
+import { Building } from '../entities/buildings/Building';
+import { CombatEntity } from '../entities/CombatEntity';
+import { Resource } from '../entities/resources/Resource';
+import { CAMERA_ZOOM, SCALE } from '../configs/game';
+import { GameMap } from '../terrains/GameMap';
 import { UnitLoader } from '../loaders/unit';
 import { TerrainLoader } from '../loaders/terrain';
 import { BuildingLoader } from '../loaders/building';
@@ -56,10 +67,23 @@ import { Bee } from '../entities/units/enemies/Bee';
 import { Imp } from '../entities/units/enemies/Imp';
 import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
 
+/** Side (px) of the test field without a map. */
+const FIELD_SIZE = 5000
+/** A world wider than this (px) is too big to show at once: see CameraControllerOptions.limit. */
+const LARGE_WORLD = 8000
+const LARGE_WORLD_MIN_ZOOM = 0.35
+/** Water units, by the names used in the map files. */
+const FISH = { harpoon: HarpoonShark, paddle: PaddleShark, bomb: BombFish }
+
 export class GameScene extends Scene {
     gamePhysics: GamePhysics
     gameState: GameState
     gameController: GameController
+    /** The terrain and its obstacles: paths, heights, where things can be placed. */
+    gameMap: GameMap
+    /** Camera controls and the minimap, on a map. */
+    cameraController?: CameraController
+    private minimap?: Minimap
 
     constructor() {
         super('GameScene');
@@ -74,19 +98,132 @@ export class GameScene extends Scene {
             );
         });
         this.loadSpritesheets()
+        const config = getSelectedMap()
+        if(config) MapLoader.load(this, config)
     }
 
     create() {
-        const MAP_WIDTH = 5000
-        const MAP_HEIGHT = 5000
+        const config = getSelectedMap()
+        const logic: MapLogicData | undefined = config ? this.cache.json.get(config.logicKey) : undefined
+        const world = logic
+            ? { widthInPixels: logic.width * logic.tile * SCALE, heightInPixels: logic.height * logic.tile * SCALE }
+            : { widthInPixels: FIELD_SIZE, heightInPixels: FIELD_SIZE }
+        if(config) MapLoader.create(this, config, world)
+        this.gameMap = logic ? new GameMap(this, logic, logic.tile * SCALE) : GameMap.flat(this, FIELD_SIZE, FIELD_SIZE)
 
-        this.physics.world.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT)
-        this.cameras.main.setBounds(0, 0, MAP_WIDTH, MAP_HEIGHT)
+        this.physics.world.setBounds(0, 0, world.widthInPixels, world.heightInPixels)
+        this.cameras.main.setBounds(0, 0, world.widthInPixels, world.heightInPixels)
 
         const textureKeys = this.textures.getTextureKeys()
         console.log(textureKeys)
         this.gamePhysics = new GamePhysics(this, 2)
         this.gameController = new GameController(this)
+
+        if(logic){
+            this.createAnimations()
+            this.createMapEntities(logic, world)
+        }
+        else this.createTestField()
+    }
+
+    update(time: number, delta: number) {
+        this.gameMap.syncObstacles(time)
+        this.cameraController?.update(delta)
+        this.minimap?.update(this.time.now)
+    }
+
+    /** Camera controls, the minimap and the menu of a map. The view starts on `start`, F1, F2, ... show
+     * `bases`. */
+    private setupCamera(
+        world: { widthInPixels: number, heightInPixels: number },
+        logic: MapLogicData,
+        start: { x: number, y: number },
+        bases: { x: number, y: number }[]
+    ) {
+        let showLock: (locked: boolean) => void = () => {}
+        const controller = new CameraController(this, {
+            width: world.widthInPixels,
+            height: world.heightInPixels,
+            getFocus: () => this.gameController.getFocus() ?? bases[0],
+            bases,
+            limit: world.widthInPixels > LARGE_WORLD
+                ? { minZoom: LARGE_WORLD_MIN_ZOOM, showOverview: () => this.minimap?.toggle() }
+                : undefined,
+            onLockChange: locked => showLock(locked)
+        })
+        this.cameraController = controller
+        this.cameras.main.setBackgroundColor('#47aba9')
+        controller.setZoom(CAMERA_ZOOM.DEFAULT)
+        this.cameras.main.centerOn(start.x, start.y)
+        this.minimap = new Minimap(this, controller, world.widthInPixels, world.heightInPixels, logic, () =>
+            this.gamePhysics.factions.filter(Boolean).flatMap(faction => [
+                ...faction.buildings.getChildren(), ...faction.units.getChildren()
+            ]).filter(object => object.active).map(object => {
+                const entity = object as CombatEntity
+                return { x: entity.x, y: entity.y, factionId: entity.factionId, isBuilding: entity instanceof Building }
+            }), () => this.gamePhysics.resources.getChildren().flatMap(object => {
+                const resource = object as Resource
+                const kind = resource instanceof Tree ? "tree" : resource instanceof Gold ? "gold"
+                    : resource instanceof Pig ? "pig" : resource instanceof Sheep ? "sheep" : undefined
+                // A felled tree is a stump: not shown. The mark stands on the feet of the resource.
+                return kind && resource.active ? [{ x: resource.x, y: resource.y + resource.getHeight() / 2, kind }] : []
+            }))
+        showLock = createMapMenu(getSelectedMap()?.key ?? NO_MAP, controller).showLock
+    }
+
+    /** A castle, villagers and a few soldiers at every base of the map, plus its bears and fish. The units
+     * stand where their base is cleared, below the castle. */
+    private createMapEntities(logic: MapLogicData, world: { widthInPixels: number, heightInPixels: number }) {
+        const colours = ["BLUE", "RED", "YELLOW", "PURPLE"] as const
+        const size = logic.tile * SCALE
+        const centre = (x: number, y: number) => ({ x: (x + 0.5) * size, y: (y + 0.5) * size })
+        const spawns = [...logic.spawns].sort((a, b) => a.player - b.player)
+        const castles = spawns.map(spawn => {
+            const point = centre(spawn.x, spawn.y)
+            return new Castle(this, point.x, point.y, 0, spawn.player, colours[spawn.player - 1])
+        })
+        this.gameState = new GameState(this, 1, castles[0])
+        spawns.forEach(spawn => {
+            const base = centre(spawn.x, spawn.y)
+            const colour = colours[spawn.player - 1]
+            for(const dx of [-3, 0, 3]) new Pawn(this, base.x + dx * size, base.y + 6 * size, 0, spawn.player, colour)
+            for(const dx of [-2, 2]) new Warrior(this, base.x + dx * size, base.y + 9 * size, 0, spawn.player, colour)
+            new Archer(this, base.x, base.y + 9 * size, 0, spawn.player, colour)
+        })
+        this.createMapResources(logic, size)
+        // Bears belong to nobody (faction 0).
+        for(const [x, y] of logic.bears){
+            const point = centre(x, y)
+            new Bear(this, point.x, point.y, 0, 0)
+        }
+        for(const [x, y, player, kind] of logic.fish ?? []){
+            const point = centre(x, y)
+            new FISH[kind](this, point.x, point.y, 0, player)
+        }
+        this.gameMap.syncObstacles(0, true)
+        // Start on the base of player 1, a little below the castle.
+        const bases = castles.map(castle => ({ x: castle.x, y: castle.y }))
+        this.setupCamera(world, logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases)
+    }
+
+    /** The trees, gold, sheep and pigs of the map, as the real objects. Each stands on its base cell. */
+    private createMapResources(logic: MapLogicData, size: number) {
+        for(const item of logic.entities ?? []){
+            const x = (item.x + 0.5) * size
+            const bottom = (item.y + 1) * size
+            const variant = item.variant ?? 0
+            const resource = item.type === "tree" ? new Tree(this, x, bottom, 0, variant)
+                : item.type === "gold" ? new Gold(this, x, bottom, 0, variant)
+                : item.type === "pig" ? new Pig(this, x, bottom, 0)
+                : new Sheep(this, x, bottom, 0)
+            // Sprites are centred: lift it so that its feet are on the base cell.
+            resource.setY(bottom - resource.getHeight() / 2)
+        }
+    }
+
+    /** The old field without a map (?map=none), with one of nearly everything. */
+    private createTestField() {
+        createMapMenu(NO_MAP)
 
         const castle = new Castle(this, 900, 700, 0, 1, "PURPLE")
         this.gameState = new GameState(this, 1, castle)
@@ -153,6 +290,7 @@ export class GameScene extends Scene {
             new Gold(this, 800 + 100*i, 400, 0, i)
         }
 
+        this.gameMap.syncObstacles(0, true)
         this.cameras.main.startFollow(pawn, true)
         this.cameras.main.setZoom(0.8)
         const camera = this.cameras.main

@@ -9,11 +9,19 @@ const ZOOM_STEP = 0.1
 export class GameController{
     private selectedEntity?: Entity
     private hpBarEntity?: Entity
+    private focus?: Unit
+
+    /** The unit selected last, while it lives: what the camera locks on. */
+    getFocus(): { x: number, y: number } | undefined {
+        return this.focus?.active ? { x: this.focus.x, y: this.focus.y } : undefined
+    }
 
     constructor(
         private scene: Phaser.Scene
     ){
         this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            // The middle button drags the camera.
+            if (pointer.middleButtonDown()) return
             this.hideHpBar()
             if (!this.selectedEntity) return;
             if(this.selectedEntity instanceof Unit)
@@ -33,6 +41,8 @@ export class GameController{
     }
 
     private handleZoom(deltaY: number){
+        // On a map the camera controller zooms.
+        if((this.scene as GameScene).cameraController) return
         const camera = this.scene.cameras.main
         const direction = deltaY > 0 ? -1 : 1
         const zoom = Phaser.Math.Clamp(
@@ -50,14 +60,17 @@ export class GameController{
     }
 
     handleEntityClick(entity: Entity) {
+        if(this.scene.input.activePointer.middleButtonDown()) return
         this.hpBarEntity?.hideHpBar()
         entity.showHpBar()
         this.hpBarEntity = entity
 
         if(this.selectedEntity === undefined){
             const factionId = (this.scene as GameScene).gameState.factionId
-            if(entity instanceof Unit && entity.factionId === factionId)
+            if(entity instanceof Unit && entity.factionId === factionId){
                 this.selectedEntity = entity
+                this.focus = entity
+            }
             return
         }
 

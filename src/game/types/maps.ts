@@ -28,11 +28,21 @@ export interface MapGridData {
     stairs: MapStair[]
 }
 
+/** A tree, gold, sheep or pig the game creates on a map: its base cell, and (trees, gold) its variant. */
+export interface MapEntity {
+    type: "tree" | "gold" | "sheep" | "pig",
+    x: number,
+    y: number,
+    variant?: number
+}
+
 /** Content of a <map>.logic.json file written by tools/mapgen. */
 export interface MapLogicData extends MapGridData {
     /** Size (px) of a tile of the map file. */
     tile: number,
     spawns: { player: number, x: number, y: number }[],
+    /** The resources of the map. Decorations are only drawn and are not listed here. */
+    entities: MapEntity[],
     /** Cells where bears start. */
     bears: [number, number][],
     /** Starting fleets of the water maps: cell x, cell y, player, kind of fish. */
