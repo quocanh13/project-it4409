@@ -130,9 +130,9 @@ export class GameScene extends Scene {
         new WaterPirateTower(this, 1550, 750, 0, 1)
         new GroundPirateTower(this, 1650, 750, 0, 1)
 
-        const archery = new Archery(this, 380, 570, 0, 2, 'BLUE')
+        const archery = new Archery(this, 380, 570, 0, 1, 'BLUE')
         const monarch = new Monastery(this, 500, 650, 0, 1, "YELLOW")
-        const barrack = new Barracks(this, 300, 300, 0, 2, "PURPLE")
+        const barrack = new Barracks(this, 300, 300, 0, 1, "PURPLE")
         const house1 = new House1(this, 900, 300, 0, 1, "RED")
         const tower = new Tower(this, 900, 500, 0, 2, "BLUE")
         

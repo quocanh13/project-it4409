@@ -44,6 +44,9 @@ export class Barracks extends Building {
     getCapacity(): number {
         return BARRACKS_PROPERTIES.CAPACITY
     }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return BARRACKS_PROPERTIES.CAN_SPAWN
+    }
     getHpBarTopDistanceRatio(): number {
         return BARRACKS_HP_BAR.topDistanceRatio
     }

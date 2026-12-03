@@ -41,6 +41,9 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     abstract takeDamage(enemy: Unit): boolean
     abstract getHeight(): number
     abstract getWidth(): number
+    getHp(): number {
+        return this.hp
+    }
     update(){
         this.hpBar.setPosition(
             this.x - this.getHpBarLeftDistance(),

@@ -24,6 +24,9 @@ export abstract class Building extends CombatEntity{
     getCapacity(): number {
         return 0
     }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return []
+    }
     protected releaseCapacity(): void {}
     protected createUnit(_unitType: UnitType): Unit {
         throw new Error("This building cannot create units")

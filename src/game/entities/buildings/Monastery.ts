@@ -43,6 +43,9 @@ export class Monastery extends Building {
     getCapacity(): number {
         return MONASTERY_PROPERTIES.CAPACITY
     }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return MONASTERY_PROPERTIES.CAN_SPAWN
+    }
     getHpBarTopDistanceRatio(): number {
         return MONASTERY_HP_BAR.topDistanceRatio
     }
