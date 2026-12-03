@@ -36,6 +36,9 @@ export class Cave extends Building {
     getCapacity(): number {
         return CAVE_PROPERTIES.CAPACITY
     }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return CAVE_PROPERTIES.CAN_SPAWN
+    }
     getHpBarTopDistanceRatio(): number {
         return CAVE_HP_BAR.topDistanceRatio
     }

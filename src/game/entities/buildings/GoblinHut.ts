@@ -37,6 +37,9 @@ export class GoblinHut extends Building {
     getCapacity(): number {
         return GOBLIN_HUT_PROPERTIES.CAPACITY
     }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return GOBLIN_HUT_PROPERTIES.CAN_SPAWN
+    }
     getHpBarTopDistanceRatio(): number {
         return GOBLIN_HUT_HP_BAR.topDistanceRatio
     }

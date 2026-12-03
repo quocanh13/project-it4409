@@ -34,6 +34,9 @@ export class FishHut extends Building {
     getCapacity(): number {
         return FISH_HUT_PROPERTIES.CAPACITY
     }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return FISH_HUT_PROPERTIES.CAN_SPAWN
+    }
     getHpBarTopDistanceRatio(): number {
         return FISH_HUT_HP_BAR.topDistanceRatio
     }

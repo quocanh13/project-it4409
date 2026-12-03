@@ -43,6 +43,9 @@ export class Archery extends Building {
     getCapacity(): number {
         return ARCHERY_PROPERTIES.CAPACITY
     }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return ARCHERY_PROPERTIES.CAN_SPAWN
+    }
     getHpBarTopDistanceRatio(): number {
         return ARCHERY_HP_BAR.topDistanceRatio
     }

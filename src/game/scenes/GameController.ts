@@ -2,6 +2,7 @@ import * as Phaser from "phaser"
 import { Entity } from "../entities/Entity";
 import { Unit } from "../entities/units/Unit";
 import { MAX_ZOOM, MIN_ZOOM } from "../configs/game";
+import { EntityInfoPanel } from "../ui/EntityInfoPanel";
 import type { GameScene } from "./GameScene";
 
 const ZOOM_STEP = 0.1
@@ -11,10 +12,11 @@ export class GameController{
     private hpBarEntity?: Entity
     private focus?: Unit
 
-    /** The unit selected last, while it lives: what the camera locks on. */
     getFocus(): { x: number, y: number } | undefined {
         return this.focus?.active ? { x: this.focus.x, y: this.focus.y } : undefined
     }
+    private entityInfoPanel = new EntityInfoPanel()
+
 
     constructor(
         private scene: Phaser.Scene
@@ -23,11 +25,16 @@ export class GameController{
             // The middle button drags the camera.
             if (pointer.middleButtonDown()) return
             this.hideHpBar()
+            this.entityInfoPanel.hide()
             if (!this.selectedEntity) return;
             if(this.selectedEntity instanceof Unit)
                 this.selectedEntity.changeToMoveSate(pointer.worldX, pointer.worldY);
             this.selectedEntity = undefined
         });
+
+        this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.entityInfoPanel.destroy()
+        })
 
         this.scene.input.on(
             'wheel',
@@ -65,8 +72,11 @@ export class GameController{
         entity.showHpBar()
         this.hpBarEntity = entity
 
+        const gameScene = this.scene as GameScene
+        this.entityInfoPanel.show(entity, gameScene.gameState)
+
         if(this.selectedEntity === undefined){
-            const factionId = (this.scene as GameScene).gameState.factionId
+            const factionId = gameScene.gameState.factionId
             if(entity instanceof Unit && entity.factionId === factionId){
                 this.selectedEntity = entity
                 this.focus = entity

@@ -4,6 +4,7 @@ import { ResourceType } from "../types/resources";
 import { Resource } from "../entities/resources/Resource";
 import { UnitType } from "../types/units";
 import { UNIT_PROPERTIES } from "../configs/properties/units";
+import type { TrainingAvailability } from "../ui/EntityInfo";
 
 interface Capacity{
     max: number,
@@ -89,6 +90,14 @@ export class GameState{
     returnCapacity(unitType: UnitType){
         this.CAPACITY_MAP[unitType].current -= UNIT_PROPERTIES[unitType].CAPACITY
         this.logGameState()
+    }
+
+    getTrainingAvailability(unitType: UnitType): TrainingAvailability {
+        const capacity = this.CAPACITY_MAP[unitType]
+        return {
+            capacity: { used: capacity.current, max: capacity.max },
+            resources: { wood: this.wood, gold: this.gold, meat: this.meat }
+        }
     }
 
     public logGameState(){

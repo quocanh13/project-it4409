@@ -43,6 +43,9 @@ export class House3 extends Building {
     getCapacity(): number {
         return HOUSE3_PROPERTIES.CAPACITY
     }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return HOUSE3_PROPERTIES.CAN_SPAWN
+    }
     getHpBarTopDistanceRatio(): number {
         return HOUSE3_HP_BAR.topDistanceRatio
     }
