@@ -5,7 +5,7 @@ export const FINDING_TARGET_RANGE = 500
 export const CALL_FOR_HELP_RANGE = 2000
 export const CALL_FOR_HELP_DELAY = 5000
 export const MAX_ZOOM = 1
-export const MIN_ZOOM = 0.5
+export const MIN_ZOOM = 0.8
 /** Camera on a map: zoom at start, the closest zoom, and the factor of one step of the wheel or +/-. */
 export const CAMERA_ZOOM = { DEFAULT: 1.5, MAX: 3, STEP: 1.15 }
 /** Scrolling the camera: speed in screen px per second (default and the limits of the slider), and how close
