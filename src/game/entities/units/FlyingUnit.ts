@@ -8,6 +8,11 @@ export abstract class FlyingUnit extends Unit{
         super(scene, x, y, altitudeLevel, factionId, texture)
         this.setDepth(DEPTH.FLYING_UNIT)
     }
+    /** Flying units ignore the terrain: they fly straight to their destination. */
+    getMovementLayer(): undefined {
+        return undefined
+    }
+
     protected canAttackAtAltitude(target: Entity): boolean{
         return target.altitudeLevel <= this.altitudeLevel
     }

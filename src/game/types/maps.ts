@@ -8,6 +8,9 @@ export interface MapConfig {
     terrainTilesetPrefix: string
 }
 
+/** Where a unit moves: on land, or (fish) on water. */
+export type MovementLayer = "land" | "water"
+
 /** A stair of a grid with height levels: its top tile; the bottom tile is the cell below it. */
 export interface MapStair {
     x: number,

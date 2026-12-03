@@ -10,6 +10,9 @@ import { Unit } from '../units/Unit';
 import { GameScene } from '../../scenes/GameScene';
 import { Warrior } from '../units/soldiers/Warrior';
 import { Lancer } from '../units/soldiers/Lancer';
+import { Gnome } from '../units/elves/Gnome';
+import { Thief } from '../units/elves/Thief';
+import { Minotaur } from '../units/elves/Minotaur';
 
 
 export class Barracks extends Building {
@@ -60,10 +63,11 @@ export class Barracks extends Building {
         return this.trySpawnUnit(unitType, BARRACKS_PROPERTIES)
     }
     protected createUnit(unitType: UnitType): Unit {
-        if(unitType === "WARRIOR")
-            return new Warrior(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
-        if(unitType === "LANCER")
-            return new Lancer(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "WARRIOR") return new Warrior(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "LANCER") return new Lancer(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "GNOME") return new Gnome(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "THIEF") return new Thief(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "MINOTAUR") return new Minotaur(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }
     protected releaseCapacity(): void {

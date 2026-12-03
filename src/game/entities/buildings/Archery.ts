@@ -9,6 +9,8 @@ import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
 import { GameScene } from '../../scenes/GameScene';
 import { Archer } from '../units/soldiers/Archer';
+import { Gnoll } from '../units/elves/Gnoll';
+import { ProjectileHexShaman } from '../units/elves/ProjectileHexShaman';
 
 export class Archery extends Building {
     private color: BuildingColor
@@ -59,8 +61,10 @@ export class Archery extends Building {
         return this.trySpawnUnit(unitType, ARCHERY_PROPERTIES)
     }
     protected createUnit(unitType: UnitType): Unit {
-        if(unitType !== "ARCHER") throw new Error("Invalid Unit Type")
-        return new Archer(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "ARCHER") return new Archer(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "GNOLL") return new Gnoll(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "PROJECTILE_HEX_SHAMAN") return new ProjectileHexShaman(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        throw new Error("Invalid Unit Type")
     }
     protected releaseCapacity(): void {
         const gameState = (this.scene as GameScene).gameState

@@ -9,6 +9,7 @@ import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
 import { GameScene } from '../../scenes/GameScene';
 import { Monk } from '../units/soldiers/Monk';
+import { SpellHexShaman } from '../units/elves/SpellHexShaman';
 
 
 export class Monastery extends Building {
@@ -60,8 +61,9 @@ export class Monastery extends Building {
         return this.trySpawnUnit(unitType, MONASTERY_PROPERTIES)
     }
     protected createUnit(unitType: UnitType): Unit {
-        if(unitType !== "MONK") throw new Error("Invalid Unit Type")
-        return new Monk(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "MONK") return new Monk(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "SPELL_HEX_SHAMAN") return new SpellHexShaman(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        throw new Error("Invalid Unit Type")
     }
     protected releaseCapacity(): void {
         const gameState = (this.scene as GameScene).gameState

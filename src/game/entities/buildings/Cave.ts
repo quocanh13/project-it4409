@@ -13,6 +13,7 @@ import { Lizard } from "../units/animals/Lizard"
 import { Snake } from "../units/animals/Snake"
 import { Spider } from "../units/animals/Spider"
 import { Turtle } from "../units/animals/Turtle"
+import { Panda } from "../units/animals/Panda"
 
 export class Cave extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
@@ -62,6 +63,7 @@ export class Cave extends Building {
         if(unitType === "SNAKE") return new Snake(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "SPIDER") return new Spider(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "TURTLE") return new Turtle(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "PANDA") return new Panda(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }
     protected releaseCapacity(): void {

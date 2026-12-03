@@ -8,6 +8,7 @@ import { DeathState, IdleState, MoveState, UnitState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
+import type { MovementLayer } from "../../types/maps"
 
 export abstract class Unit extends CombatEntity{
     public unitState!: UnitState
@@ -61,9 +62,17 @@ export abstract class Unit extends CombatEntity{
         ;(this.body as Phaser.Physics.Arcade.Body).updateBounds()
         this.playIdle()
     }
+    /** Sets the velocity towards a point, without touching the animation. */
+    moveTo(x: number, y: number){
+        this.scene.physics.moveTo(this, x, y, this.getSpeed());
+    }
     moveStraightTo(x: number, y: number){
         this.playMove()
-        this.scene.physics.moveTo(this, x, y, this.getSpeed());
+        this.moveTo(x, y)
+    }
+    /** The layer of the map this unit moves on; flying units have none and go straight. */
+    getMovementLayer(): MovementLayer | undefined {
+        return "land"
     }
     faceToward(x: number){
         if(!this.body) return

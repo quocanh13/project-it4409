@@ -27,7 +27,8 @@ export class GameState{
         "LANCER": this.barrackCapacity,
         "GNOME": this.barrackCapacity,
         "THIEF": this.barrackCapacity,
-        "PANDA": this.barrackCapacity,
+        "MINOTAUR": this.barrackCapacity,
+        "PANDA": this.caveCapacity,
         "MONK": this.monasteryCapacity,
         "PAWN": this.houseCapacity,
         "BEAR": this.caveCapacity,
@@ -44,11 +45,10 @@ export class GameState{
         "SPEAR_GOBLIN": this.goblinHutCapacity,
         "PIG_SPEAR_GOBLIN": this.goblinHutCapacity,
         "TORCH_GOBLIN": this.goblinHutCapacity,
-        "PROJECTILE_HEX_SHAMAN": this.goblinHutCapacity,
-        "SPELL_HEX_SHAMAN": this.goblinHutCapacity,
+        "PROJECTILE_HEX_SHAMAN": this.archeryCapacity,
+        "SPELL_HEX_SHAMAN": this.monasteryCapacity,
         "TROLL": this.goblinHutCapacity,
-        "SKULL": this.goblinHutCapacity,
-        "MINOTAUR": this.goblinHutCapacity
+        "SKULL": this.goblinHutCapacity
     }
 
     constructor(

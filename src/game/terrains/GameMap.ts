@@ -3,7 +3,7 @@ import { NavGrid, NONE } from "../pathfinding/NavGrid"
 import { Pathfinder } from "../pathfinding/Pathfinder"
 import { smoothPath } from "../pathfinding/PathSmoother"
 import { getOpaqueBounds } from "../pathfinding/opaqueBounds"
-import { MapGridData } from "../types/maps"
+import { MapGridData, MovementLayer } from "../types/maps"
 import { Entity } from "../entities/Entity"
 import { Building } from "../entities/buildings/Building"
 import { Gold } from "../entities/resources/Gold"
@@ -13,7 +13,7 @@ import { Unit } from "../entities/units/Unit"
 import type { GameScene } from "../scenes/GameScene"
 
 /** Where a unit moves: on land, or (fish) on water. */
-export type MovementLayer = "land" | "water"
+export type { MovementLayer } from "../types/maps"
 
 /** A point of a path. `altitudeLevel` is the height of the terrain there: 0 ground, 1..3 plateaus (-1 water). */
 export interface PathPoint {
