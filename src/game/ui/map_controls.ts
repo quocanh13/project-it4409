@@ -75,6 +75,8 @@ export function createMapMenu(current: string, controller?: CameraController): {
     const help = document.createElement("details")
     help.innerHTML = "<summary style='cursor:pointer'>Điều khiển camera</summary>" +
         "Rê chuột sát mép / mũi tên / WASD: lia<br>Giữ chuột giữa và kéo: kéo bản đồ<br>" +
+        "Giữ chuột trái và bôi: chọn nhiều quân<br>Click chuột trái: ra lệnh cho quân đang chọn (hoặc chọn quân)<br>" +
+        "Click chuột phải: hủy chọn quân<br>" +
         "Bấm, kéo chuột trái trên minimap: nhảy tới<br>Y: khoá vào quân đang chọn<br>Giữ Space: nhìn quân đang chọn<br>" +
         "Giữ F1–F4: nhìn nhà người chơi 1–4<br>Lăn chuột, + −: zoom<br>M: xem toàn map (Esc đóng)"
     menu.appendChild(help)

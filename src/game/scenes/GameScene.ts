@@ -125,12 +125,13 @@ export class GameScene extends Scene {
         }
         else this.createTestField()
         const castle = this.gameState.castle
-        const archery = new Archery(this, castle.x + 200, castle.y + 200, 1, 1, "RED")
-        const barrack = new Barracks(this, castle.x + 100, castle.y - 200, 1, 1, "BLUE")
-        const goblinHut = new GoblinHut(this, castle.x - 100, castle.y - 200, 1, 1)
-        const cave = new Cave(this, castle.x - 100, castle.y - 350, 1, 1)
-        const fishHut = new FishHut(this, castle.x - 200, castle.y - 350, 1, 1)
-        const monastery = new Monastery(this, castle.x - 200, castle.y + 350, 1, 1, "YELLOW")
+        const archery = new Archery(this, castle.x + 200, castle.y + 200, 0, 1, "RED")
+        const barrack = new Barracks(this, castle.x + 100, castle.y - 200, 0, 1, "BLUE")
+        const goblinHut = new GoblinHut(this, castle.x - 100, castle.y - 200, 0, 1)
+        const cave = new Cave(this, castle.x - 100, castle.y - 350, 0, 1)
+        const fishHut = new FishHut(this, castle.x - 200, castle.y - 350, 0, 1)
+        const monastery = new Monastery(this, castle.x - 200, castle.y + 350, 0, 1, "YELLOW")
+        const house1 = new House1(this, castle.x + 200, castle.y + 350, 0, 1, "BLACK")
     }
 
     update(time: number, delta: number) {

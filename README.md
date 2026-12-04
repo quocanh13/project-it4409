@@ -107,7 +107,7 @@ src/
 
 ```text
 Phaser.Physics.Arcade.Sprite
-└── Entity                  HP bar, click, hiển thị HP
+└── Entity                  HP bar; click đúp hiển thị HP + thông tin
     ├── Resource            Tree, Sheep, Pig, Gold
     └── CombatEntity        factionId, formationTier, callForHelp
         ├── Unit            state machine, tìm mục tiêu, nhận sát thương
@@ -165,9 +165,13 @@ Mọi constructor đều nhận `altitudeLevel` (bắt buộc). Unit mặt đấ
 
 | Thao tác | Kết quả |
 |---|---|
-| Click entity | Hiện HP bar; click lần đầu chọn unit cùng faction với người chơi |
-| Click unit/building khác khi đang chọn | Gọi `onClick()` của entity đang chọn (di chuyển/tấn công/hồi máu/leo tháp) |
-| Click nền đất | Unit đang chọn di chuyển tới vị trí click |
+| Click entity khi chưa chọn gì | Chọn unit cùng faction với người chơi (không hiện bảng thông tin) |
+| Click đúp entity | Hiện HP bar và bảng thông tin |
+| Giữ chuột trái và bôi | Chọn nhiều unit cùng faction (chỉ unit); lần bôi mới thay thế lựa chọn cũ |
+| Click chuột trái vào entity khi đang chọn | Toàn bộ unit đang chọn gọi `onClick()` lên entity đó rồi hủy chọn |
+| Click chuột trái vào nền đất khi đang chọn | Toàn bộ unit đang chọn di chuyển tới điểm click rồi hủy chọn |
+| Click chuột phải | Chỉ hủy chọn, không di chuyển/tấn công |
+| Click chuột trái vào nền đất khi chưa chọn | Không làm gì |
 | Lăn chuột | Zoom camera theo bước `0.1`, giới hạn `MIN_ZOOM = 0.5` – `MAX_ZOOM = 1` |
 
 Camera đang `startFollow` một `Pawn`, nên zoom thay đổi quanh tâm camera.

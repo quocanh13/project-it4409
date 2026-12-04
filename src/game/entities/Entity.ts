@@ -28,10 +28,12 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
                 _localY: number,
                 event: Phaser.Types.Input.EventData
             ) => {
+                // Only the left button starts a selection/action gesture on an entity. Right clicks
+                // (cancel the selection) and middle drags (pan the camera) must reach the scene.
+                if (_pointer.button !== 0) return
                 event.stopPropagation();
-
                 const gameScene = scene as GameScene;
-                gameScene.gameController.handleEntityClick(this);
+                gameScene.gameController.handleEntityPointerDown(this, _pointer);
             }
         );
         if(isCreateHpBar) this.createHpBar()

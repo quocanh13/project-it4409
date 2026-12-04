@@ -6,11 +6,38 @@ import { EntityInfoPanel } from "../ui/EntityInfoPanel";
 import type { GameScene } from "./GameScene";
 
 const ZOOM_STEP = 0.1
+/** How close (ms) two clicks on the same entity must be to count as a double click. */
+const DOUBLE_CLICK_MS = 300
+/** How far (screen px) a left-button drag must go before it selects units instead of being a click. */
+const BOX_SELECT_MIN_DRAG = 4
+/** Depth of the selection rectangle, above everything else in the world. */
+const BOX_SELECT_DEPTH = 10000
+
+/** A left press on the world or an entity: a click when it ends without moving, a box selection when it drags. */
+interface LeftGesture {
+    /** The entity under the pointer when the gesture began, if any. */
+    entity?: Entity
+    startScreenX: number
+    startScreenY: number
+}
+
+interface BoxSelect {
+    startScreenX: number
+    startScreenY: number
+    graphics: Phaser.GameObjects.Graphics
+}
 
 export class GameController{
-    private selectedEntity?: Entity
+    /** The own units that right clicks give orders to. */
+    private selectedUnits: Unit[] = []
     private hpBarEntity?: Entity
     private focus?: Unit
+    /** The entity and time of the last click, to tell a double click from two single ones. */
+    private lastClick?: { entity: Entity, time: number }
+    /** The left button is down on the world, but it is not yet a box selection. */
+    private leftGesture?: LeftGesture
+    /** The rectangle drawn while the left button drags over the world. */
+    private boxSelect?: BoxSelect
 
     getFocus(): { x: number, y: number } | undefined {
         return this.focus?.active ? { x: this.focus.x, y: this.focus.y } : undefined
@@ -21,18 +48,20 @@ export class GameController{
     constructor(
         private scene: Phaser.Scene
     ){
-        this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            // The middle button drags the camera.
-            if (pointer.middleButtonDown()) return
-            this.hideHpBar()
-            this.entityInfoPanel.hide()
-            if (!this.selectedEntity) return;
-            if(this.selectedEntity instanceof Unit)
-                this.selectedEntity.changeToMoveSate(pointer.worldX, pointer.worldY);
-            this.selectedEntity = undefined
-        });
+        // The right button gives orders instead of opening the browser menu.
+        this.scene.input.mouse?.disableContextMenu()
+
+        this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onPointerDown(pointer))
+        this.scene.input.on('pointermove', (pointer: Phaser.Input.Pointer) => this.onPointerMove(pointer))
+        this.scene.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+            if (pointer.button === 0) this.finishLeftGesture(pointer)
+        })
+        this.scene.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => {
+            if (pointer.button === 0) this.finishLeftGesture(pointer)
+        })
 
         this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.destroyBoxSelect()
             this.entityInfoPanel.destroy()
         })
 
@@ -45,6 +74,39 @@ export class GameController{
                 deltaY: number
             ) => this.handleZoom(deltaY)
         )
+    }
+
+    private onPointerDown(pointer: Phaser.Input.Pointer){
+        if (pointer.button === 2) {
+            // A right click only cancels the selection, anywhere it lands.
+            this.lastClick = undefined
+            this.cancelSelection()
+            return
+        }
+        if (pointer.button !== 0) return
+        this.beginLeftGesture(pointer)
+    }
+
+    private onPointerMove(pointer: Phaser.Input.Pointer){
+        const gesture = this.leftGesture
+        if (!gesture) return
+        // The button was released somewhere the scene did not hear it from.
+        if (!pointer.leftButtonDown()) {
+            this.finishLeftGesture(pointer)
+            return
+        }
+        if (!this.boxSelect) {
+            const moved = Math.abs(pointer.x - gesture.startScreenX) > BOX_SELECT_MIN_DRAG ||
+                Math.abs(pointer.y - gesture.startScreenY) > BOX_SELECT_MIN_DRAG
+            if (!moved) return
+            this.hideEntityDetails()
+            this.boxSelect = {
+                startScreenX: gesture.startScreenX,
+                startScreenY: gesture.startScreenY,
+                graphics: this.scene.add.graphics().setDepth(BOX_SELECT_DEPTH)
+            }
+        }
+        this.drawBox(this.boxSelect, pointer)
     }
 
     private handleZoom(deltaY: number){
@@ -61,34 +123,153 @@ export class GameController{
         camera.setZoom(zoom)
     }
 
+    // ---------------------------------------------------------------- left button: select
+    /** Called by an entity that was pressed with the left button. */
+    handleEntityPointerDown(entity: Entity, pointer: Phaser.Input.Pointer){
+        if (pointer.button !== 0) return
+        this.beginLeftGesture(pointer, entity)
+    }
+
+    private beginLeftGesture(pointer: Phaser.Input.Pointer, entity?: Entity){
+        // No text/image dragging of the browser while the left button selects.
+        pointer.event?.preventDefault()
+        this.destroyBoxSelect()
+        this.leftGesture = {
+            entity,
+            startScreenX: pointer.x,
+            startScreenY: pointer.y
+        }
+    }
+
+    private drawBox(box: BoxSelect, pointer: Phaser.Input.Pointer){
+        const camera = this.scene.cameras.main
+        const start = camera.getWorldPoint(box.startScreenX, box.startScreenY)
+        const left = Math.min(start.x, pointer.worldX)
+        const top = Math.min(start.y, pointer.worldY)
+        const width = Math.abs(pointer.worldX - start.x)
+        const height = Math.abs(pointer.worldY - start.y)
+        box.graphics.clear()
+        box.graphics.fillStyle(0x4da3ff, 0.12)
+        box.graphics.fillRect(left, top, width, height)
+        box.graphics.lineStyle(2 / camera.zoom, 0x4da3ff, 0.9)
+        box.graphics.strokeRect(left, top, width, height)
+    }
+
+    private finishLeftGesture(pointer: Phaser.Input.Pointer){
+        const gesture = this.leftGesture
+        if (!gesture) return
+        this.leftGesture = undefined
+
+        const box = this.boxSelect
+        if (box) {
+            this.boxSelect = undefined
+            box.graphics.destroy()
+            this.selectUnitsInBox(box, pointer)
+            return
+        }
+
+        if (gesture.entity) {
+            this.clickEntity(gesture.entity)
+            return
+        }
+
+        // A left click on the ground moves every selected unit there, then cancels the selection.
+        this.lastClick = undefined
+        const selected = this.activeSelection()
+        if (selected.length > 0) {
+            for (const unit of selected) unit.changeToMoveSate(pointer.worldX, pointer.worldY)
+            this.cancelSelection()
+        }
+        this.hideEntityDetails()
+    }
+
+    private selectUnitsInBox(box: BoxSelect, pointer: Phaser.Input.Pointer){
+        const camera = this.scene.cameras.main
+        const start = camera.getWorldPoint(box.startScreenX, box.startScreenY)
+        const rectangle = new Phaser.Geom.Rectangle(
+            Math.min(start.x, pointer.worldX),
+            Math.min(start.y, pointer.worldY),
+            Math.abs(pointer.worldX - start.x),
+            Math.abs(pointer.worldY - start.y)
+        )
+
+        // A new box selection replaces the old one. Only own units can be selected.
+        const gameScene = this.scene as GameScene
+        const faction = gameScene.gamePhysics.factions[gameScene.gameState.factionId]
+        const units = faction
+            ? (faction.units.getChildren() as Unit[]).filter(unit =>
+                unit.active && Phaser.Geom.Intersects.RectangleToRectangle(rectangle, unit.getBounds()))
+            : []
+        this.setSelection(units)
+    }
+
+    private destroyBoxSelect(){
+        this.boxSelect?.graphics.destroy()
+        this.boxSelect = undefined
+    }
+
+    // ---------------------------------------------------------------- left click on an entity
+    /**
+     * With units selected, a left click makes all of them target the entity and then cancels the
+     * selection. With nothing selected, a single click selects an own unit and a double click
+     * shows the HP bar and the info panel.
+     */
+    private clickEntity(entity: Entity){
+        const now = this.scene.time.now
+        const doubleClick = this.lastClick?.entity === entity && now - this.lastClick.time <= DOUBLE_CLICK_MS
+        if (doubleClick) {
+            this.lastClick = undefined
+            this.showEntityDetails(entity)
+            return
+        }
+        this.lastClick = { entity, time: now }
+
+        const selected = this.activeSelection()
+        if (selected.length > 0) {
+            // Never use an ability on a unit that is part of the selection.
+            if (!(entity instanceof Unit && selected.includes(entity)))
+                for (const unit of selected) unit.onClick(entity)
+            this.cancelSelection()
+            this.hideEntityDetails()
+            return
+        }
+
+        this.hideEntityDetails()
+        const gameScene = this.scene as GameScene
+        if (entity instanceof Unit && entity.factionId === gameScene.gameState.factionId)
+            this.setSelection([entity])
+    }
+
+    // ---------------------------------------------------------------- selection helpers
+    private activeSelection(): Unit[] {
+        this.selectedUnits = this.selectedUnits.filter(unit => unit.active)
+        return this.selectedUnits
+    }
+
+    private setSelection(units: Unit[]){
+        this.selectedUnits = units.filter(unit => unit.active)
+        this.focus = this.selectedUnits[this.selectedUnits.length - 1]
+    }
+
+    private cancelSelection(){
+        this.setSelection([])
+    }
+
+    /** HP bar and info panel, shown on a double click. Keeps the units selected. */
+    private showEntityDetails(entity: Entity) {
+        this.hideHpBar()
+        entity.showHpBar()
+        this.hpBarEntity = entity
+        this.entityInfoPanel.show(entity, (this.scene as GameScene).gameState)
+    }
+
+    private hideEntityDetails(){
+        this.hideHpBar()
+        this.entityInfoPanel.hide()
+    }
+
     private hideHpBar(){
         this.hpBarEntity?.hideHpBar()
         this.hpBarEntity = undefined
-    }
-
-    handleEntityClick(entity: Entity) {
-        if(this.scene.input.activePointer.middleButtonDown()) return
-        this.hpBarEntity?.hideHpBar()
-        entity.showHpBar()
-        this.hpBarEntity = entity
-
-        const gameScene = this.scene as GameScene
-        this.entityInfoPanel.show(entity, gameScene.gameState)
-
-        if(this.selectedEntity === undefined){
-            const factionId = gameScene.gameState.factionId
-            if(entity instanceof Unit && entity.factionId === factionId){
-                this.selectedEntity = entity
-                this.focus = entity
-            }
-            return
-        }
-
-        if(this.selectedEntity === entity){
-            this.selectedEntity = undefined
-            return
-        }
-        this.selectedEntity.onClick(entity)
-        this.selectedEntity = undefined 
     }
 }
