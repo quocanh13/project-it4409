@@ -124,67 +124,61 @@ export class PawnUseAbilityState extends UseAbilityState {
 }
 
 export class PawnApproachingTargetState extends ApproachingTargetState {
-    private targetX: number
-    private targetY: number
-    /** The random offset from the resource, chosen when a new way is searched. */
-    private destinationOffsetY = 0
-
     enter(): void {
-        this.targetX = this.target.x
-        this.targetY = this.target.y
-        this.destinationOffsetY = randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
         this.path = this.findNewPath()
-        this.pathIndex = this.path.length > 1 ? 1 : 0
-        this.moveToPathPoint()
     }
 
     update(): void {
         if(!this.target.active)
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+        const lastIndex = this.path.length - 1
 
-        // The target moved: search a new way from where the unit stands now.
-        if(this.targetX != this.target.x || this.targetY != this.target.y){
-            this.targetX = this.target.x
-            this.targetY = this.target.y
-            this.destinationOffsetY = randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
+        if(this.path[lastIndex].x != this.target.x || this.path[lastIndex].y != this.target.y){
             this.path = this.findNewPath()
-            this.pathIndex = this.path.length > 1 ? 1 : 0
+            this.pathIndex = 0
             this.moveToPathPoint()
         }
-
-        this.checkReachDestination()
+        this.checkReachDesition()
     }
 
-    private checkReachDestination(){
-        if(this.path.length === 0) return
-        const point = this.path[this.pathIndex]
-        const d = Phaser.Math.Distance.Between(point.x, point.y, this.unit.x, this.unit.y)
-        if(d > 3) return
-        if(this.pathIndex >= this.path.length - 1)
-            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-        this.pathIndex++
-        this.moveToPathPoint()
+    private checkReachDesition(){
+        const d = Phaser.Math.Distance.Between(
+            this.path[this.pathIndex].x, 
+            this.path[this.pathIndex].y, 
+            this.unit.x, 
+            this.unit.y
+        )
+        if(d <= 5){
+            const lastIndex = this.path.length - 1
+            if(this.pathIndex >= lastIndex) return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+            this.pathIndex++
+            this.moveToPathPoint()
+        }
     }
 
     private moveToPathPoint(){
-        if(this.path.length === 0) return
-        const point = this.path[this.pathIndex]
-        this.unit.faceToward(point.x)
-        this.unit.moveStraightTo(point.x, point.y)
+        this.unit.faceToward(this.path[this.pathIndex].x)
+        this.unit.moveStraightTo(this.path[this.pathIndex].x, this.path[this.pathIndex].y) 
     }
 
     private findNewPath(){
         const gameScene = this.unit.scene as GameScene
-        const destinationX = this.targetX > this.unit.x ? 
-            this.targetX - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
-            this.targetX + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
-        const destinationY = this.targetY + this.destinationOffsetY
-        return gameScene.gameMap.findPath(
+
+        let destinationX = this.target.x > this.unit.x ? 
+            this.target.x - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
+            this.target.x + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
+        
+        let destinationY
+        destinationY = this.target.y + randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
+
+
+
+        const path = gameScene.gameMap.findPath(
             this.unit.x,
             this.unit.y,
-            destinationX, destinationY,
-            this.unit.getMovementLayer()
+            destinationX, destinationY
         )
+        return path
     }
 }
 

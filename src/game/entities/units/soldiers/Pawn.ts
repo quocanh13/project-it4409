@@ -8,7 +8,7 @@ import { Entity } from '../../Entity';
 import { Resource } from '../../resources/Resource';
 import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
-import { PawnCarryingResourceState, PawnUseAbilityState } from '../states/PawnState';
+import { PawnApproachingTargetState, PawnCarryingResourceState, PawnUseAbilityState } from '../states/PawnState';
 import { GameScene } from '../../../scenes/GameScene';
 import { Gold } from '../../resources/Gold';
 import { Tree } from '../../resources/Tree';
@@ -169,6 +169,10 @@ export class Pawn extends MeleeUnit {
     }
     changeToCarryingResourceState(target: Resource, quantity: number){
         const newState = new PawnCarryingResourceState(this, target, quantity)
+        this.changeState(newState)
+    }
+    changeToApproachingTarget(target: Entity, isFindNewTarget?: boolean): void {
+        const newState = new PawnApproachingTargetState(this, target, isFindNewTarget)
         this.changeState(newState)
     }
     useAbilityOnTarget(target: Entity): boolean {

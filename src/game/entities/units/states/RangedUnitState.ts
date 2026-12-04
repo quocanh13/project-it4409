@@ -25,7 +25,6 @@ export class RangedUnitApproachTargetState extends ApproachingTargetState{
         if(!this.target.active)
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
 
-        // The target moved: search a new way from where the unit stands now.
         if(this.targetX != this.target.x || this.targetY != this.target.y){
             this.targetX = this.target.x
             this.targetY = this.target.y
@@ -34,7 +33,6 @@ export class RangedUnitApproachTargetState extends ApproachingTargetState{
             this.moveToPathPoint()
         }
 
-        // A ranged unit stops as soon as the target is inside its range, not when it reaches it.
         const d = Phaser.Math.Distance.Between(this.target.x, this.target.y, this.unit.x, this.unit.y)
         if(d <= this.unit.getUseAbilityRange()*0.9)
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
