@@ -8,29 +8,68 @@ import { CombatEntity } from "../../CombatEntity";
 import { RangedUnit } from "../RangedUnit";
 import { DEPTH } from "../../../configs/game";
 import { RangedBuilding } from "../../buildings/RangedBuilding";
+import { GameScene } from "../../../scenes/GameScene";
 
 export class RangedUnitApproachTargetState extends ApproachingTargetState{
+    private targetX: number
+    private targetY: number
+
     enter(): void {
+        this.targetX = this.target.x
+        this.targetY = this.target.y
+        this.path = this.findNewPath()
+        this.pathIndex = this.path.length > 1 ? 1 : 0
+        this.moveToPathPoint()
     }
-    update(time?: number, delta?: number): void {
+    update(): void {
         if(!this.target.active)
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+
+        // The target moved: search a new way from where the unit stands now.
         if(this.targetX != this.target.x || this.targetY != this.target.y){
             this.targetX = this.target.x
             this.targetY = this.target.y
-
-            this.destinationX = this.targetX
-            this.destinationY = this.targetY
-
-            this.unit.faceToward(this.destinationX)
-            this.unit.moveStraightTo(this.destinationX, this.destinationY)
+            this.path = this.findNewPath()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+            this.moveToPathPoint()
         }
 
-        const d = Phaser.Math.Distance.Between(this.destinationX, this.destinationY, this.unit.x, this.unit.y)
+        // A ranged unit stops as soon as the target is inside its range, not when it reaches it.
+        const d = Phaser.Math.Distance.Between(this.target.x, this.target.y, this.unit.x, this.unit.y)
         if(d <= this.unit.getUseAbilityRange()*0.9)
-            this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+
+        this.checkReachDestination()
     }
-    
+
+    private checkReachDestination(){
+        if(this.path.length === 0) return
+        const point = this.path[this.pathIndex]
+        const d = Phaser.Math.Distance.Between(point.x, point.y, this.unit.x, this.unit.y)
+        if(d > 3) return
+        if(this.pathIndex >= this.path.length - 1) return
+        this.pathIndex++
+        this.moveToPathPoint()
+    }
+
+    private moveToPathPoint(){
+        if(this.path.length === 0) return
+        const point = this.path[this.pathIndex]
+        this.unit.faceToward(point.x)
+        this.unit.moveStraightTo(point.x, point.y)
+    }
+
+    private findNewPath(){
+        const gameScene = this.unit.scene as GameScene
+        const destinationX = this.target.x
+        const destinationY = this.target.y
+        return gameScene.gameMap.findPath(
+            this.unit.x,
+            this.unit.y,
+            destinationX, destinationY,
+            this.unit.getMovementLayer()
+        )
+    }
 }
 
 export class RangedUseAbilityState extends UseAbilityState{

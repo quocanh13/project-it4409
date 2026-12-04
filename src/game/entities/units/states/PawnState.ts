@@ -9,6 +9,7 @@ import { Sheep } from "../../resources/Sheep"
 import { Pig } from "../../resources/Pig"
 import { GameScene } from "../../../scenes/GameScene"
 import { ResourceType } from "../../../types/resources"
+import type { PathPoint } from "../../../terrains/GameMap"
 
 export class PawnUseAbilityState extends UseAbilityState {
     protected useAbilityCompleCallback?: () => void
@@ -123,34 +124,75 @@ export class PawnUseAbilityState extends UseAbilityState {
 }
 
 export class PawnApproachingTargetState extends ApproachingTargetState {
-    enter(): void {}
+    private targetX: number
+    private targetY: number
+    /** The random offset from the resource, chosen when a new way is searched. */
+    private destinationOffsetY = 0
+
+    enter(): void {
+        this.targetX = this.target.x
+        this.targetY = this.target.y
+        this.destinationOffsetY = randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
+        this.path = this.findNewPath()
+        this.pathIndex = this.path.length > 1 ? 1 : 0
+        this.moveToPathPoint()
+    }
 
     update(): void {
         if(!this.target.active)
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+
+        // The target moved: search a new way from where the unit stands now.
         if(this.targetX != this.target.x || this.targetY != this.target.y){
             this.targetX = this.target.x
             this.targetY = this.target.y
-
-            this.destinationX = this.targetX > this.unit.x ? 
-                this.targetX - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
-                this.targetX + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
-            
-            this.destinationY = this.targetY + randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
-
-            this.unit.faceToward(this.destinationX)
-            this.unit.moveStraightTo(this.destinationX, this.destinationY)
+            this.destinationOffsetY = randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
+            this.path = this.findNewPath()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+            this.moveToPathPoint()
         }
 
-        const d = Phaser.Math.Distance.Between(this.destinationX, this.destinationY, this.unit.x, this.unit.y)
-        if(d <= 3)
-            this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+        this.checkReachDestination()
+    }
+
+    private checkReachDestination(){
+        if(this.path.length === 0) return
+        const point = this.path[this.pathIndex]
+        const d = Phaser.Math.Distance.Between(point.x, point.y, this.unit.x, this.unit.y)
+        if(d > 3) return
+        if(this.pathIndex >= this.path.length - 1)
+            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+        this.pathIndex++
+        this.moveToPathPoint()
+    }
+
+    private moveToPathPoint(){
+        if(this.path.length === 0) return
+        const point = this.path[this.pathIndex]
+        this.unit.faceToward(point.x)
+        this.unit.moveStraightTo(point.x, point.y)
+    }
+
+    private findNewPath(){
+        const gameScene = this.unit.scene as GameScene
+        const destinationX = this.targetX > this.unit.x ? 
+            this.targetX - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
+            this.targetX + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
+        const destinationY = this.targetY + this.destinationOffsetY
+        return gameScene.gameMap.findPath(
+            this.unit.x,
+            this.unit.y,
+            destinationX, destinationY,
+            this.unit.getMovementLayer()
+        )
     }
 }
 
 export class PawnCarryingResourceState implements UnitState {
     private castleX: number
     private castleY: number
+    private path: PathPoint[] = []
+    private pathIndex = 0
 
     constructor(
         private unit: Pawn, 
@@ -163,8 +205,9 @@ export class PawnCarryingResourceState implements UnitState {
         const castle = gameScene.gameState.castle
         this.castleX = castle.x
         this.castleY = castle.y
-        this.unit.faceToward(this.castleX)
-        this.unit.moveStraightTo(this.castleX, this.castleY) 
+        this.path = this.findNewPath()
+        this.pathIndex = this.path.length > 1 ? 1 : 0
+        this.moveToPathPoint()
     }
     update(){
         const body = this.unit.body as Phaser.Physics.Arcade.Body
@@ -178,8 +221,38 @@ export class PawnCarryingResourceState implements UnitState {
             else resouceType = "SHEEP"
             gameScene.gameState.addResource(resouceType, this.quantity)
             this.unit.changeToUseAbilityState(this.target)
+            return
         }
+        this.checkReachDestination()
     }
+
+    private checkReachDestination(){
+        if(this.path.length === 0) return
+        const point = this.path[this.pathIndex]
+        const d = Phaser.Math.Distance.Between(point.x, point.y, this.unit.x, this.unit.y)
+        if(d > 3) return
+        if(this.pathIndex >= this.path.length - 1) return
+        this.pathIndex++
+        this.moveToPathPoint()
+    }
+
+    private moveToPathPoint(){
+        if(this.path.length === 0) return
+        const point = this.path[this.pathIndex]
+        this.unit.faceToward(point.x)
+        this.unit.moveStraightTo(point.x, point.y)
+    }
+
+    private findNewPath(){
+        const gameScene = this.unit.scene as GameScene
+        return gameScene.gameMap.findPath(
+            this.unit.x,
+            this.unit.y,
+            this.castleX, this.castleY,
+            this.unit.getMovementLayer()
+        )
+    }
+
     exit(): void {
         this.unit.setVelocity(0, 0)
         this.unit.isPicking = false
