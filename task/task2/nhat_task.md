@@ -62,3 +62,16 @@
 
 - Hiện tại khi đặt resource tại một vị trí (x, y) chưa thiết lập tham số độ cao (altitudeLevel) đúng với độ cao tại vị trí đó, toàn bộ vẫn là 0.
 - Yêu cầu đặt resource tại vị trí nào thì thiết lập độ cao tương ứng cho resource ở đó.
+
+10. Hàm tìm đường
+
+- Thêm 1 tham số để cho phép di chuyển trên từng loại địa hình: Chỉ đất, chỉ nước, cả đất và nước.
+- Chỉ đất thì chỉ tìm đường trên đất không được đi qua nước
+- Chỉ nước thì chỉ tìm đường trên nước không được đi qua đất
+- Còn cả đất và nước thì có thể đi trên cả 2
+
+11. Xây Building
+
+- Thêm một hàm để xây building
+- Yêu cầu phải kiểm tra xung quanh xem có đủ điều kiện để xây building không.
+- Chưa cần tích hợp hàm này vào logic game luôn để tích hợp sau.
