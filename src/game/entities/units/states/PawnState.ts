@@ -148,7 +148,7 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
             this.unit.x, 
             this.unit.y
         )
-        if(d <= 5){
+        if(d <= 4){
             const lastIndex = this.path.length - 1
             if(this.pathIndex >= lastIndex) return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
             this.pathIndex++
@@ -170,8 +170,6 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
         
         let destinationY
         destinationY = this.target.y + randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
-
-
 
         const path = gameScene.gameMap.findPath(
             this.unit.x,
