@@ -5,9 +5,12 @@ import { STUMP_SPRITESHEETS, TREE_SPRITESHEETS } from "../../configs/spritesheet
 import { STUMP_ANIMATIONS, TREE_ANIMATIONS } from "../../configs/animations/resources/tree";
 import { GameScene } from "../../scenes/GameScene";
 import { TREE_HP_BAR } from "../../ui/hp_bar/config/resources";
+import { randomInt } from "../../utils/random";
+import { Unit } from "../units/Unit";
 
 export class Tree extends Resource{
-    protected hp: number = TREE_PROPERTY.MAX_HP
+    protected hp: number
+    protected checkpoint: number
     private variant: number
 
     constructor(
@@ -27,6 +30,7 @@ export class Tree extends Resource{
         gameScene.physics.add.existing(this);
         gameScene.gamePhysics.addResource(this)
 
+        this.checkpoint = this.hp = TREE_PROPERTY[variant].MAX_HP
         this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
@@ -37,7 +41,7 @@ export class Tree extends Resource{
     }
 
     getMaxHp(): number {
-        return TREE_PROPERTY.MAX_HP
+        return TREE_PROPERTY[this.variant].MAX_HP
     }
     getHeight(): number {
         return this.spritesheet.size.height*this.spritesheet.scale
@@ -46,7 +50,15 @@ export class Tree extends Resource{
         return this.spritesheet.size.width*this.spritesheet.scale
     }
     getResourceQuantity(): number {
-        return TREE_PROPERTY.WOOD
+        return TREE_PROPERTY[this.variant].WOOD
+    }
+    getMaxResourceQuantity(): number {
+        const prop = TREE_PROPERTY[this.variant]
+        return Math.round(prop.MAX_HP / prop.HP_DIFF * prop.WOOD)
+    }
+    getRemainResourceQuantity(): number {
+        const prop = TREE_PROPERTY[this.variant]
+        return Math.round(this.hp / prop.HP_DIFF * prop.WOOD)
     }
     private get spritesheet() {
         return TREE_SPRITESHEETS[this.variant]
@@ -75,13 +87,28 @@ export class Tree extends Resource{
         this.setScale(spritesheet.scale)
         this.idle()
         this.active = true
+        this.hp = this.checkpoint = TREE_PROPERTY[this.variant].MAX_HP
         this.createHpBar()
-        this.hp = TREE_PROPERTY.MAX_HP
+        this.updateHpBar()
+    }
+    takeDamage(attacker: Unit): boolean {
+        this.hp -= attacker.getDamage()
+        this.updateHpBar()
+        if(this.hp <= 0){
+            this.destroy()
+            return true
+        } else {
+            if(this.checkpoint - this.hp >= TREE_PROPERTY[this.variant].HP_DIFF){
+                this.checkpoint = this.hp
+                return true
+            }
+        }
+        return false
     }
     destroy(_fromScene?: boolean): void {
         this.stump()
         this.active = false
         this.hpBar.destroy()
-        setTimeout(()=>{this.restore()}, 2000)
+        setTimeout(()=>{this.restore()}, randomInt(3*60*1000, 5*60*1000))
     }
 }

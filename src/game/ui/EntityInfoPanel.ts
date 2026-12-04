@@ -199,8 +199,8 @@ export class EntityInfoPanel {
                 name: meta.name,
                 health,
                 resourceName: meta.resourceName,
-                remaining: Math.max(0, entity.getHp()),
-                maximum: entity.getMaxHp()
+                remaining: Math.max(0, entity.getRemainResourceQuantity()),
+                maximum: entity.getMaxResourceQuantity()
             })
         }
 

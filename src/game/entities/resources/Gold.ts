@@ -50,6 +50,14 @@ export class Gold extends Resource{
     getResourceQuantity(): number {
         return GOLD_PROPERTY[this.variant].GOLD
     }
+    getMaxResourceQuantity(): number {
+        const prop = GOLD_PROPERTY[this.variant]
+        return Math.round(prop.MAX_HP / prop.HP_DIFF * prop.GOLD)
+    }
+    getRemainResourceQuantity(): number {
+        const prop = GOLD_PROPERTY[this.variant]
+        return Math.round(this.hp / prop.HP_DIFF * prop.GOLD)
+    }
     protected getHpBarTopDistanceRatio(): number {
         return GOLD_HP_BAR[this.variant].topDistanceRatio
     }

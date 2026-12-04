@@ -136,11 +136,7 @@ export function createResourceInfo(data: ResourceInfoData): HTMLElement {
     const body = node('div', 'entity-info-body')
     body.append(
         meter('HP', data.health.current, data.health.max),
-        meter(data.resourceName, data.remaining, data.maximum, 'entity-info-resource-meter'),
-        stats([
-            ['Lượng còn lại', numeric.format(data.remaining)],
-            ['Lượng tối đa', numeric.format(data.maximum)]
-        ])
+        meter(data.resourceName, data.remaining, data.maximum, 'entity-info-resource-meter')
     )
     element.append(body)
     return element

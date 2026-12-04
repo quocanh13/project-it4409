@@ -1,49 +1,67 @@
 import { PAWN_PROPERTIES } from "./units"
 
-export const TREE_PROPERTY = {
-    MAX_HP: 40,
-    WOOD: 10
-}
+export const TREE_PROPERTY =[
+    {
+        MAX_HP: 8*12*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 12*PAWN_PROPERTIES.DAMAGE,
+        WOOD: 30,
+    },
+    {
+        MAX_HP: 12*8*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 8*PAWN_PROPERTIES.DAMAGE,
+        WOOD: 20,
+    },
+    {
+        MAX_HP: 8*4*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 4*PAWN_PROPERTIES.DAMAGE,
+        WOOD: 10,
+    },
+    {
+        MAX_HP: 6*4*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 4*PAWN_PROPERTIES.DAMAGE,
+        WOOD: 10,
+    }
+] 
 
 export const SHEEP_PROPERTY = {
-    MAX_HP: 100,
-    MEAT: 10
+    MAX_HP: 8*PAWN_PROPERTIES.DAMAGE,
+    MEAT: 30
 }
 
 export const PIG_PROPERTY = {
-    MAX_HP: 100,
-    MEAT: 10
+    MAX_HP: 16*PAWN_PROPERTIES.DAMAGE,
+    MEAT: 70
 }
 
 export const GOLD_PROPERTY = [
     {
-        MAX_HP: 1*4*PAWN_PROPERTIES.DAMAGE,
-        HP_DIFF: 4*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 6*PAWN_PROPERTIES.DAMAGE,
+        MAX_HP: 2*6*PAWN_PROPERTIES.DAMAGE,
         GOLD: 10
     },
     {
-        MAX_HP: 3*4*PAWN_PROPERTIES.DAMAGE,
-        HP_DIFF: 4*PAWN_PROPERTIES.DAMAGE,
+        MAX_HP: 4*10*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 10*PAWN_PROPERTIES.DAMAGE,
         GOLD: 25
     },
     {
-        MAX_HP: 8*6*PAWN_PROPERTIES.DAMAGE,
-        HP_DIFF: 6*PAWN_PROPERTIES.DAMAGE,
-        GOLD: 40
-    },
-    {
-        MAX_HP: 15*8*PAWN_PROPERTIES.DAMAGE,
-        HP_DIFF: 8*PAWN_PROPERTIES.DAMAGE,
-        GOLD: 60
-    },
-    {
-        MAX_HP: 30*10*PAWN_PROPERTIES.DAMAGE,
-        HP_DIFF: 10*PAWN_PROPERTIES.DAMAGE,
-        GOLD: 85
-    },
-    {
-        MAX_HP: 45*15*PAWN_PROPERTIES.DAMAGE,
+        MAX_HP: 10*15*PAWN_PROPERTIES.DAMAGE,
         HP_DIFF: 15*PAWN_PROPERTIES.DAMAGE,
-        GOLD: 100
+        GOLD: 50
+    },
+    {
+        MAX_HP: 20*20*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 20*PAWN_PROPERTIES.DAMAGE,
+        GOLD: 90
+    },
+    {
+        MAX_HP: 40*25*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 25*PAWN_PROPERTIES.DAMAGE,
+        GOLD: 120
+    },
+    {
+        MAX_HP: 60*30*PAWN_PROPERTIES.DAMAGE,
+        HP_DIFF: 30*PAWN_PROPERTIES.DAMAGE,
+        GOLD: 150
     }
 ]

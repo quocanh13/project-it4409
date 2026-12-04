@@ -20,6 +20,8 @@ export abstract class Resource extends Entity{
     abstract getHeight(): number
     abstract getWidth(): number
     abstract getResourceQuantity(): number
+    abstract getMaxResourceQuantity(): number
+    abstract getRemainResourceQuantity(): number
     
     takeDamage(attacker: Unit) {
         this.hp -= attacker.getDamage()

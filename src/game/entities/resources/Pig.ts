@@ -36,6 +36,12 @@ export class Pig extends Resource{
     getResourceQuantity(): number {
         return PIG_PROPERTY.MEAT
     }
+    getMaxResourceQuantity(): number {
+        return PIG_PROPERTY.MEAT
+    }
+    getRemainResourceQuantity(): number {
+        return PIG_PROPERTY.MEAT
+    }
     protected getHpBarTopDistanceRatio(): number {
         return PIG_HP_BAR.topDistanceRatio
     }

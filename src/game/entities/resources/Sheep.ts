@@ -36,6 +36,12 @@ export class Sheep extends Resource{
     getResourceQuantity(): number {
         return SHEEP_PROPERTY.MEAT
     }
+    getMaxResourceQuantity(): number {
+        return SHEEP_PROPERTY.MEAT
+    }
+    getRemainResourceQuantity(): number {
+        return SHEEP_PROPERTY.MEAT
+    }
     protected getHpBarTopDistanceRatio(): number {
         return SHEEP_HP_BAR.topDistanceRatio
     }
