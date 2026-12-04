@@ -88,6 +88,8 @@ export abstract class UseAbilityState implements UnitState {
 export abstract class ApproachingTargetState implements UnitState {
     protected path: PathPoint[]
     protected pathIndex: number = 0
+    protected targetX: number
+    protected targetY: number
 
     constructor(
         protected unit: Unit,

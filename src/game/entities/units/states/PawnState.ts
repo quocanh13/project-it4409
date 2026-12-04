@@ -125,15 +125,19 @@ export class PawnUseAbilityState extends UseAbilityState {
 
 export class PawnApproachingTargetState extends ApproachingTargetState {
     enter(): void {
+        this.targetX = this.target.x
+        this.targetY = this.target.y
         this.path = this.findNewPath()
     }
 
     update(): void {
-        if(!this.target.active)
+        if(!this.target.active){
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-        const lastIndex = this.path.length - 1
+        }
 
-        if(this.path[lastIndex].x != this.target.x || this.path[lastIndex].y != this.target.y){
+        if(this.targetX != this.target.x || this.targetY != this.target.y){
+            this.targetX = this.target.x
+            this.targetY = this.target.y
             this.path = this.findNewPath()
             this.pathIndex = 0
             this.moveToPathPoint()
@@ -148,7 +152,7 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
             this.unit.x, 
             this.unit.y
         )
-        if(d <= 4){
+        if(d <= 6){
             const lastIndex = this.path.length - 1
             if(this.pathIndex >= lastIndex) return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
             this.pathIndex++
