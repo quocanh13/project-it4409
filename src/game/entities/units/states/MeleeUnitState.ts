@@ -6,6 +6,7 @@ import { Entity } from "../../Entity"
 import { Building } from "../../buildings/Building"
 import { Resource } from "../../resources/Resource"
 import { CombatEntity } from "../../CombatEntity"
+import { GameScene } from "../../../scenes/GameScene"
 
 export class MeleeUseAbilityState extends UseAbilityState {
     protected useAbilityCompleCallback?: () => void
@@ -105,30 +106,62 @@ export class MeleeUseAbilityState extends UseAbilityState {
 }
 
 export class MeleeApproachingTargetState extends ApproachingTargetState {
-    enter(): void {}
+    enter(): void {
+        this.path = this.findNewPath()
+    }
 
     update(): void {
         if(!this.target.active)
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-        if(this.targetX != this.target.x || this.targetY != this.target.y){
-            this.targetX = this.target.x
-            this.targetY = this.target.y
+        const lastIndex = this.path.length - 1
 
-            this.destinationX = this.targetX > this.unit.x ? 
-                this.targetX - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
-                this.targetX + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
-            
-            if(this.target instanceof Building)
-                this.destinationY = this.targetY + randomInt(this.target.body!.halfHeight*0.5, this.target.body!.halfHeight*0.9)
-            else 
-                this.destinationY = this.targetY + randomInt(-this.target.body!.halfHeight, this.target.body!.halfHeight)
-
-            this.unit.faceToward(this.destinationX)
-            this.unit.moveStraightTo(this.destinationX, this.destinationY)
+        if(this.path[lastIndex].x != this.target.x || this.path[lastIndex].y != this.target.y){
+            this.path = this.findNewPath()
+            this.pathIndex = 0
+            this.moveToPathPoint()
         }
+        this.checkReachDesition()
+    }
 
-        const d = Phaser.Math.Distance.Between(this.destinationX, this.destinationY, this.unit.x, this.unit.y)
-        if(d <= 3)
-            this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+    private checkReachDesition(){
+        const d = Phaser.Math.Distance.Between(
+            this.path[this.pathIndex].x, 
+            this.path[this.pathIndex].y, 
+            this.unit.x, 
+            this.unit.y
+        )
+        if(d <= 3){
+            const lastIndex = this.path.length - 1
+            if(this.pathIndex >= lastIndex) return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+            this.pathIndex++
+            this.moveToPathPoint()
+        }
+    }
+
+    private moveToPathPoint(){
+        this.unit.faceToward(this.path[this.pathIndex].x)
+        this.unit.moveStraightTo(this.path[this.pathIndex].x, this.path[this.pathIndex].y) 
+    }
+
+    private findNewPath(){
+        const gameScene = this.unit.scene as GameScene
+
+        let destinationX = this.target.x > this.unit.x ? 
+            this.target.x - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
+            this.target.x + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
+        
+        let destinationY
+        if(this.target instanceof Building)
+            destinationY = this.target.y + randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
+        else 
+            destinationY = this.target.y + randomInt(-this.target.body!.halfHeight*0.7, this.target.body!.halfHeight*0.7)
+
+
+        const path = gameScene.gameMap.findPath(
+            this.unit.x,
+            this.unit.y,
+            destinationX, destinationY
+        )
+        return path
     }
 }
