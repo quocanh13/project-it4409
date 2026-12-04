@@ -53,3 +53,13 @@
 
 - Thêm một nút "Show Unit" để hiển điều chỉnh Unit có depth lớn để hiển thị đè lên các Entity khác.
 - Không cần implement logic của nút này chỉ cần UI.
+
+8. Selected Entity
+
+- Làm phần UI để biết là đang select entity nào.
+- Có thể làm một vòng dưới chân, mũi tên chỉ vào, ô vuông, .... tùy chọn hợp lý là được.
+
+9. Faction
+
+- Làm phần UI để phân biệt Unit, building giữa các faction với nhau.
+- Không được dùng màu của Entity để làm thứ phân biệt phải dùng cái khác. Ví dụ Pawn có 5 màu thì không được dùng 5 màu đso để phân biệt vì hiện tại 1 faction có thể sinh ra Unit có cả 5 màu.

@@ -57,3 +57,8 @@
 - Ví dụ như sau:
 
 ![1796292578603](image/nhat_task/1796292578603.png)
+
+9. Resource Altitude
+
+- Hiện tại khi đặt resource tại một vị trí (x, y) chưa thiết lập tham số độ cao (altitudeLevel) đúng với độ cao tại vị trí đó, toàn bộ vẫn là 0.
+- Yêu cầu đặt resource tại vị trí nào thì thiết lập độ cao tương ứng cho resource ở đó.
