@@ -3,6 +3,8 @@ import { Entity } from "../../Entity";
 import { Unit } from "../Unit";
 import type { PathPoint } from "../../../terrains/GameMap";
 import { GameScene } from "../../../scenes/GameScene";
+import { Boat } from "../../Boat";
+import { OnBoatPostion } from "../../../types/boat";
 
 export interface UnitState {
     enter(): void
@@ -118,6 +120,41 @@ export class DeathState implements UnitState {
     update(): void {
     }
     exit(): void {
+    }
+    
+}
+
+export class OnBoatState implements UnitState {
+    private position: OnBoatPostion
+    constructor(
+        protected unit: Unit,
+        protected boat: Boat
+    ){
+    }
+
+    enter(): void {
+        const position = this.boat.getOnBoat()
+        if(!position) 
+            return this.unit.changeToIdleState()
+        this.position = position
+        const d = Phaser.Math.Distance.Between(
+            this.unit.x, 
+            this.unit.y, 
+            this.boat.x, 
+            this.boat.y
+        )
+        console.log(d, this.boat.body!.halfWidth)
+        if(d > this.boat.body!.halfWidth + this.unit.body!.width) 
+            return this.unit.changeToIdleState()
+        this.unit.setPosition(position.x, position.y)
+        this.unit.setDepth(position.depth)
+    }
+
+    update(time?: number, delta?: number): void {
+
+    }
+    exit(): void {
+        this.boat.returnPosition(this.position)
     }
     
 }

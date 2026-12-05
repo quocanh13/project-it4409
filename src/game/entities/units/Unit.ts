@@ -4,11 +4,12 @@ import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
 import { DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
-import { DeathState, IdleState, MoveState, UnitState } from "./states/UnitState"
+import { DeathState, IdleState, MoveState, OnBoatState, UnitState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import type { MovementLayer } from "../../types/maps"
+import { Boat } from "../Boat"
 
 export abstract class Unit extends CombatEntity{
     public unitState!: UnitState
@@ -164,7 +165,12 @@ export abstract class Unit extends CombatEntity{
     }
 
     public onClick(target: Entity): void {
-        this.changeToUseAbilityState(target, true, true)
+        console.log(target)
+        if(target instanceof Boat)
+            this.changeToOnBoatState(target)
+        else {
+            this.changeToUseAbilityState(target, true, true)
+        }
     }
     update(){
         super.update()
@@ -189,6 +195,10 @@ export abstract class Unit extends CombatEntity{
     }
     changeToMoveSate(x: number, y: number, onMoveComplete: (()=> void) | undefined = undefined){
         this.changeState(new MoveState(this, x, y, onMoveComplete))
+    }
+    changeToOnBoatState(boat: Boat){
+        const newState = new OnBoatState(this, boat)
+        this.changeState(newState)
     }
     changeToDeathState(){
         const unitState = new DeathState(this)

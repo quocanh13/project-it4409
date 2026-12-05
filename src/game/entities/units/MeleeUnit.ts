@@ -94,7 +94,4 @@ export abstract class MeleeUnit extends Unit{
         }
         return false
     }
-    public onClick(target: Entity): void {
-        this.changeToUseAbilityState(target, true, true)
-    }
 }

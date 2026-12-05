@@ -66,6 +66,8 @@ import { Bat } from '../entities/units/enemies/Bat';
 import { Bee } from '../entities/units/enemies/Bee';
 import { Imp } from '../entities/units/enemies/Imp';
 import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
+import { Boat } from '../entities/Boat';
+import { BoatLoader } from '../loaders/boat';
 
 /** Side (px) of the test field without a map. */
 const FIELD_SIZE = 5000
@@ -132,6 +134,8 @@ export class GameScene extends Scene {
         const fishHut = new FishHut(this, castle.x - 200, castle.y - 350, 0, 1)
         const monastery = new Monastery(this, castle.x - 200, castle.y + 350, 0, 1, "YELLOW")
         const house1 = new House1(this, castle.x + 200, castle.y + 350, 0, 1, "BLACK")
+        const boat = new Boat(this, castle.x - 300, castle.y, 0, 1)
+        const warrior = new Warrior(this, castle.x - 200, castle.y, 0, 1, "BLACK")
     }
 
     update(time: number, delta: number) {
@@ -317,6 +321,7 @@ export class GameScene extends Scene {
         UILoader.loadSpritesheets(this)
         ResourceLoader.loadSpritesheets(this)
         TerrainLoader.loadSpritesheets(this)
+        BoatLoader.loadSpritesheets(this)
     }
     private createAnimations(){
         TerrainLoader.createAnimation(this)
@@ -325,5 +330,6 @@ export class GameScene extends Scene {
         EffectLoader.createAnimations(this)
         ProjectileLoader.createAnimations(this)
         ResourceLoader.createAnimations(this)
+        BoatLoader.createAnimation(this)
     }
 }
