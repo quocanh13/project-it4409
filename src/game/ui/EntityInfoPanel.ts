@@ -32,36 +32,38 @@ import {
 } from "./EntityInfo"
 
 const AVATAR_BASE = import.meta.env.BASE_URL + "assets/ui elements/ui elements/human avatars/"
+const ENEMY_AVATAR_BASE = import.meta.env.BASE_URL + "assets/enemy/enemy avatars/"
+const ENEMY_SPRITE_BASE = import.meta.env.BASE_URL + "assets/enemy/enemies/"
 
-const UNIT_META: Record<UnitType, { name: string, icon?: string }> = {
+const UNIT_META: Record<UnitType, { name: string, icon?: string, iconFrameSize?: number }> = {
     WARRIOR: { name: "Bộ binh", icon: AVATAR_BASE + "avatars_01.png" },
     LANCER: { name: "Lính giáo", icon: AVATAR_BASE + "avatars_02.png" },
     ARCHER: { name: "Cung thủ", icon: AVATAR_BASE + "avatars_03.png" },
     MONK: { name: "Tu sĩ", icon: AVATAR_BASE + "avatars_04.png" },
     PAWN: { name: "Nông dân", icon: AVATAR_BASE + "avatars_05.png" },
-    BEAR: { name: "Gấu" },
-    LIZARD: { name: "Thằn lằn" },
-    SPIDER: { name: "Nhện" },
-    SNAKE: { name: "Rắn" },
-    TURTLE: { name: "Rùa" },
-    GNOLL: { name: "Gnoll" },
-    GNOME: { name: "Gnome" },
-    MINOTAUR: { name: "Minotaur" },
-    PANDA: { name: "Gấu trúc" },
-    SKULL: { name: "Đầu lâu" },
-    THIEF: { name: "Đạo tặc" },
-    HARPOON_SHARK: { name: "Cá mập lao" },
-    BOMB_FISH: { name: "Cá bom" },
-    PADDLE_SHARK: { name: "Cá mập chèo" },
-    SPEAR_GOBLIN: { name: "Goblin giáo" },
-    PIG_SPEAR_GOBLIN: { name: "Goblin cưỡi heo" },
-    TORCH_GOBLIN: { name: "Goblin đuốc" },
-    PROJECTILE_HEX_SHAMAN: { name: "Pháp sư Hex" },
-    SPELL_HEX_SHAMAN: { name: "Phù thủy Hex" },
-    TROLL: { name: "Troll" },
-    BAT: { name: "Dơi" },
-    BEE: { name: "Ong" },
-    IMP: { name: "Tiểu quỷ" }
+    BEAR: { name: "Gấu", icon: ENEMY_AVATAR_BASE + "enemy_avatars_14.png" },
+    LIZARD: { name: "Thằn lằn", icon: ENEMY_AVATAR_BASE + "enemy_avatars_07.png" },
+    SPIDER: { name: "Nhện", icon: ENEMY_AVATAR_BASE + "enemy_avatars_11.png" },
+    SNAKE: { name: "Rắn", icon: ENEMY_AVATAR_BASE + "enemy_avatars_13.png" },
+    TURTLE: { name: "Rùa", icon: ENEMY_AVATAR_BASE + "enemy_avatars_08.png" },
+    GNOLL: { name: "Gnoll", icon: ENEMY_AVATAR_BASE + "enemy_avatars_10.png" },
+    GNOME: { name: "Gnome", icon: ENEMY_AVATAR_BASE + "enemy_avatars_15.png" },
+    MINOTAUR: { name: "Minotaur", icon: ENEMY_AVATAR_BASE + "enemy_avatars_09.png" },
+    PANDA: { name: "Gấu trúc", icon: ENEMY_AVATAR_BASE + "enemy_avatars_12.png" },
+    SKULL: { name: "Đầu lâu", icon: ENEMY_AVATAR_BASE + "enemy_avatars_01.png" },
+    THIEF: { name: "Đạo tặc", icon: ENEMY_AVATAR_BASE + "enemy_avatars_06.png" },
+    HARPOON_SHARK: { name: "Cá mập lao", icon: ENEMY_AVATAR_BASE + "harpoon_shark.png" },
+    BOMB_FISH: { name: "Cá bom", icon: ENEMY_AVATAR_BASE + "bomb_fish.png" },
+    PADDLE_SHARK: { name: "Cá mập chèo", icon: ENEMY_AVATAR_BASE + "paddle_shark.png" },
+    SPEAR_GOBLIN: { name: "Goblin giáo", icon: ENEMY_AVATAR_BASE + "spear_goblin.png" },
+    PIG_SPEAR_GOBLIN: { name: "Goblin cưỡi heo", icon: ENEMY_SPRITE_BASE + "goblin raiders/pig rider spear goblin/pig_rider_idle.png", iconFrameSize: 256 },
+    TORCH_GOBLIN: { name: "Goblin đuốc", icon: ENEMY_AVATAR_BASE + "torch_goblin.png" },
+    PROJECTILE_HEX_SHAMAN: { name: "Pháp sư Hex", icon: ENEMY_AVATAR_BASE + "hex_shaman.png" },
+    SPELL_HEX_SHAMAN: { name: "Phù thủy Hex", icon: ENEMY_AVATAR_BASE + "hex_shaman.png" },
+    TROLL: { name: "Troll", icon: ENEMY_AVATAR_BASE + "enemy_avatars_16.png" },
+    BAT: { name: "Dơi", icon: ENEMY_SPRITE_BASE + "bat/bat_idle.png", iconFrameSize: 160 },
+    BEE: { name: "Ong", icon: ENEMY_SPRITE_BASE + "bee/bee_idle.png", iconFrameSize: 160 },
+    IMP: { name: "Tiểu quỷ", icon: ENEMY_SPRITE_BASE + "imp/imp_idle.png", iconFrameSize: 128 }
 }
 
 const BUILDING_META: Array<[new (...args: never[]) => Building, { name: string, description: string }]> = [
@@ -108,6 +110,7 @@ function toSpawnUnitData(unitType: UnitType): SpawnUnitData {
         id: unitType,
         name: meta.name,
         icon: meta.icon,
+        iconFrameSize: meta.iconFrameSize,
         health: { current: props.MAX_HP, max: props.MAX_HP },
         damage: props.DAMAGE,
         speed: props.SPEED,
@@ -130,8 +133,9 @@ export class EntityInfoPanel {
         this.container.hidden = true
 
         const stopEvent = (event: Event) => event.stopPropagation()
-        this.container.addEventListener("pointerdown", stopEvent)
-        this.container.addEventListener("wheel", stopEvent)
+        for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "wheel", "contextmenu"])
+            this.container.addEventListener(type, stopEvent)
+        this.container.addEventListener("contextmenu", event => event.preventDefault())
 
         const host = document.getElementById("app") ?? document.body
         host.append(this.container)
@@ -185,6 +189,7 @@ export class EntityInfoPanel {
             return createUnitInfo({
                 name: meta.name,
                 icon: meta.icon,
+                iconFrameSize: meta.iconFrameSize,
                 health,
                 damage: entity.getDamage(),
                 speed: entity.getSpeed(),
