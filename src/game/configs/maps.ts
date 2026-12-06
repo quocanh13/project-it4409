@@ -48,6 +48,20 @@ let selected: string | undefined
 
 /** The map named by the "map" query parameter (for example ?map=songngoi1_400), or a random large one
  * (picked once per page load). Null for ?map=none. */
+/**
+ * Which of the `count` resource layouts of the map this match plays: ?layout=N picks one (from 0), ?seed=S
+ * picks layout S mod count, otherwise it is random. Every player of one match has to play the same layout:
+ * the host chooses a seed and sends it to the others.
+ */
+export function getLayoutIndex(count: number): number {
+    const params = new URLSearchParams(window.location.search)
+    const layout = Number.parseInt(params.get("layout") ?? "", 10)
+    if (layout >= 0 && layout < count) return layout
+    const seed = Number.parseInt(params.get("seed") ?? "", 10)
+    if (Number.isFinite(seed)) return ((seed % count) + count) % count
+    return Math.floor(Math.random() * count)
+}
+
 export function getSelectedMap(): MapConfig | null {
     if (!selected) {
         const large = getMapNames(400)
@@ -76,6 +90,8 @@ export const MAP_DEPTH = {
 export const MAP_OBJECT_LAYERS = {
     /** Drawn in map order, between the tile layers. */
     FLAT: ["water_decor"],
+    /** So are the layers whose name ends like this: the shadows under the plateaus. */
+    SHADOW_SUFFIX: "_shadow",
     /** Drawn above the terrain, sorted by y. */
     SORTED: ["resources", "decor"],
     /** Drawn above everything. */
