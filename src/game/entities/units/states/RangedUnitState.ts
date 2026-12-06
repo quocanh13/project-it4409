@@ -11,9 +11,6 @@ import { RangedBuilding } from "../../buildings/RangedBuilding";
 import { GameScene } from "../../../scenes/GameScene";
 
 export class RangedUnitApproachTargetState extends ApproachingTargetState{
-    private targetX: number
-    private targetY: number
-
     enter(): void {
         this.targetX = this.target.x
         this.targetY = this.target.y
