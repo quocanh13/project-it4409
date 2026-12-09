@@ -1,0 +1,4 @@
+- Triển khai server
+- Mục tiêu của server là:
+  - Player có thể thực hiện các thao tác cơ bản như điều khiển unit, xây building, sinh quân, ...
+  - Đồng bộ giữa các người chơi
