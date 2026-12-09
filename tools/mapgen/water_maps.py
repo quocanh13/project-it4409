@@ -401,13 +401,18 @@ def generate(style, number):
         if not result:
             continue
         resources, decor, bears, _ = result
+        layouts = R.other_layouts(seed, decor, grid, stairs, spawns, reach, scale, wooded, crossings, mass, starts)
+        if not layouts:
+            continue
         for _ in range(round(rng.randint(6, 12) * R.k())):
             decor.append({"type": f"cloud{rng.randint(1, 4)}", "x": rng.randrange(N), "y": rng.choice((rng.randrange(0, 5), rng.randrange(N - 4, N)))})
 
         data = os.path.join(HERE, "maps", name)
         spawn_list = [{"player": i + 1, "x": x, "y": y} for i, (x, y) in enumerate(spawns)]
         C.save_heightmap(data, grid)
-        for file, items in (("stairs", stairs), ("spawns", spawn_list), ("entities", resources), ("decor", decor)):
+        # "resources.json" is written empty: build() draws what it finds there, also a file left by an older run.
+        for file, items in (("stairs", stairs), ("spawns", spawn_list), ("entities", resources), ("decor", decor),
+                            ("resources", [])):
             C.save_list(data, file + ".json", items)
         with contextlib.redirect_stdout(io.StringIO()):
             build.build(data, name)
@@ -415,6 +420,7 @@ def generate(style, number):
         with open(path) as f:
             logic = json.load(f)
         logic["entities"], logic["bears"], logic["fish"] = resources, bears, fish
+        logic["layouts"] = layouts
         seen = flood(grid, stairs, starts, logic["walkable"])
         walkable = sum(map(sum, logic["walkable"]))
         if len(seen) < 0.95 * walkable:

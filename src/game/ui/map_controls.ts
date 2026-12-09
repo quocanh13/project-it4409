@@ -2,12 +2,18 @@ import { CameraController } from "../camera/CameraController"
 import { CAMERA_PAN } from "../configs/game"
 import { getMapNames, getMapSize, MAP_SIZES, MAP_STYLES, MapSize, NO_MAP } from "../configs/maps"
 import { createPanel } from "./panel"
+import type { MapEffects } from "../effects/MapEffects"
 
 /**
  * The panel in the top left corner: a button per kind of map (it reloads the page on a random one), the
  * camera keys, the lock state and the scroll speed.
  */
-export function createMapMenu(current: string, controller?: CameraController): { showLock: (locked: boolean) => void } {
+export function createMapMenu(
+    current: string,
+    controller?: CameraController,
+    effects?: MapEffects,
+    layout?: { index: number, count: number }
+): { showLock: (locked: boolean) => void } {
     const load = (names: string[]) => {
         const others = names.filter(name => name !== current)
         window.location.search = `?map=${others[Math.floor(Math.random() * others.length)] ?? names[0]}`
@@ -47,6 +53,14 @@ export function createMapMenu(current: string, controller?: CameraController): {
     const choices = row()
     for (const style of MAP_STYLES) button(choices, style.label, () => load(getMapNames(size, style.prefix)))
     button(choices, "Bãi thử cũ", () => load([NO_MAP]))
+    if (layout && layout.count > 1) {
+        const resources = row()
+        resources.append(`Bố cục tài nguyên ${layout.index + 1}/${layout.count}`)
+        // The same map with the next layout.
+        button(resources, "Đổi bố cục", () => {
+            window.location.search = `?map=${current}&layout=${(layout.index + 1) % layout.count}`
+        })
+    }
 
     let showLock = (_locked: boolean) => {}
     if (!controller) return { showLock }
@@ -58,6 +72,18 @@ export function createMapMenu(current: string, controller?: CameraController): {
         if (document.fullscreenElement) document.exitFullscreen()
         else document.documentElement.requestFullscreen()
     })
+
+    if (effects) {
+        const toggle = button(camera, "", () => setEffects(!effects.enabled))
+        const setEffects = (enabled: boolean) => {
+            effects.setEnabled(enabled)
+            toggle.textContent = enabled ? "Hiệu ứng: BẬT (E)" : "Hiệu ứng: tắt (E)"
+        }
+        setEffects(effects.enabled)
+        window.addEventListener("keydown", event => {
+            if (event.key.toLowerCase() === "e" && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) setEffects(!effects.enabled)
+        })
+    }
 
     const speed = row()
     speed.append("Tốc độ lia")
@@ -78,7 +104,7 @@ export function createMapMenu(current: string, controller?: CameraController): {
         "Giữ chuột trái và bôi: chọn nhiều quân<br>Click chuột trái: ra lệnh cho quân đang chọn (hoặc chọn quân)<br>" +
         "Click chuột phải: hủy chọn quân<br>" +
         "Bấm, kéo chuột trái trên minimap: nhảy tới<br>Y: khoá vào quân đang chọn<br>Giữ Space: nhìn quân đang chọn<br>" +
-        "Giữ F1–F4: nhìn nhà người chơi 1–4<br>Lăn chuột, + −: zoom<br>M: xem toàn map (Esc đóng)"
+        "Giữ F1–F4: nhìn nhà người chơi 1–4<br>Lăn chuột, + −: zoom<br>M: xem toàn map (Esc đóng) · E: bật tắt hiệu ứng"
     menu.appendChild(help)
     return { showLock }
 }

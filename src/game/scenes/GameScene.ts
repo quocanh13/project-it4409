@@ -1,15 +1,20 @@
 import { Scene } from 'phaser';
 import { MapLoader } from '../loaders/map';
-import { getSelectedMap, NO_MAP } from '../configs/maps';
-import { MapLogicData } from '../types/maps';
+import { getLayoutIndex, getSelectedMap, NO_MAP } from '../configs/maps';
+import { MapEntity, MapLayout, MapLogicData } from '../types/maps';
 import { createMapMenu } from '../ui/map_controls';
 import { Minimap } from '../ui/Minimap';
 import { CameraController } from '../camera/CameraController';
 import { Building } from '../entities/buildings/Building';
 import { CombatEntity } from '../entities/CombatEntity';
 import { Resource } from '../entities/resources/Resource';
-import { CAMERA_ZOOM, SCALE } from '../configs/game';
+import { CAMERA_ZOOM, DEPTH, SCALE } from '../configs/game';
 import { GameMap } from '../terrains/GameMap';
+import { FlyingUnit } from '../entities/units/FlyingUnit';
+import { RangedUnit } from '../entities/units/RangedUnit';
+import { Unit } from '../entities/units/Unit';
+import { MapEffects } from '../effects/MapEffects';
+import { TreeFade } from '../effects/TreeFade';
 import { UnitLoader } from '../loaders/unit';
 import { TerrainLoader } from '../loaders/terrain';
 import { BuildingLoader } from '../loaders/building';
@@ -74,6 +79,8 @@ const FIELD_SIZE = 5000
 /** A world wider than this (px) is too big to show at once: see CameraControllerOptions.limit. */
 const LARGE_WORLD = 8000
 const LARGE_WORLD_MIN_ZOOM = 0.35
+/** Width in cells of each gold variant on a map (the same as GOLD_SIZE of the generator). */
+const GOLD_WIDTH = [1, 1, 2, 3, 4, 6]
 /** Water units, by the names used in the map files. */
 const FISH = { harpoon: HarpoonShark, paddle: PaddleShark, bomb: BombFish }
 
@@ -83,6 +90,12 @@ export class GameScene extends Scene {
     gameController: GameController
     /** The terrain and its obstacles: paths, heights, where things can be placed. */
     gameMap: GameMap
+    /** Foam, clouds, dust and splashes, on a map. */
+    private effects?: MapEffects
+    /** Trees turn see-through when a unit is behind them, on a map. */
+    private treeFade?: TreeFade
+    /** Which resource layout of the map is played, and how many it has (see getLayoutIndex). */
+    layout = { index: 0, count: 1 }
     /** Camera controls and the minimap, on a map. */
     cameraController?: CameraController
     private minimap?: Minimap
@@ -101,7 +114,10 @@ export class GameScene extends Scene {
         });
         this.loadSpritesheets()
         const config = getSelectedMap()
-        if(config) MapLoader.load(this, config)
+        if(config){
+            MapLoader.load(this, config)
+            MapEffects.preload(this)
+        }
     }
 
     create() {
@@ -110,8 +126,9 @@ export class GameScene extends Scene {
         const world = logic
             ? { widthInPixels: logic.width * logic.tile * SCALE, heightInPixels: logic.height * logic.tile * SCALE }
             : { widthInPixels: FIELD_SIZE, heightInPixels: FIELD_SIZE }
-        if(config) MapLoader.create(this, config, world)
+        const loaded = config ? MapLoader.create(this, config, world) : undefined
         this.gameMap = logic ? new GameMap(this, logic, logic.tile * SCALE) : GameMap.flat(this, FIELD_SIZE, FIELD_SIZE)
+        if(logic && loaded) this.effects = new MapEffects(this, logic, logic.tile * SCALE, loaded.clouds, loaded.scenery)
 
         this.physics.world.setBounds(0, 0, world.widthInPixels, world.heightInPixels)
         this.cameras.main.setBounds(0, 0, world.widthInPixels, world.heightInPixels)
@@ -140,9 +157,53 @@ export class GameScene extends Scene {
 
     update(time: number, delta: number) {
         this.gameMap.syncObstacles(time)
+        this.gameMap.syncAltitudes()
+        this.sortUnitsByFeet()
+        this.treeFade?.update(delta)
+        this.effects?.update(time, delta)
         this.cameraController?.update(delta)
         this.minimap?.update(this.time.now)
         this.gameController.update()
+    }
+
+    /** On a map, units and resources share the depths from DEPTH.UNIT up to the buildings: the one whose
+     * feet stand further down is drawn in front. Resources do not move, they get theirs when created. */
+    private feetDepth(footY: number) {
+        const p = Math.min(Math.max(footY / this.physics.world.bounds.height, 0), 1)
+        return DEPTH.UNIT + (DEPTH.BULDING - DEPTH.UNIT - 1) * p
+    }
+
+    /** Flying units stay above everything, and a unit on a building keeps the depth that building gave it. */
+    private sortUnitsByFeet() {
+        if(!this.cameraController) return
+        for(const faction of this.gamePhysics.factions){
+            for(const object of faction?.units.getChildren() ?? []){
+                const unit = object as Unit
+                if(unit instanceof FlyingUnit || (unit instanceof RangedUnit && unit.getRangedBuilding())) continue
+                const depth = this.feetDepth(unit.y + unit.getHeight() / 2)
+                if(unit.depth !== depth) unit.setDepth(depth)
+            }
+        }
+    }
+
+    /** On a map, units and resources share the depths from DEPTH.UNIT up to the buildings: the one whose
+     * feet stand further down is drawn in front. Resources do not move, they get theirs when created. */
+    private feetDepth(footY: number) {
+        const p = Math.min(Math.max(footY / this.physics.world.bounds.height, 0), 1)
+        return DEPTH.UNIT + (DEPTH.BULDING - DEPTH.UNIT - 1) * p
+    }
+
+    /** Flying units stay above everything, and a unit on a building keeps the depth that building gave it. */
+    private sortUnitsByFeet() {
+        if(!this.cameraController) return
+        for(const faction of this.gamePhysics.factions){
+            for(const object of faction?.units.getChildren() ?? []){
+                const unit = object as Unit
+                if(unit instanceof FlyingUnit || (unit instanceof RangedUnit && unit.getRangedBuilding())) continue
+                const depth = this.feetDepth(unit.y + unit.getHeight() / 2)
+                if(unit.depth !== depth) unit.setDepth(depth)
+            }
+        }
     }
 
     /** Camera controls, the minimap and the menu of a map. The view starts on `start`, F1, F2, ... show
@@ -181,7 +242,7 @@ export class GameScene extends Scene {
                 // A felled tree is a stump: not shown. The mark stands on the feet of the resource.
                 return kind && resource.active ? [{ x: resource.x, y: resource.y + resource.getHeight() / 2, kind }] : []
             }))
-        showLock = createMapMenu(getSelectedMap()?.key ?? NO_MAP, controller).showLock
+        showLock = createMapMenu(getSelectedMap()?.key ?? NO_MAP, controller, this.effects, this.layout).showLock
     }
 
     /** A castle, villagers and a few soldiers at every base of the map, plus its bears and fish. The units
@@ -203,12 +264,15 @@ export class GameScene extends Scene {
             for(const dx of [-2, 2]) new Warrior(this, base.x + dx * size, base.y + 9 * size, 0, spawn.player, colour)
             new Archer(this, base.x, base.y + 9 * size, 0, spawn.player, colour)
         })
-        this.createMapResources(logic, size)
+        const layouts: MapLayout[] = [{ entities: logic.entities ?? [], bears: logic.bears ?? [] }, ...logic.layouts ?? []]
+        this.layout = { index: getLayoutIndex(layouts.length), count: layouts.length }
+        const layout = layouts[this.layout.index]
+        this.createMapResources(layout.entities, size)
+        this.treeFade = new TreeFade(this)
         // Bears belong to nobody (faction 0).
-        for(const [x, y] of logic.bears){
-            const point = centre(x, y)
-            new Bear(this, point.x, point.y, 0, 0)
-        }
+        // A bear takes 3x3 cells: its base cell is the bottom middle one.
+        for(const [x, y] of layout.bears)
+            new Bear(this, (x + 0.5) * size, (y - 0.5) * size, 0, 0)
         for(const [x, y, player, kind] of logic.fish ?? []){
             const point = centre(x, y)
             new FISH[kind](this, point.x, point.y, 0, player)
@@ -219,18 +283,27 @@ export class GameScene extends Scene {
         this.setupCamera(world, logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases)
     }
 
-    /** The trees, gold, sheep and pigs of the map, as the real objects. Each stands on its base cell. */
-    private createMapResources(logic: MapLogicData, size: number) {
-        for(const item of logic.entities ?? []){
-            const x = (item.x + 0.5) * size
+    /** The trees, gold, sheep and pigs of the map, as the real objects. Each stands in the middle of the
+     * cells the generator kept for it (tools/mapgen/random_map.py): its base cell is the bottom middle one,
+     * or the bottom left of the two middle ones when it is an even number of cells wide. They have the
+     * height level of that cell. They are drawn by where their feet are (feetDepth), and created from the
+     * top of the map down, then left to right, which settles those on the same line. */
+    private createMapResources(entities: MapEntity[], size: number) {
+        const foot = (item: MapEntity) => ({ x: item.x * size + (item.dx ?? 0), y: item.y * size + (item.dy ?? 0) })
+        const ordered = [...entities].sort((a, b) => foot(a).y - foot(b).y || foot(a).x - foot(b).x)
+        for(const item of ordered){
+            const width = item.type === "tree" ? 2 : item.type === "gold" ? GOLD_WIDTH[item.variant ?? 0] : 1
+            const x = (item.x + (width % 2 === 0 ? 1 : 0.5)) * size
             const bottom = (item.y + 1) * size
             const variant = item.variant ?? 0
-            const resource = item.type === "tree" ? new Tree(this, x, bottom, 0, variant)
-                : item.type === "gold" ? new Gold(this, x, bottom, 0, variant)
-                : item.type === "pig" ? new Pig(this, x, bottom, 0)
-                : new Sheep(this, x, bottom, 0)
+            const level = this.gameMap.getAltitudeLevelAt((item.x + 0.5) * size, (item.y + 0.5) * size)
+            const resource = item.type === "tree" ? new Tree(this, x, bottom, level, variant)
+                : item.type === "gold" ? new Gold(this, x, bottom, level, variant)
+                : item.type === "pig" ? new Pig(this, x, bottom, level)
+                : new Sheep(this, x, bottom, level)
             // Sprites are centred: lift it so that its feet are on the base cell.
-            resource.setY(bottom - resource.getHeight() / 2)
+            resource.setPosition(x + (item.dx ?? 0), bottom - resource.getHeight() / 2 + (item.dy ?? 0))
+            resource.setDepth(this.feetDepth(foot(item).y + size))
         }
     }
 
@@ -289,7 +362,7 @@ export class GameScene extends Scene {
         for(let i = 0; i < 5; i++){
             barrack.spawnUnit("WARRIOR")
             archery.spawnUnit("ARCHER")
-            goblinHut.spawnUnit("SPEAR_GOBLIN")
+            goblinHut.spawnUnit("TROLL")
         }
         for(let i = 0; i < 10; i++){
             (new BombFish(this, 800, 700, 0, 2)).changeToOnRangedBuildingState(castle);

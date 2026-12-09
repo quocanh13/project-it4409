@@ -14,6 +14,8 @@ const DOUBLE_CLICK_MS = 300
 const BOX_SELECT_MIN_DRAG = 4
 /** Depth of the selection rectangle, above everything else in the world. */
 const BOX_SELECT_DEPTH = 10000
+/** Distance (px) between the places of units that are sent somewhere together. */
+const FORMATION_SPACING = 48
 
 /** A left press on the world or an entity: a click when it ends without moving, a box selection when it drags. */
 interface LeftGesture {
@@ -191,10 +193,29 @@ export class GameController{
         this.lastClick = undefined
         const selected = this.activeSelection()
         if (selected.length > 0) {
-            for (const unit of selected) unit.changeToMoveSate(pointer.worldX, pointer.worldY)
+            this.moveGroup(selected, pointer.worldX, pointer.worldY)
             this.cancelSelection()
         }
         this.hideEntityDetails()
+    }
+
+    /** Sends the units to places of their own around (x, y). Those that stand further up (then further left)
+     * get the places further up, so that their ways cross little. Land, water and flying units each spread
+     * over the ground that is open to them. */
+    private moveGroup(units: Unit[], x: number, y: number) {
+        if (units.length === 1) return units[0].changeToMoveSate(x, y)
+        for (const layer of new Set(units.map(unit => unit.getMovementLayer()))) {
+            const group = units.filter(unit => unit.getMovementLayer() === layer).sort((a, b) => a.y - b.y)
+            const places = (this.scene as GameScene).gameMap.formationAround(x, y, group.length, FORMATION_SPACING, layer)
+                .sort((a, b) => a.y - b.y || a.x - b.x)
+            for (let start = 0; start < places.length;) {
+                let end = start + 1
+                while (end < places.length && places[end].y === places[start].y) end++
+                const row = group.slice(start, end).sort((a, b) => a.x - b.x)
+                row.forEach((unit, i) => unit.changeToMoveSate(places[start + i].x, places[start + i].y))
+                start = end
+            }
+        }
     }
 
     private selectUnitsInBox(box: BoxSelect, pointer: Phaser.Input.Pointer){

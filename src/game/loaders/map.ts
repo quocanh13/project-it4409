@@ -51,19 +51,26 @@ export class MapLoader {
         })
     }
 
-    /** Draws the map. Call in create(). */
-    static create(scene: Phaser.Scene, config: MapConfig, size: MapSize): void {
+    /** Draws the map and returns its clouds (they drift, see MapEffects) and its other scenery sprites.
+     * Call in create(). */
+    static create(
+        scene: Phaser.Scene,
+        config: MapConfig,
+        size: MapSize
+    ): { clouds: Phaser.GameObjects.Sprite[], scenery: Phaser.GameObjects.Sprite[] } {
         // insertNull: no tile object for the empty cells, which are most of the hill layers.
         const tilemap = scene.make.tilemap({ key: config.key, insertNull: true } as Phaser.Types.Tilemaps.TilemapConfig)
 
         this.createWater(scene, size)
         const scenery = [
             ...this.createLayers(scene, config, tilemap),
-            ...this.createSortedObjects(scene, config, tilemap, size),
-            ...MAP_OBJECT_LAYERS.SKY.flatMap(name =>
-                this.createObjects(scene, config, tilemap, name, () => MAP_DEPTH.CLOUDS))
+            ...this.createSortedObjects(scene, config, tilemap, size)
         ]
+        // Clouds move all the time: they are always shown.
+        const clouds = MAP_OBJECT_LAYERS.SKY.flatMap(name =>
+            this.createObjects(scene, config, tilemap, name, () => MAP_DEPTH.CLOUDS))
         new SpriteCuller(scene, scenery)
+        return { clouds, scenery }
     }
 
     private static createWater(scene: Phaser.Scene, size: MapSize): void {
@@ -99,7 +106,7 @@ export class MapLoader {
                 tilemap.createLayer(name, terrainTilesets, 0, 0)
                     ?.setScale(SCALE)
                     .setDepth(depth++)
-            } else if (MAP_OBJECT_LAYERS.FLAT.includes(name)) {
+            } else if (MAP_OBJECT_LAYERS.FLAT.includes(name) || name.endsWith(MAP_OBJECT_LAYERS.SHADOW_SUFFIX)) {
                 const layerDepth = depth++
                 sprites.push(...this.createObjects(scene, config, tilemap, name, () => layerDepth))
             }

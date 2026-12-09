@@ -1,7 +1,7 @@
 import * as Phaser from "phaser"
 import { NavGrid, NONE } from "../pathfinding/NavGrid"
 import { Pathfinder } from "../pathfinding/Pathfinder"
-import { smoothPath } from "../pathfinding/PathSmoother"
+import { segmentIsClear, smoothPath } from "../pathfinding/PathSmoother"
 import { getOpaqueBounds } from "../pathfinding/opaqueBounds"
 import { MapGridData, MovementLayer } from "../types/maps"
 import { Entity } from "../entities/Entity"
@@ -10,6 +10,8 @@ import { Gold } from "../entities/resources/Gold"
 import { Tree } from "../entities/resources/Tree"
 import { Resource } from "../entities/resources/Resource"
 import { Unit } from "../entities/units/Unit"
+import { FlyingUnit } from "../entities/units/FlyingUnit"
+import { RangedUnit } from "../entities/units/RangedUnit"
 import type { GameScene } from "../scenes/GameScene"
 
 /** Where a unit moves: on land, or (fish) on water. */
@@ -125,6 +127,33 @@ export class GameMap {
         return this.layers.land.grid.level[this.cellAt(x, y)]
     }
 
+    /**
+     * Gives every unit and building the height of the terrain it is on now: melee units only reach targets
+     * of their own level, so the levels have to follow the units over the stairs. Over water (fish, flying
+     * units) a unit keeps the level it has; an archer on a building has the level of the building.
+     */
+    syncAltitudes(): void {
+        const gamePhysics = this.scene.gamePhysics
+        if (!gamePhysics) return
+        const follow = (entity: Entity, x: number, y: number) => {
+            const level = this.getAltitudeLevelAt(x, y)
+            if (level >= 0) entity.altitudeLevel = level
+        }
+        for (const faction of gamePhysics.factions) {
+            if (!faction) continue
+            for (const object of faction.buildings.getChildren()) {
+                const building = object as Building
+                follow(building, building.x, building.y)
+            }
+            for (const object of faction.units.getChildren()) {
+                const unit = object as Unit
+                const base = unit instanceof RangedUnit ? unit.getRangedBuilding() : undefined
+                if (base) unit.altitudeLevel = base.altitudeLevel
+                else follow(unit, unit.x, unit.y)
+            }
+        }
+    }
+
     // ---------------------------------------------------------------- paths
     /**
      * The way from (x0, y0) to (x1, y1): a unit can walk straight from each point to the next without
@@ -167,6 +196,31 @@ export class GameMap {
         }
     }
 
+    /**
+     * `count` places around (x, y) for units that were sent there together, so that they do not end up on one
+     * spot: a square grid `spacing` apart, nearest first. Only places a unit can walk straight to from (x, y)
+     * are used (same height level, nothing in between). Fewer than `count` places are filled up with (x, y),
+     * and so is everything when (x, y) itself is not open. Without a layer (flying units) all of the map is open.
+     */
+    formationAround(x: number, y: number, count: number, spacing: number, layer?: MovementLayer): { x: number, y: number }[] {
+        const grid = layer ? this.layers[layer].grid : undefined
+        const level = grid ? grid.level[this.cellAt(x, y)] : 0
+        const open = (px: number, py: number) => {
+            if (px < 0 || py < 0 || px >= this.widthInPixels || py >= this.heightInPixels) return false
+            return !grid || segmentIsClear(grid, x / this.cellSize, y / this.cellSize, px / this.cellSize, py / this.cellSize, level)
+        }
+        const rings = Math.ceil(Math.sqrt(count)) + 1
+        const places: { x: number, y: number, distance: number }[] = []
+        for (let row = -rings; row <= rings; row++) {
+            for (let column = -rings; column <= rings; column++) {
+                const px = x + column * spacing, py = y + row * spacing
+                if (open(px, py)) places.push({ x: px, y: py, distance: Math.hypot(column, row) })
+            }
+        }
+        places.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x)
+        return Array.from({ length: count }, (_, i) => places[i] ? { x: places[i].x, y: places[i].y } : { x, y })
+    }
+
     // ---------------------------------------------------------------- placing
     /**
      * True if something `width` x `height` big, centred on (x, y), can be put there: the rectangle lies on
@@ -185,7 +239,7 @@ export class GameMap {
             if (!faction) continue
             for (const building of faction.buildings.getChildren()) if (hits(building as Entity)) return false
             for (const unit of faction.units.getChildren())
-                if ((unit as Unit).altitudeLevel === 0 && hits(unit as Entity)) return false
+                if (!(unit instanceof FlyingUnit) && hits(unit as Entity)) return false
         }
         for (const resource of gamePhysics.resources.getChildren()) if (hits(resource as Resource)) return false
         return true

@@ -29,7 +29,10 @@ TILESET_IMAGE = "terrain/tileset/tilemap_color1.png"  # relative to ASSETS_DIR
 TILESET_COLUMNS = 9
 # Terrain colour per height level: every colour sheet has the same layout as tilemap_color1.
 # Level L ground, the cliff under level L and the stairs leading up to level L use LEVEL_TILESET[L].
-LEVEL_TILESET = {0: "tilemap_color1", 1: "tilemap_color3", 2: "tilemap_color4", 3: "tilemap_color2"}
+LEVEL_TILESET = {0: "tilemap_color1", 1: "tilemap_color3", 2: "tilemap_color2", 3: "tilemap_color4"}
+# Patches of other grass on the flat ground, for contrast: teal near the water, a deeper green inland.
+SHORE_GRASS = "tilemap_patch_teal"      # made by make_patch_sheets.py
+INLAND_GRASS = "tilemap_patch_green"
 
 
 def tileset_image(name):
@@ -247,6 +250,8 @@ OBJECT_TYPES = {
     "water_rock3": _t("terrain/decorations/rocks in the water/water_rocks_03.png", 64, 64, on="water", category="water_decor"),
     "water_rock4": _t("terrain/decorations/rocks in the water/water_rocks_04.png", 64, 64, on="water", category="water_decor"),
     "duck": _t("terrain/decorations/rubber duck/rubber_duck.png", 32, 32, on="water", oy=-16, category="water_decor"),
+    # the soft shadow under the edges of a plateau, centred on the cell below the edge
+    "shadow": _t("terrain/tileset/shadow.png", 192, 192, on="any", oy=64, category="shadow"),
     "cloud1": _t("terrain/decorations/clouds/clouds_01.png", 576, 256, on="any", category="cloud"),
     "cloud2": _t("terrain/decorations/clouds/clouds_02.png", 576, 256, on="any", category="cloud"),
     "cloud3": _t("terrain/decorations/clouds/clouds_03.png", 576, 256, on="any", category="cloud"),

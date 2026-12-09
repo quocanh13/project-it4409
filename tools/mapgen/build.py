@@ -10,8 +10,10 @@ Outputs: public/assets/maps/NAME.json and public/assets/maps/NAME.logic.json
 import argparse
 import json
 import os
+import random
 import struct
 import sys
+import zlib
 
 import common
 
@@ -62,8 +64,8 @@ def terrain_tile_properties():
     return [{"id": i, "properties": props[i]} for i in sorted(props)]
 
 
-def build_tilesets(used_types, top_level):
-    """Returns (tilesets, level_gid, gid_of).
+def build_tilesets(used_types, top_level, extra_sheets=()):
+    """Returns (tilesets, level_gid, sheet_gid, gid_of).
 
     One embedded terrain tileset per distinct colour sheet in common.LEVEL_TILESET (level order),
     then one tileset per used object type. level_gid[L] is the firstgid of level L's sheet.
@@ -73,6 +75,9 @@ def build_tilesets(used_types, top_level):
     sheets = []
     for level in levels:
         name = common.LEVEL_TILESET[level]
+        if name not in sheets:
+            sheets.append(name)
+    for name in extra_sheets:
         if name not in sheets:
             sheets.append(name)
     tilesets = []
@@ -120,7 +125,7 @@ def build_tilesets(used_types, top_level):
         })
         gid_of[name] = next_gid
         next_gid += count
-    return tilesets, level_gid, gid_of
+    return tilesets, level_gid, sheet_gid, gid_of
 
 
 def ground_layer(grid, L, W, H, stairs, base_gid):
@@ -132,6 +137,15 @@ def ground_layer(grid, L, W, H, stairs, base_gid):
         for x in range(W):
             if grid[y][x] >= L:
                 data[y * W + x] = base_gid + common.autotile_frame(mask, x, y, elevated=(L > 0))
+    # The plateau runs on into its stair: no grass edge between the two.
+    for s in stairs:
+        if s["to"] != L:
+            continue
+        cells = common.stair_cells(s)
+        (tx, ty), (px, py) = cells["top"], cells["upper"]
+        mask[ty][tx] = True
+        data[py * W + px] = base_gid + common.autotile_frame(mask, px, py, elevated=True)
+        mask[ty][tx] = False
     for s in stairs:
         if s["to"] != L:
             continue
@@ -143,36 +157,108 @@ def ground_layer(grid, L, W, H, stairs, base_gid):
     return data
 
 
-def cliff_layer(grid, L, W, H, base_gid):
+def cliff_layer(grid, L, W, H, stairs, base_gid):
     """Tile data for L{L}_cliff. A cliff is drawn where the cell north is >= L and this cell is < L.
-    Horizontally adjacent cliff cells form runs; position in the run picks left/mid/right/single.
+    A side of a cliff face is a rounded end only where nothing of level L goes on: next to another face,
+    a plateau cell or a stair up to L the rock runs straight on, so no gap opens between them.
     The cell's own height picks the water or ground frame set."""
     def is_cliff(x, y):
         return common.height_at(grid, x, y - 1) >= L and common.height_at(grid, x, y) < L
 
+    stair_cells = set()
+    for s in stairs:
+        if s["to"] == L:
+            cells = common.stair_cells(s)
+            stair_cells.update((cells["top"], cells["bottom"]))
+
+    def goes_on(x, y):
+        return common.height_at(grid, x, y) >= L or is_cliff(x, y) or (x, y) in stair_cells
+
     data = [0] * (W * H)
     for y in range(H):
-        x = 0
-        while x < W:
+        for x in range(W):
             if not is_cliff(x, y):
-                x += 1
                 continue
-            x_end = x
-            while x_end + 1 < W and is_cliff(x_end + 1, y):
-                x_end += 1
-            run_len = x_end - x + 1
-            for cx in range(x, x_end + 1):
-                if run_len == 1:
-                    pos = "single"
-                elif cx == x:
-                    pos = "left"
-                elif cx == x_end:
-                    pos = "right"
-                else:
-                    pos = "mid"
-                table = common.CLIFF_ON_WATER if grid[y][cx] == common.WATER else common.CLIFF_ON_GROUND
-                data[y * W + cx] = base_gid + table[pos]
-            x = x_end + 1
+            left, right = goes_on(x - 1, y), goes_on(x + 1, y)
+            pos = "mid" if left and right else "left" if right else "right" if left else "single"
+            table = common.CLIFF_ON_WATER if grid[y][x] == common.WATER else common.CLIFF_ON_GROUND
+            data[y * W + x] = base_gid + table[pos]
+    return data
+
+
+def shadow_cells(grid, L, W, H):
+    """Cells that get a shadow of level L: one below every cell on the edge of the area of height >= L."""
+    def on(x, y):
+        return common.height_at(grid, x, y) >= L
+
+    return [(x, y + 1) for y in range(H - 1) for x in range(W)
+            if on(x, y) and not (on(x - 1, y) and on(x + 1, y) and on(x, y + 1)
+                                 and on(x - 1, y + 1) and on(x + 1, y + 1))]
+
+
+# Grass patches: share of the noise above which a cell gets one, the area around a base they keep clear
+# (an ellipse: half width, half height and downward shift in cells), and the share of a clump that has to be
+# within SHORE_REACH cells of water for the clump to be teal.
+PATCH_THRESHOLD = 0.63
+PATCH_FREE_BASE = (12, 13, 2)
+SHORE_REACH = 3
+SHORE_SHARE = 0.5
+
+
+def grass_patches(grid, W, H, seed, shore_gid, inland_gid, spawns=()):
+    """Tile data of L0_patch: clumps of other grass on the flat ground, picked by smooth noise. The bases stay
+    plain grass, so that every player starts on the same ground."""
+    rng = random.Random(seed)
+    rx, ry, shift = PATCH_FREE_BASE
+
+    def near_base(x, y):
+        return any(((x - sp["x"]) / rx) ** 2 + ((y - sp["y"] - shift) / ry) ** 2 <= 1 for sp in spawns)
+
+    def by_water(x, y):
+        return any(common.height_at(grid, x + dx, y + dy) == common.WATER
+                   for dx in range(-SHORE_REACH, SHORE_REACH + 1, SHORE_REACH)
+                   for dy in range(-SHORE_REACH, SHORE_REACH + 1, SHORE_REACH))
+
+    def noise(step):
+        lattice = [[rng.random() for _ in range(W // step + 2)] for _ in range(H // step + 2)]
+
+        def at(x, y):
+            gx, gy, fx, fy = x // step, y // step, x % step / step, y % step / step
+            top = lattice[gy][gx] * (1 - fx) + lattice[gy][gx + 1] * fx
+            bottom = lattice[gy + 1][gx] * (1 - fx) + lattice[gy + 1][gx + 1] * fx
+            return top * (1 - fy) + bottom * fy
+        return at
+
+    coarse, fine = noise(11), noise(4)
+    wanted = [[grid[y][x] == 0 and coarse(x, y) * 0.7 + fine(x, y) * 0.3 > PATCH_THRESHOLD and not near_base(x, y)
+               for x in range(W)] for y in range(H)]
+    # Only cells that are part of a 2x2 block: no thin threads of grass.
+    mask = [[False] * W for _ in range(H)]
+    for y in range(H - 1):
+        for x in range(W - 1):
+            block = ((x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1))
+            if all(wanted[cy][cx] for cx, cy in block):
+                for cx, cy in block:
+                    mask[cy][cx] = True
+    data = [0] * (W * H)
+    seen = set()
+    for y in range(H):
+        for x in range(W):
+            if not mask[y][x] or (x, y) in seen:
+                continue
+            clump, todo = [], [(x, y)]
+            seen.add((x, y))
+            while todo:
+                cx, cy = todo.pop()
+                clump.append((cx, cy))
+                for n in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if 0 <= n[0] < W and 0 <= n[1] < H and mask[n[1]][n[0]] and n not in seen:
+                        seen.add(n)
+                        todo.append(n)
+            # one colour for the whole clump: teal if most of it lies by the water
+            shore = sum(by_water(cx, cy) for cx, cy in clump) >= SHORE_SHARE * len(clump)
+            for cx, cy in clump:
+                data[cy * W + cx] = (shore_gid if shore else inland_gid) + common.autotile_frame(mask, cx, cy, False)
     return data
 
 
@@ -250,10 +336,11 @@ def build(data_dir, name):
             raise BuildError(f"unknown object type {o.get('type')!r}: {o}")
         check_cell(o["x"], o["y"], W, H, f"object {o['type']}")
 
-    used_types = {o["type"] for o in all_objects}
+    used_types = {o["type"] for o in all_objects} | {"shadow"}
     # Highest level on the map (at least 2, the layer set every map had before summits were added).
     top_level = max(2, max(max(row) for row in grid))
-    tilesets, level_gid, gid_of = build_tilesets(used_types, top_level)
+    tilesets, level_gid, sheet_gid, gid_of = build_tilesets(
+        used_types, top_level, (common.SHORE_GRASS, common.INLAND_GRASS))
 
     # bucket tile objects by layer, each bucket sorted by py (lower objects draw on top)
     buckets = {layer: [] for layer in CATEGORY_LAYER.values()}
@@ -305,9 +392,15 @@ def build(data_dir, name):
     layers = [
         tile_layer("L0_ground", W, H, ground_layer(grid, 0, W, H, [], level_gid[0]), 0),
         object_layer("water_decor", objs["water_decor"]),
+        tile_layer("L0_patch", W, H, grass_patches(grid, W, H, zlib.crc32(name.encode()),
+                                                   sheet_gid[common.SHORE_GRASS],
+                                                   sheet_gid[common.INLAND_GRASS], spawns), 0),
     ]
     for L in range(1, top_level + 1):
-        layers.append(tile_layer(f"L{L}_cliff", W, H, cliff_layer(grid, L, W, H, level_gid[L]), L))
+        shadows = [tile_object({"type": "shadow", "x": x, "y": y}, grid, gid_of)[1]
+                   for x, y in shadow_cells(grid, L, W, H)]
+        layers.append(object_layer(f"L{L}_shadow", shadows))
+        layers.append(tile_layer(f"L{L}_cliff", W, H, cliff_layer(grid, L, W, H, stairs, level_gid[L]), L))
         layers.append(tile_layer(f"L{L}_ground", W, H, ground_layer(grid, L, W, H, stairs, level_gid[L]), L))
     layers += [
         object_layer("resources", objs["resources"]),
