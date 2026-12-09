@@ -4,6 +4,7 @@ import { ResourceType } from "../types/resources";
 import { Resource } from "../entities/resources/Resource";
 import { UnitType } from "../types/units";
 import { UNIT_PROPERTIES } from "../configs/properties/units";
+import { BuildingProperty } from "../types/buildings";
 import type { TrainingAvailability } from "../ui/EntityInfo";
 
 interface Capacity{
@@ -76,6 +77,22 @@ export class GameState{
         const capacity = this.CAPACITY_MAP[unitType]
         if(capacity.current + UNIT_PROPERTIES[unitType].CAPACITY > capacity.max) return "CAPACITY"
         return "OK"
+    }
+
+    /** Whether the faction can pay for a building, and which resource it lacks if not. */
+    canBuild(properties: BuildingProperty): "GOLD" | "MEAT" | "WOOD" | "OK" {
+        if(this.meat < properties.MEAT) return "MEAT"
+        if(this.gold < properties.GOLD) return "GOLD"
+        if(this.wood < properties.WOOD) return "WOOD"
+        return "OK"
+    }
+
+    /** Pays for a building; only call it after canBuild returned "OK". */
+    reserveBuilding(properties: BuildingProperty){
+        this.meat -= properties.MEAT
+        this.gold -= properties.GOLD
+        this.wood -= properties.WOOD
+        this.logGameState()
     }
 
     reserveUnit(unitType: UnitType){

@@ -1,18 +1,19 @@
 import type { GameState } from '../scenes/GameState'
+import {
+    PLACEABLE_BUILDINGS,
+    PLACEABLE_BUILDING_TYPES,
+    PlaceableBuildingType
+} from '../configs/buildable'
 import './game-hud.css'
 
-const buildings = [
-    'Trại cung', 'Doanh trại', 'Lâu đài', 'Nhà dân',
-    'Tu viện', 'Tháp canh', 'Lều Goblin', 'Hang quái'
-]
-
-/** Screen-space controls. Building placement and Show Unit are intentionally UI-only. */
+/** Screen-space controls: the state of the faction and the buildings that can be placed. */
 export class GameHUD {
     private root = document.createElement('div')
     private resources = document.createElement('div')
     private capacities = document.createElement('div')
+    private buildingButtons = new Map<PlaceableBuildingType, HTMLButtonElement>()
 
-    constructor() {
+    constructor(onSelectBuilding: (type: PlaceableBuildingType) => void) {
         this.root.className = 'game-hud'
         this.root.dataset.gameUi = ''
 
@@ -28,17 +29,16 @@ export class GameHUD {
         heading.textContent = 'Xây công trình'
         const list = document.createElement('div')
         list.className = 'game-hud-building-list'
-        for (const name of buildings) {
+        for (const type of PLACEABLE_BUILDING_TYPES) {
+            const config = PLACEABLE_BUILDINGS[type]
             const button = document.createElement('button')
             button.type = 'button'
-            button.textContent = name
+            button.textContent = config.label
             button.setAttribute('aria-pressed', 'false')
-            button.title = 'Giao diện chọn công trình; chưa có thao tác đặt công trình'
-            button.addEventListener('click', () => {
-                for (const option of list.querySelectorAll('button'))
-                    option.setAttribute('aria-pressed', String(option === button))
-            })
+            button.title = `Chọn ${config.label} rồi click vào bản đồ để đặt. Click lần nữa để hủy chọn.`
+            button.addEventListener('click', () => onSelectBuilding(type))
             list.append(button)
+            this.buildingButtons.set(type, button)
         }
         buildingPanel.append(heading, list)
 
@@ -51,6 +51,12 @@ export class GameHUD {
 
         this.root.append(state, buildingPanel, showUnit)
         ;(document.getElementById('app') ?? document.body).append(this.root)
+    }
+
+    /** Marks the building that is waiting to be placed, or none. */
+    setSelectedBuilding(type: PlaceableBuildingType | null): void {
+        for (const [buttonType, button] of this.buildingButtons)
+            button.setAttribute('aria-pressed', String(buttonType === type))
     }
 
     update(gameState: GameState): void {

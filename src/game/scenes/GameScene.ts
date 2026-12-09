@@ -143,6 +143,7 @@ export class GameScene extends Scene {
             this.createMapEntities(logic, world)
         }
         else this.createTestField()
+        ;(window as unknown as { __gameScene: GameScene }).__gameScene = this
         const castle = this.gameState.castle
         const archery = new Archery(this, castle.x + 200, castle.y + 200, 0, 1, "RED")
         const barrack = new Barracks(this, castle.x + 100, castle.y - 200, 0, 1, "BLUE")

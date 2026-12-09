@@ -5,6 +5,12 @@ import { MAX_ZOOM, MIN_ZOOM } from "../configs/game";
 import { EntityInfoPanel } from "../ui/EntityInfoPanel";
 import { GameHUD } from "../ui/GameHUD";
 import { WorldIndicators } from "../ui/WorldIndicators";
+import {
+    BUILDING_GROUND_FOOTPRINT,
+    PLACEABLE_BUILDINGS,
+    PlaceableBuildingType
+} from "../configs/buildable";
+import { createPlaceableBuilding, getFactionBuildingColor } from "../placement/BuildingFactory";
 import type { GameScene } from "./GameScene";
 
 const ZOOM_STEP = 0.1
@@ -42,12 +48,16 @@ export class GameController{
     private leftGesture?: LeftGesture
     /** The rectangle drawn while the left button drags over the world. */
     private boxSelect?: BoxSelect
+    /** The building chosen in the build menu, waiting for a click on the map. */
+    private selectedBuilding?: PlaceableBuildingType
+    /** The box under the pointer that shows where the chosen building would go. */
+    private placementPreview?: Phaser.GameObjects.Graphics
 
     getFocus(): { x: number, y: number } | undefined {
         return this.focus?.active ? { x: this.focus.x, y: this.focus.y } : undefined
     }
     private entityInfoPanel = new EntityInfoPanel()
-    private hud = new GameHUD()
+    private hud = new GameHUD(type => this.toggleBuildingSelection(type))
     private indicators: WorldIndicators
 
 
@@ -69,6 +79,7 @@ export class GameController{
 
         this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             this.destroyBoxSelect()
+            this.destroyPlacementPreview()
             this.entityInfoPanel.destroy()
             this.hud.destroy()
             this.indicators.destroy()
@@ -90,6 +101,7 @@ export class GameController{
         if (pointer.button === 2) {
             // A right click only cancels the selection, anywhere it lands.
             this.lastClick = undefined
+            this.cancelBuildingSelection()
             this.cancelSelection()
             return
         }
@@ -98,7 +110,15 @@ export class GameController{
     }
 
     private onPointerMove(pointer: Phaser.Input.Pointer){
-        if (this.isUIEvent(pointer)) return
+        if (this.isUIEvent(pointer)) {
+            this.hidePlacementPreview()
+            return
+        }
+        // While a building is chosen the pointer only previews where it would go.
+        if (this.selectedBuilding) {
+            this.updatePlacementPreview(pointer)
+            return
+        }
         const gesture = this.leftGesture
         if (!gesture) return
         // The button was released somewhere the scene did not hear it from.
@@ -173,8 +193,16 @@ export class GameController{
             return
         }
         const gesture = this.leftGesture
+        // A press that began on the HUD does not place anything when it ends over the map.
         if (!gesture) return
         this.leftGesture = undefined
+
+        // A click on the map places the chosen building instead of giving orders.
+        if (this.selectedBuilding) {
+            this.destroyBoxSelect()
+            this.tryPlaceBuilding(pointer.worldX, pointer.worldY)
+            return
+        }
 
         const box = this.boxSelect
         if (box) {
@@ -241,6 +269,97 @@ export class GameController{
     private destroyBoxSelect(){
         this.boxSelect?.graphics.destroy()
         this.boxSelect = undefined
+    }
+
+    // ---------------------------------------------------------------- buildings: choose and place
+    /** The build menu calls this: the same building again cancels the choice, another one replaces it. */
+    private toggleBuildingSelection(type: PlaceableBuildingType){
+        this.selectedBuilding = this.selectedBuilding === type ? undefined : type
+        this.hud.setSelectedBuilding(this.selectedBuilding ?? null)
+        if (!this.selectedBuilding) this.destroyPlacementPreview()
+        // The next click is for the building, not for the selected units.
+        this.cancelSelection()
+    }
+
+    private cancelBuildingSelection(){
+        if (!this.selectedBuilding) return
+        this.selectedBuilding = undefined
+        this.hud.setSelectedBuilding(null)
+        this.destroyPlacementPreview()
+    }
+
+    /** The ground area of a building whose feet stand on (x, y). */
+    private buildingGround(config: { size: { width: number, height: number } }, x: number, y: number){
+        const width = config.size.width * BUILDING_GROUND_FOOTPRINT.width
+        const height = config.size.height * BUILDING_GROUND_FOOTPRINT.height
+        return { left: x - width / 2, top: y - height, width, height }
+    }
+
+    private canPlace(config: { size: { width: number, height: number } }, x: number, y: number): boolean {
+        const gameScene = this.scene as GameScene
+        if (!gameScene.gameMap) return false
+        const area = this.buildingGround(config, x, y)
+        // canPlaceObject takes the rectangle by its centre.
+        return gameScene.gameMap.canPlaceObject(
+            area.left + area.width / 2,
+            area.top + area.height / 2,
+            area.width,
+            area.height
+        )
+    }
+
+    /** Places the chosen building with its feet on (x, y), if the ground is free and the faction can pay. */
+    private tryPlaceBuilding(x: number, y: number){
+        const type = this.selectedBuilding
+        if (!type) return
+        const gameScene = this.scene as GameScene
+        if (!gameScene.gameMap || !gameScene.gameState) return
+        const config = PLACEABLE_BUILDINGS[type]
+        if (!this.canPlace(config, x, y)) return
+        if (gameScene.gameState.canBuild(config.properties) !== "OK") return
+
+        gameScene.gameState.reserveBuilding(config.properties)
+        const altitudeLevel = gameScene.gameMap.getAltitudeLevelAt(x, y)
+        // Sprites are centred: lift the centre so that the feet stand on the clicked point.
+        createPlaceableBuilding(
+            gameScene,
+            type,
+            x,
+            y - config.size.height / 2,
+            altitudeLevel,
+            gameScene.gameState.factionId,
+            getFactionBuildingColor(gameScene.gameState.factionId)
+        )
+        // The new building blocks paths at once, not at the next periodic sync.
+        gameScene.gameMap.syncObstacles(gameScene.time.now, true)
+    }
+
+    private updatePlacementPreview(pointer: Phaser.Input.Pointer){
+        const type = this.selectedBuilding
+        if (!type) return
+        const gameScene = this.scene as GameScene
+        if (!gameScene.gameMap || !gameScene.gameState) return
+        const config = PLACEABLE_BUILDINGS[type]
+        const affordable = gameScene.gameState.canBuild(config.properties) === "OK"
+        const ok = affordable && this.canPlace(config, pointer.worldX, pointer.worldY)
+        const area = this.buildingGround(config, pointer.worldX, pointer.worldY)
+        const color = ok ? 0x54d46a : 0xd45454
+        const graphics = this.placementPreview ?? this.scene.add.graphics().setDepth(BOX_SELECT_DEPTH)
+        this.placementPreview = graphics
+        graphics.clear().setVisible(true)
+        graphics.fillStyle(color, 0.2)
+        graphics.fillRect(area.left, area.top, area.width, area.height)
+        graphics.lineStyle(2 / this.scene.cameras.main.zoom, color, 0.95)
+        graphics.strokeRect(area.left, area.top, area.width, area.height)
+    }
+
+    private hidePlacementPreview(){
+        this.placementPreview?.setVisible(false)
+    }
+
+    private destroyPlacementPreview(){
+        this.placementPreview?.destroy()
+        this.placementPreview = undefined
     }
 
     // ---------------------------------------------------------------- left click on an entity
