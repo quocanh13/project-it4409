@@ -21,6 +21,7 @@ export interface HealthData {
 interface EntityInfoData {
     name: string
     icon?: string
+    iconFrameSize?: number
     health: HealthData
 }
 
@@ -69,20 +70,28 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, classes?: string, t
     return element
 }
 
-function portrait(source: string): HTMLElement {
+function portrait(source: string, frameSize?: number): HTMLElement {
     const art = node('span', 'entity-info-portrait')
     const image = node('img')
     image.src = source
     image.alt = ''
+    if (frameSize) {
+        art.classList.add('entity-info-sprite-portrait')
+        image.addEventListener('load', () => {
+            const scale = art.clientWidth / frameSize
+            image.style.width = `${image.naturalWidth * scale}px`
+            image.style.height = `${image.naturalHeight * scale}px`
+        })
+    }
     art.append(image)
     return art
 }
 
-function shell(kind: string, { name, icon }: EntityInfoData): HTMLElement {
+function shell(kind: string, { name, icon, iconFrameSize }: EntityInfoData): HTMLElement {
     const root = node('section', 'entity-info')
     root.setAttribute('aria-label', name)
     const header = node('header', 'entity-info-header')
-    if (icon) header.append(portrait(icon))
+    if (icon) header.append(portrait(icon, iconFrameSize))
     const heading = node('div')
     heading.append(node('p', 'entity-info-kind', kind), node('h2', undefined, name))
     header.append(heading)
@@ -181,7 +190,7 @@ function createTrainingPane(data: BuildingTrainingData) {
     const button = node('button', 'entity-info-button entity-info-train-button', 'Huấn luyện')
     button.type = 'button'
     const action = node('div', 'entity-info-training-action')
-    action.append(button, status)
+    action.append(status, button)
     pane.append(choices, details, capacity, action)
 
     let selected = data.units[0]
@@ -189,7 +198,7 @@ function createTrainingPane(data: BuildingTrainingData) {
     const unitButtons = data.units.map(unit => {
         const choice = node('button', 'entity-info-choice', unit.name)
         choice.type = 'button'
-        if (unit.icon) choice.prepend(portrait(unit.icon))
+        if (unit.icon) choice.prepend(portrait(unit.icon, unit.iconFrameSize))
         choice.addEventListener('click', () => {
             selected = unit
             showSelection()

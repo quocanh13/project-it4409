@@ -3,6 +3,8 @@ import { Entity } from "../entities/Entity";
 import { Unit } from "../entities/units/Unit";
 import { MAX_ZOOM, MIN_ZOOM } from "../configs/game";
 import { EntityInfoPanel } from "../ui/EntityInfoPanel";
+import { GameHUD } from "../ui/GameHUD";
+import { WorldIndicators } from "../ui/WorldIndicators";
 import type { GameScene } from "./GameScene";
 
 const ZOOM_STEP = 0.1
@@ -43,11 +45,14 @@ export class GameController{
         return this.focus?.active ? { x: this.focus.x, y: this.focus.y } : undefined
     }
     private entityInfoPanel = new EntityInfoPanel()
+    private hud = new GameHUD()
+    private indicators: WorldIndicators
 
 
     constructor(
         private scene: Phaser.Scene
     ){
+        this.indicators = new WorldIndicators(scene)
         // The right button gives orders instead of opening the browser menu.
         this.scene.input.mouse?.disableContextMenu()
 
@@ -63,6 +68,8 @@ export class GameController{
         this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             this.destroyBoxSelect()
             this.entityInfoPanel.destroy()
+            this.hud.destroy()
+            this.indicators.destroy()
         })
 
         this.scene.input.on(
@@ -77,6 +84,7 @@ export class GameController{
     }
 
     private onPointerDown(pointer: Phaser.Input.Pointer){
+        if (this.isUIEvent(pointer)) return
         if (pointer.button === 2) {
             // A right click only cancels the selection, anywhere it lands.
             this.lastClick = undefined
@@ -88,6 +96,7 @@ export class GameController{
     }
 
     private onPointerMove(pointer: Phaser.Input.Pointer){
+        if (this.isUIEvent(pointer)) return
         const gesture = this.leftGesture
         if (!gesture) return
         // The button was released somewhere the scene did not hear it from.
@@ -156,6 +165,11 @@ export class GameController{
     }
 
     private finishLeftGesture(pointer: Phaser.Input.Pointer){
+        if (this.isUIEvent(pointer)) {
+            this.leftGesture = undefined
+            this.destroyBoxSelect()
+            return
+        }
         const gesture = this.leftGesture
         if (!gesture) return
         this.leftGesture = undefined
@@ -271,5 +285,17 @@ export class GameController{
     private hideHpBar(){
         this.hpBarEntity?.hideHpBar()
         this.hpBarEntity = undefined
+    }
+
+    update(): void {
+        const gameScene = this.scene as GameScene
+        if (!gameScene.gameState) return
+        this.hud.update(gameScene.gameState)
+        this.indicators.update(gameScene.gamePhysics, this.activeSelection(), this.hpBarEntity)
+    }
+
+    private isUIEvent(pointer: Phaser.Input.Pointer): boolean {
+        const target = pointer.event?.target
+        return target instanceof Element && Boolean(target.closest('[data-game-ui], [data-panel], .entity-info-overlay'))
     }
 }

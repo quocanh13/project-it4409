@@ -18,7 +18,7 @@
         url("/assets/ui elements/ui elements/wood table/woodtable_slots.png") center / 160px;
     box-shadow: 0 0 0 2px #2b1d16, 0 6px 18px #17241665;
     color: var(--panel-text);
-    font: 0.875rem/1.45 "Segoe UI", Arial, sans-serif;
+    font: 0.875rem/1.5 "Segoe UI", Arial, sans-serif;
 }
 
 .entity-info :where(h2, p, dl, dd, ul) { margin: 0; }
@@ -33,7 +33,7 @@
 }
 
 .entity-info-header h2 {
-    font: 700 clamp(1.3rem, 3vw, 1.7rem)/1.15 Georgia, serif;
+    font: 700 clamp(1.3rem, 3vw, 1.7rem)/1.35 "Segoe UI", Arial, sans-serif;
     overflow-wrap: anywhere;
 }
 
@@ -61,6 +61,8 @@
     object-fit: contain;
     image-rendering: pixelated;
 }
+.entity-info-sprite-portrait { position: relative; overflow: hidden; }
+.entity-info-sprite-portrait img { position: absolute; left: 0; top: 0; max-width: none; padding: 0; object-fit: unset; }
 
 .entity-info-body {
     display: grid;
@@ -189,7 +191,7 @@
 .entity-info-costs strong { margin-inline-start: auto; }
 
 .entity-info-capacity { font-size: .8rem; }
-.entity-info-training-action { display: grid; justify-items: start; gap: .5rem; }
+.entity-info-training-action { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 
 .entity-info-button {
     --button-sprite: url("/assets/ui/buttons/button_blue_9slides.png");

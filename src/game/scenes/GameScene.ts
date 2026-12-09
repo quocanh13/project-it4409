@@ -142,6 +142,7 @@ export class GameScene extends Scene {
         this.gameMap.syncObstacles(time)
         this.cameraController?.update(delta)
         this.minimap?.update(this.time.now)
+        this.gameController.update()
     }
 
     /** Camera controls, the minimap and the menu of a map. The view starts on `start`, F1, F2, ... show
@@ -288,7 +289,7 @@ export class GameScene extends Scene {
         for(let i = 0; i < 5; i++){
             barrack.spawnUnit("WARRIOR")
             archery.spawnUnit("ARCHER")
-            goblinHut.spawnUnit("MINOTAUR")
+            goblinHut.spawnUnit("SPEAR_GOBLIN")
         }
         for(let i = 0; i < 10; i++){
             (new BombFish(this, 800, 700, 0, 2)).changeToOnRangedBuildingState(castle);
