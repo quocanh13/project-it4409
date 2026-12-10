@@ -5,3 +5,4 @@
 - Phần hiển thị thông số làm đẹp hơn. Các resource có icon trong asset như meat, gold, ... thì dùng icon thay vì chữ cho đẹp.
 - Giao diện vòng phòng chờ trước khi bắt đầu chơi.
 - Làm phần hiển thị chiến thắng thua cuộc
+- Điều chỉnh lại logic các phần sử dụng hàm random thì chuyển lại thành giá trị xác định. Ví dụ các hàm tìm target mới, xác định vị trí tiếp cận target.
