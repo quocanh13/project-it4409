@@ -1,111 +1,189 @@
-import type { Cameras } from 'phaser'
-import { Entity } from '../entities/Entity'
-import { CombatEntity } from '../entities/CombatEntity'
-import { Building } from '../entities/buildings/Building'
-import { Unit } from '../entities/units/Unit'
-import { Resource } from '../entities/resources/Resource'
-import type { GameMap } from '../terrains/GameMap'
+import * as Phaser from "phaser"
+import { CameraController } from "../camera/CameraController"
+import { MapGridData } from "../types/maps"
+import { WorldPoint } from "../camera/CameraController"
+import { createPanel } from "./panel"
 
-const LAND_COLORS = ['#587440', '#76964d', '#94a454', '#aebb69', '#c2ce82']
-const RESOURCE_COLORS = { wood: '#a2c868', gold: '#ffd367', meat: '#ffe5c8' }
+/** Longest side of the minimap on the page (px), and of the picture it draws (sharp when enlarged). */
+const MINIMAP_SIZE = 220
+const PICTURE_SIZE = 880
+/** How often (ms) units, buildings and the view frame are redrawn. */
+const REDRAW_INTERVAL = 80
+const FACTION_COLOURS: Record<number, string> = { 0: "#8a6a4a", 1: "#2f7bff", 2: "#ff4436", 3: "#ffd53a", 4: "#b15cff" }
+const GROUND_COLOURS = ["#8db552", "#5fa463", "#7f9758", "#a8c46a"]
 
+/** A resource on the ground: where it stands (its feet) and what it is. */
+export interface ResourceMark {
+    x: number,
+    y: number,
+    kind: "tree" | "gold" | "sheep" | "pig"
+}
+
+/** Colour and size (px on the page) of a resource on the minimap. Drawn in this order. */
+const RESOURCE_STYLE: Record<ResourceMark["kind"], { colour: string, size: number, outline: boolean }> = {
+    tree: { colour: "#1d5a31", size: 1.8, outline: false },
+    sheep: { colour: "#ffffff", size: 2.4, outline: true },
+    pig: { colour: "#ff8fb3", size: 2.4, outline: true },
+    gold: { colour: "#ffd21f", size: 3.6, outline: true }
+}
+/** How often (ms) the resources are redrawn: they hardly change, and there can be ten thousand. */
+const RESOURCE_INTERVAL = 500
+
+export interface MinimapMark {
+    x: number,
+    y: number,
+    factionId: number,
+    isBuilding: boolean
+}
+
+/**
+ * The map in the bottom right corner: terrain, resources (trees, gold, sheep, pigs), units and buildings in
+ * their faction colours, and the frame of what the camera shows. Clicking or dragging on it moves the camera, as in League of Legends.
+ */
 export class Minimap {
-    private readonly canvas = document.createElement('canvas')
-    private readonly context = this.canvas.getContext('2d')!
-    private readonly terrain = document.createElement('canvas')
-    private dragPointer?: number
+    private readonly canvas = document.createElement("canvas")
+    private readonly terrain = document.createElement("canvas")
+    /** The resources, drawn once in a while and laid over the terrain. */
+    private readonly resources = document.createElement("canvas")
+    private nextResources = 0
+    private readonly panel: HTMLDivElement
+    private enlarged = false
+    /** Picture pixels per world pixel. */
+    private readonly scale: number
+    private dragging = false
+    private nextRedraw = 0
 
     constructor(
-        host: HTMLElement,
-        private readonly map: GameMap,
-        private readonly camera: Cameras.Scene2D.Camera
+        private scene: Phaser.Scene,
+        private controller: CameraController,
+        private width: number,
+        private height: number,
+        data: MapGridData | undefined,
+        private getMarks: () => MinimapMark[],
+        private getResources: () => ResourceMark[] = () => []
     ) {
-        const root = document.createElement('section')
-        root.className = 'minimap wood-panel'
-        const title = document.createElement('h2')
-        title.textContent = 'Bản đồ'
-        this.canvas.width = 192
-        this.canvas.height = Math.round(this.canvas.width * map.height / map.width)
-        this.terrain.width = map.width
-        this.terrain.height = map.height
-        const terrainContext = this.terrain.getContext('2d')!
-        for (let y = 0; y < map.height; y++) {
-            for (let x = 0; x < map.width; x++) {
-                const level = map.getElevation(x, y)
-                terrainContext.fillStyle = level < 0 ? '#296e75' : LAND_COLORS[Math.min(level, LAND_COLORS.length - 1)]
-                terrainContext.fillRect(x, y, 1, 1)
-            }
-        }
-        this.canvas.tabIndex = 0
-        this.canvas.setAttribute('aria-label', 'Bản đồ trận địa. Bấm, kéo hoặc dùng các phím mũi tên để di chuyển camera.')
-        this.canvas.addEventListener('pointerdown', event => {
+        this.scale = PICTURE_SIZE / Math.max(width, height)
+        this.canvas.width = Math.round(width * this.scale)
+        this.canvas.height = Math.round(height * this.scale)
+        this.resources.width = this.canvas.width
+        this.resources.height = this.canvas.height
+        this.canvas.style.cssText = "display:block;cursor:pointer;touch-action:none"
+        this.paintTerrain(data)
+
+        this.panel = createPanel("right:10px;bottom:10px;padding:4px")
+        this.panel.id = "minimap"
+        this.panel.appendChild(this.canvas)
+        this.setEnlarged(false)
+        scene.input.keyboard?.on("keydown-ESC", () => this.setEnlarged(false))
+        this.canvas.addEventListener("pointerdown", event => {
             if (event.button !== 0) return
-            this.dragPointer = event.pointerId
+            this.dragging = true
             this.canvas.setPointerCapture(event.pointerId)
-            this.centerOnPointer(event)
+            this.controller.lookAt(this.toWorld(event))
         })
-        this.canvas.addEventListener('pointermove', event => {
-            if (event.pointerId === this.dragPointer) this.centerOnPointer(event)
+        this.canvas.addEventListener("pointermove", event => {
+            if (this.dragging) this.controller.lookAt(this.toWorld(event))
         })
-        this.canvas.addEventListener('lostpointercapture', () => { this.dragPointer = undefined })
-        this.canvas.addEventListener('keydown', event => {
-            const direction: Record<string, [number, number]> = {
-                ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]
-            }
-            const offset = direction[event.key]
-            if (!offset) return
-            event.preventDefault()
-            this.camera.stopFollow()
-            this.camera.centerOn(this.camera.midPoint.x + offset[0] * 100, this.camera.midPoint.y + offset[1] * 100)
-        })
-        root.append(title, this.canvas)
-        host.append(root)
-    }
-
-    update(entities: readonly Entity[], selectedUnits: readonly Unit[], selected?: Entity): void {
-        const { context, canvas } = this
-        const sx = canvas.width / this.map.widthInPixels
-        const sy = canvas.height / this.map.heightInPixels
-        context.imageSmoothingEnabled = false
-        context.drawImage(this.terrain, 0, 0, canvas.width, canvas.height)
-        context.fillStyle = '#17213630'
-        context.fillRect(0, 0, canvas.width, canvas.height)
-
-        for (const entity of entities) {
-            if (!entity.active) continue
-            const x = Math.round(entity.x * sx)
-            const y = Math.round(entity.y * sy)
-            const selectedMarker = entity === selected || (entity instanceof Unit && selectedUnits.includes(entity))
-            if (entity instanceof Resource && !selectedMarker) {
-                context.fillStyle = RESOURCE_COLORS[entity.resourceType]
-                context.fillRect(x, y, 1, 1)
-                continue
-            }
-            const radius = entity instanceof Building ? 3 : 2
-            context.fillStyle = '#192820'
-            context.fillRect(x - radius - 1, y - radius - 1, radius * 2 + 2, radius * 2 + 2)
-            context.fillStyle = selectedMarker ? '#ffffff' : entity instanceof CombatEntity
-                ? entity.factionId === 1 ? '#7ee3ff' : '#ff7a68'
-                : '#e8d187'
-            context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+        const release = () => {
+            if (!this.dragging) return
+            this.dragging = false
+            this.controller.lookAt(null)
+            // The big map has done its job once a place has been picked.
+            this.setEnlarged(false)
         }
-
-        const viewWidth = this.camera.width / this.camera.zoom
-        const viewHeight = this.camera.height / this.camera.zoom
-        const left = (this.camera.scrollX + (this.camera.width - viewWidth) / 2) * sx
-        const top = (this.camera.scrollY + (this.camera.height - viewHeight) / 2) * sy
-        context.strokeStyle = '#fff7d6'
-        context.lineWidth = 1.5
-        const x = Math.max(1, left)
-        const y = Math.max(1, top)
-        context.strokeRect(x, y, Math.min(canvas.width - 1, left + viewWidth * sx) - x, Math.min(canvas.height - 1, top + viewHeight * sy) - y)
+        this.canvas.addEventListener("pointerup", release)
+        this.canvas.addEventListener("pointercancel", release)
+        scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.panel.remove())
     }
 
-    private centerOnPointer(event: PointerEvent): void {
-        const rect = this.canvas.getBoundingClientRect()
-        const x = (event.clientX - rect.left) / rect.width * this.map.widthInPixels
-        const y = (event.clientY - rect.top) / rect.height * this.map.heightInPixels
-        this.camera.stopFollow()
-        this.camera.centerOn(x, y)
+    /** Switches between the corner and a big map in the middle of the screen. */
+    toggle(): void {
+        this.setEnlarged(!this.enlarged)
+    }
+
+    private setEnlarged(enlarged: boolean): void {
+        this.enlarged = enlarged
+        const longest = enlarged ? Math.min(window.innerWidth, window.innerHeight) * 0.9 : MINIMAP_SIZE
+        const factor = longest / Math.max(this.canvas.width, this.canvas.height)
+        this.canvas.style.width = `${this.canvas.width * factor}px`
+        this.canvas.style.height = `${this.canvas.height * factor}px`
+        Object.assign(this.panel.style, enlarged
+            ? { right: "auto", bottom: "auto", left: "50%", top: "50%", transform: "translate(-50%, -50%)", zIndex: "20" }
+            : { left: "auto", top: "auto", right: "10px", bottom: "10px", transform: "none", zIndex: "10" })
+        this.nextRedraw = 0
+        this.nextResources = 0
+    }
+
+    update(time: number): void {
+        if (time < this.nextRedraw && !this.dragging) return
+        this.nextRedraw = time + REDRAW_INTERVAL
+        const context = this.canvas.getContext("2d")!
+        context.drawImage(this.terrain, 0, 0, this.canvas.width, this.canvas.height)
+        // Picture pixels per page pixel: the marks keep their size on the page.
+        const pixel = this.canvas.width / (this.canvas.clientWidth || MINIMAP_SIZE)
+        if (time >= this.nextResources) {
+            this.nextResources = time + RESOURCE_INTERVAL
+            this.paintResources(pixel)
+        }
+        context.drawImage(this.resources, 0, 0)
+        for (const mark of this.getMarks()) {
+            const size = (mark.isBuilding ? 8 : 3) * pixel
+            const x = mark.x * this.scale - size / 2
+            const y = mark.y * this.scale - size / 2
+            context.fillStyle = "#000"
+            context.fillRect(x - pixel, y - pixel, size + 2 * pixel, size + 2 * pixel)
+            context.fillStyle = FACTION_COLOURS[mark.factionId] ?? "#fff"
+            context.fillRect(x, y, size, size)
+        }
+        const view = this.scene.cameras.main.worldView
+        context.strokeStyle = "#fff"
+        context.lineWidth = 1.5 * pixel
+        context.strokeRect(view.x * this.scale, view.y * this.scale, view.width * this.scale, view.height * this.scale)
+    }
+
+    private paintResources(pixel: number): void {
+        const context = this.resources.getContext("2d")!
+        context.clearRect(0, 0, this.resources.width, this.resources.height)
+        const marks = this.getResources()
+        for (const kind of Object.keys(RESOURCE_STYLE) as ResourceMark["kind"][]) {
+            const style = RESOURCE_STYLE[kind]
+            const size = style.size * pixel
+            for (const mark of marks) {
+                if (mark.kind !== kind) continue
+                const x = mark.x * this.scale - size / 2
+                const y = mark.y * this.scale - size / 2
+                if (style.outline) {
+                    context.fillStyle = "#000"
+                    context.fillRect(x - pixel * 0.7, y - pixel * 0.7, size + pixel * 1.4, size + pixel * 1.4)
+                }
+                context.fillStyle = style.colour
+                context.fillRect(x, y, size, size)
+            }
+        }
+    }
+
+    /** One pixel per cell: sea, ground by height, and darker where nobody can stand (woods, cliffs, rocks). */
+    private paintTerrain(data: MapGridData | undefined): void {
+        this.terrain.width = data?.width ?? 1
+        this.terrain.height = data?.height ?? 1
+        const context = this.terrain.getContext("2d")!
+        context.fillStyle = "#e8e8e8"
+        context.fillRect(0, 0, this.terrain.width, this.terrain.height)
+        if (!data) return
+        for (let y = 0; y < data.height; y++) {
+            for (let x = 0; x < data.width; x++) {
+                const level = data.heights[y][x]
+                context.fillStyle = level < 0 ? "#47aba9" : data.walkable[y][x] ? GROUND_COLOURS[level] : "#2f6340"
+                context.fillRect(x, y, 1, 1)
+            }
+        }
+    }
+
+    private toWorld(event: PointerEvent): WorldPoint {
+        const box = this.canvas.getBoundingClientRect()
+        return {
+            x: Phaser.Math.Clamp((event.clientX - box.left) / box.width, 0, 1) * this.width,
+            y: Phaser.Math.Clamp((event.clientY - box.top) / box.height, 0, 1) * this.height
+        }
     }
 }

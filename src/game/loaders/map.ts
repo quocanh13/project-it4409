@@ -1,9 +1,15 @@
 import * as Phaser from "phaser";
 import { FRAMERATE_RATIO, SCALE } from "../configs/game";
-import { HIGHLANDS_MAP, MAP_DEPTH, MAP_OBJECT_LAYERS, MAPS_BASE_URL, isHarvestableMapResource } from "../configs/maps";
+import { MAP_DEPTH, MAP_OBJECT_LAYERS, MAPS_BASE_URL } from "../configs/maps";
 import { WATER_BACKGROUND_SPRITESHEET } from "../configs/spritesheets/terrains/water_foam";
-import { GameMap } from "../terrains/GameMap";
-import { MapConfig, MapLogicData } from "../types/maps";
+import { MapConfig } from "../types/maps";
+import { SpriteCuller } from "./SpriteCuller";
+
+/** Size of the world of a map, in pixels. */
+export interface MapSize {
+    widthInPixels: number,
+    heightInPixels: number
+}
 
 /** A tileset entry of a Tiled JSON map. */
 interface TiledTileset {
@@ -26,7 +32,7 @@ export class MapLoader {
      * The tileset list is read from the map file itself, so nothing has to change here when
      * tools/mapgen adds a new terrain colour or a new object type.
      */
-    static load(scene: Phaser.Scene, config: MapConfig = HIGHLANDS_MAP): void {
+    static load(scene: Phaser.Scene, config: MapConfig): void {
         scene.load.tilemapTiledJSON(config.key, config.path)
         scene.load.json(config.logicKey, config.logicPath)
 
@@ -45,27 +51,34 @@ export class MapLoader {
         })
     }
 
-    /** Draws the map and returns its grid data. Call it in create(), after load() in preload(). */
-    static create(scene: Phaser.Scene, config: MapConfig = HIGHLANDS_MAP, drawHarvestableResources = true): GameMap {
-        const logic: MapLogicData = scene.cache.json.get(config.logicKey)
-        const gameMap = new GameMap(logic, SCALE)
-        const tilemap = scene.make.tilemap({ key: config.key })
+    /** Draws the map and returns its clouds (they drift, see MapEffects) and its other scenery sprites.
+     * Call in create(). */
+    static create(
+        scene: Phaser.Scene,
+        config: MapConfig,
+        size: MapSize
+    ): { clouds: Phaser.GameObjects.Sprite[], scenery: Phaser.GameObjects.Sprite[] } {
+        // insertNull: no tile object for the empty cells, which are most of the hill layers.
+        const tilemap = scene.make.tilemap({ key: config.key, insertNull: true } as Phaser.Types.Tilemaps.TilemapConfig)
 
-        this.createWater(scene, gameMap)
-        this.createLayers(scene, config, tilemap)
-        this.createSortedObjects(scene, config, tilemap, gameMap, drawHarvestableResources)
-        for (const name of MAP_OBJECT_LAYERS.SKY)
-            this.createObjects(scene, config, tilemap, name, () => MAP_DEPTH.CLOUDS)
-
-        return gameMap
+        this.createWater(scene, size)
+        const scenery = [
+            ...this.createLayers(scene, config, tilemap),
+            ...this.createSortedObjects(scene, config, tilemap, size)
+        ]
+        // Clouds move all the time: they are always shown.
+        const clouds = MAP_OBJECT_LAYERS.SKY.flatMap(name =>
+            this.createObjects(scene, config, tilemap, name, () => MAP_DEPTH.CLOUDS))
+        new SpriteCuller(scene, scenery)
+        return { clouds, scenery }
     }
 
-    private static createWater(scene: Phaser.Scene, gameMap: GameMap): void {
+    private static createWater(scene: Phaser.Scene, size: MapSize): void {
         scene.add.tileSprite(
             0,
             0,
-            gameMap.widthInPixels,
-            gameMap.heightInPixels,
+            size.widthInPixels,
+            size.heightInPixels,
             WATER_BACKGROUND_SPRITESHEET.key
         ).setOrigin(0, 0).setDepth(MAP_DEPTH.WATER)
     }
@@ -75,7 +88,8 @@ export class MapLoader {
         scene: Phaser.Scene,
         config: MapConfig,
         tilemap: Phaser.Tilemaps.Tilemap
-    ): void {
+    ): Phaser.GameObjects.Sprite[] {
+        const sprites: Phaser.GameObjects.Sprite[] = []
         const terrainTilesets: Phaser.Tilemaps.Tileset[] = []
         for (const tileset of tilemap.tilesets) {
             if (!tileset.name.startsWith(config.terrainTilesetPrefix)) continue
@@ -92,11 +106,12 @@ export class MapLoader {
                 tilemap.createLayer(name, terrainTilesets, 0, 0)
                     ?.setScale(SCALE)
                     .setDepth(depth++)
-            } else if (MAP_OBJECT_LAYERS.FLAT.includes(name)) {
+            } else if (MAP_OBJECT_LAYERS.FLAT.includes(name) || name.endsWith(MAP_OBJECT_LAYERS.SHADOW_SUFFIX)) {
                 const layerDepth = depth++
-                this.createObjects(scene, config, tilemap, name, () => layerDepth)
+                sprites.push(...this.createObjects(scene, config, tilemap, name, () => layerDepth))
             }
         }
+        return sprites
     }
 
     /** Land objects: the lower an object stands on the screen, the later it is drawn. */
@@ -104,20 +119,16 @@ export class MapLoader {
         scene: Phaser.Scene,
         config: MapConfig,
         tilemap: Phaser.Tilemaps.Tilemap,
-        gameMap: GameMap,
-        drawHarvestableResources: boolean
-    ): void {
+        size: MapSize
+    ): Phaser.GameObjects.Sprite[] {
         const range = MAP_DEPTH.OBJECTS_MAX - MAP_DEPTH.OBJECTS_MIN
-        for (const name of MAP_OBJECT_LAYERS.SORTED) {
-            this.createObjects(
-                scene,
-                config,
-                tilemap,
-                name,
-                worldY => MAP_DEPTH.OBJECTS_MIN + range * (worldY / gameMap.heightInPixels),
-                drawHarvestableResources || name !== 'resources'
-            )
-        }
+        return MAP_OBJECT_LAYERS.SORTED.flatMap(name => this.createObjects(
+            scene,
+            config,
+            tilemap,
+            name,
+            worldY => MAP_DEPTH.OBJECTS_MIN + range * (worldY / size.heightInPixels)
+        ))
     }
 
     /** Creates one sprite per tile object of an object layer. */
@@ -126,15 +137,13 @@ export class MapLoader {
         config: MapConfig,
         tilemap: Phaser.Tilemaps.Tilemap,
         layerName: string,
-        getDepth: (worldY: number) => number,
-        drawHarvestableResources = true
+        getDepth: (worldY: number) => number
     ): Phaser.GameObjects.Sprite[] {
         const sprites: Phaser.GameObjects.Sprite[] = []
         const layer = tilemap.getObjectLayer(layerName)
         if (!layer) return sprites
 
         for (const object of layer.objects) {
-            if (!drawHarvestableResources && isHarvestableMapResource(object.name)) continue
             if (object.gid === undefined) continue
             const tileset = this.findTileset(tilemap, object.gid)
             if (!tileset) continue

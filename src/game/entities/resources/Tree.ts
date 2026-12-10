@@ -5,21 +5,23 @@ import { STUMP_SPRITESHEETS, TREE_SPRITESHEETS } from "../../configs/spritesheet
 import { STUMP_ANIMATIONS, TREE_ANIMATIONS } from "../../configs/animations/resources/tree";
 import { GameScene } from "../../scenes/GameScene";
 import { TREE_HP_BAR } from "../../ui/hp_bar/config/resources";
+import { randomInt } from "../../utils/random";
+import { Unit } from "../units/Unit";
 
 export class Tree extends Resource{
-    readonly resourceType = 'wood'
-    protected hp: number = TREE_PROPERTY.MAX_HP
+    protected hp: number
+    protected checkpoint: number
     private variant: number
 
     constructor(
         scene: Phaser.Scene,
         x: number,
         y: number,
-        variant: number,
-        hasMapFootprint = false
+        altitudeLevel: number,
+        variant: number
     ){
         const spritesheet = TREE_SPRITESHEETS[variant]
-        super(scene, x, y, spritesheet.key)
+        super(scene, x, y, altitudeLevel, spritesheet.key, false)
 
         this.variant = variant
 
@@ -28,22 +30,18 @@ export class Tree extends Resource{
         gameScene.physics.add.existing(this);
         gameScene.gamePhysics.addResource(this)
 
+        this.checkpoint = this.hp = TREE_PROPERTY[variant].MAX_HP
         this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
         this.play(TREE_ANIMATIONS[variant])
 
-        if (!hasMapFootprint) this.blockMap()
-    }
-
-    /** Only the trunk blocks (one cell); units walk under the leaves. The stump keeps blocking. */
-    getFootprint() {
-        return this.getBaseFootprint(0.15, 0.08)
+        this.createHpBar()
     }
 
     getMaxHp(): number {
-        return TREE_PROPERTY.MAX_HP
+        return TREE_PROPERTY[this.variant].MAX_HP
     }
     getHeight(): number {
         return this.spritesheet.size.height*this.spritesheet.scale
@@ -51,8 +49,16 @@ export class Tree extends Resource{
     getWidth(): number {
         return this.spritesheet.size.width*this.spritesheet.scale
     }
-    getResource(): number {
-        return TREE_PROPERTY.WOOD
+    getResourceQuantity(): number {
+        return TREE_PROPERTY[this.variant].WOOD
+    }
+    getMaxResourceQuantity(): number {
+        const prop = TREE_PROPERTY[this.variant]
+        return Math.round(prop.MAX_HP / prop.HP_DIFF * prop.WOOD)
+    }
+    getRemainResourceQuantity(): number {
+        const prop = TREE_PROPERTY[this.variant]
+        return Math.round(this.hp / prop.HP_DIFF * prop.WOOD)
     }
     private get spritesheet() {
         return TREE_SPRITESHEETS[this.variant]
@@ -81,17 +87,28 @@ export class Tree extends Resource{
         this.setScale(spritesheet.scale)
         this.idle()
         this.active = true
-        this.hp = TREE_PROPERTY.MAX_HP
+        this.hp = this.checkpoint = TREE_PROPERTY[this.variant].MAX_HP
+        this.createHpBar()
+        this.updateHpBar()
     }
-    destroy(fromScene?: boolean): void {
-        if (fromScene) {
-            super.destroy(fromScene)
-            return
+    takeDamage(attacker: Unit): boolean {
+        this.hp -= attacker.getDamage()
+        this.updateHpBar()
+        if(this.hp <= 0){
+            this.destroy()
+            return true
+        } else {
+            if(this.checkpoint - this.hp >= TREE_PROPERTY[this.variant].HP_DIFF){
+                this.checkpoint = this.hp
+                return true
+            }
         }
-        if (!this.active) return
+        return false
+    }
+    destroy(_fromScene?: boolean): void {
         this.stump()
         this.active = false
-        this.hideHpBar()
-        this.scene.time.delayedCall(2000, () => this.restore())
+        this.hpBar.destroy()
+        setTimeout(()=>{this.restore()}, randomInt(3*60*1000, 5*60*1000))
     }
 }

@@ -6,29 +6,43 @@ import { PAWN_PROPERTIES } from '../../../configs/properties/units';
 import { MeleeUnit } from '../MeleeUnit';
 import { Entity } from '../../Entity';
 import { Resource } from '../../resources/Resource';
-import { Tree } from '../../resources/Tree';
-import { Sheep } from '../../resources/Sheep';
-import { Gold } from '../../resources/Gold';
 import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
-import type { GameScene } from '../../../scenes/GameScene';
+import { PawnApproachingTargetState, PawnCarryingResourceState, PawnUseAbilityState } from '../states/PawnState';
+import { GameScene } from '../../../scenes/GameScene';
+import { Gold } from '../../resources/Gold';
+import { Tree } from '../../resources/Tree';
+import { Sheep } from '../../resources/Sheep';
+import { Pig } from '../../resources/Pig';
+import { Unit } from '../Unit';
+import { CombatEntity } from '../../CombatEntity';
+import { randomInt } from '../../../utils/random';
 
 export class Pawn extends MeleeUnit {
     protected hp = PAWN_PROPERTIES.MAX_HP
     formationTier = PAWN_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "PAWN" as const }
     private color!: PawnColor
-
-    private actionType: "TREE" | "SHEEP" | "GOLD" | "NONE" = "NONE"
-    private isPicking = false
+    public actionType: "TREE" | "SHEEP" | "GOLD" | "NONE" = "NONE"
+    public isPicking = false
     
     constructor(
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number,
-        color: PawnColor
+        color?: PawnColor
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
+        if(!color){
+            const random = randomInt(0, 4)
+            if(random == 0) color = "BLACK"
+            else if(random == 1) color = "BLUE"
+            else if(random == 2) color = "PURPLE"
+            else if(random == 3) color = "RED"
+            else color = "YELLOW"
+        }
         this.color = color
         this.init()
     }
@@ -93,16 +107,7 @@ export class Pawn extends MeleeUnit {
         return PAWN_BASE_SPRITESHEET.size.width * PAWN_BASE_SPRITESHEET.scale
     }
     getUseAbilityRange(): number {
-        return (this.scene as GameScene).map.cellSize * 0.75
-    }
-
-    isTargetInRange(target?: Entity, range = this.getUseAbilityRange()): boolean {
-        if (!this.body || !target?.body) return false
-        const a = this.body
-        const b = target.body
-        const dx = Math.max(0, a.left - b.right, b.left - a.right)
-        const dy = Math.max(0, a.top - b.bottom, b.top - a.bottom)
-        return Math.hypot(dx, dy) <= range
+        return PAWN_PROPERTIES.ATTACK_RANGE
     }
     getSpeed(): number {
         return PAWN_PROPERTIES.SPEED
@@ -131,31 +136,47 @@ export class Pawn extends MeleeUnit {
         if(!target.active) return false
         return target instanceof Resource
     }
+    canHelp(_ally: CombatEntity, _enemy: Unit): boolean {
+        return false
+    }
+    findResource(
+        ResourceClass: typeof Gold | typeof Sheep | typeof Pig | typeof Tree
+    ): Resource | undefined{
+        const resources = (this.scene as GameScene).gamePhysics.resources.getChildren()
+        let closestResource: Resource | undefined
+        let closestDistance = Infinity
+
+        for(const resource of resources){
+            if(!(resource instanceof ResourceClass) || !resource.active) continue
+
+            const distance = Phaser.Math.Distance.Between(this.x, this.y, resource.x, resource.y)
+            if(distance < closestDistance){
+                closestResource = resource
+                closestDistance = distance
+            }
+        }
+
+        return closestResource
+    }
 
     canCounter(): boolean {
         return false
     }
 
-    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false){
-        this.isPicking = false
-        if(target instanceof Tree)
-            this.actionType = "TREE"
-        else if(target instanceof Sheep)
-            this.actionType = "SHEEP"
-        else if(target instanceof Gold)
-            this.actionType = "GOLD"
-        else
-            this.actionType = "NONE"
-        super.changeToUseAbilityState(target, isChaseTarget, isFindNewTarget)
+    changeToUseAbilityState(target: Resource){
+        const newState = new PawnUseAbilityState(this, target)
+        this.changeState(newState)
     }
-
+    changeToCarryingResourceState(target: Resource, quantity: number){
+        const newState = new PawnCarryingResourceState(this, target, quantity)
+        this.changeState(newState)
+    }
+    changeToApproachingTarget(target: Entity, isFindNewTarget?: boolean): void {
+        const newState = new PawnApproachingTargetState(this, target, isFindNewTarget)
+        this.changeState(newState)
+    }
     useAbilityOnTarget(target: Entity): boolean {
         if(!(target instanceof Resource)) return true
-        if(target.takeDamage(this)) {
-            const faction = (this.scene as GameScene).gamePhysics.getFaction(this.factionId)
-            faction.stockpile.collect(target.resourceType, target.getResource())
-        }
-        this.isPicking = !target.active
-        return this.isPicking
+        return target.takeDamage(this)
     }
 }

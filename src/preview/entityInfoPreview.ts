@@ -1,6 +1,5 @@
-import { resourceEntries } from '../game/ui/assets'
 import {
-    createBuildingInfo, createResourceInfo, createUnitInfo,
+    createBuildingInfo, createResourceInfo, createUnitInfo, resourceEntries,
     type HealthData, type SpawnUnitData, type TrainingAvailability
 } from '../game/ui/EntityInfo'
 
@@ -68,7 +67,7 @@ export function showEntityInfoPreview(host: HTMLElement): void {
     for (const { key, label } of scenarios) select.add(new Option(label, key))
     label.append('Kho mẫu', select)
     const randomize = document.createElement('button')
-    randomize.className = 'game-button'
+    randomize.className = 'entity-info-button'
     randomize.type = 'button'
     randomize.textContent = 'Đổi dữ liệu mẫu'
     actions.append(label, randomize)

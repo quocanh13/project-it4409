@@ -13,14 +13,17 @@ import { MovementLayer } from '../../../terrains/GameMap';
 export class HarpoonShark extends RangedUnit {
     protected hp = HARPOON_SHARK_PROPERTIES.MAX_HP
     formationTier = HARPOON_SHARK_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "HARPOON_SHARK" as const }
+    getMovementLayer() { return "water" as const }
 
     constructor(
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
         this.init()
     }
 
@@ -52,7 +55,7 @@ export class HarpoonShark extends RangedUnit {
         return HARPOON_SHARK_PROPERTIES.ATTACK_DELAY
     }
     getLaunchFrame(): number {
-        return HARPOON_SHARK_PROPERTIES.THROW_FRAME
+        return HARPOON_SHARK_PROPERTIES.PROJECTILE_FRAME
     }
     playIdle(){
         this.play(HARPOON_SHARK_ANIMATIONS.IDLE.key, true)
@@ -75,7 +78,7 @@ export class HarpoonShark extends RangedUnit {
         const targetY = target.y
         const a = calculateAlphaByTime(
             this.x, this.y, targetX, targetY,
-            Harpoon.ACCELERATION_Y, HARPOON_SHARK_PROPERTIES.HARPOON_FLYING_DURATION
+            Harpoon.ACCELERATION_Y, HARPOON_SHARK_PROPERTIES.PROJECTILE_FLYING_DURATION
         )
         if(a == null) throw new Error("calculateAlphaByTime return null")
         const harpoon = new Harpoon(this.scene, this, this.factionId)

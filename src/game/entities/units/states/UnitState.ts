@@ -1,11 +1,10 @@
 import * as Phaser from "phaser"
 import { Entity } from "../../Entity";
 import { Unit } from "../Unit";
-import { Building } from "../../buildings/Building";
-import { Resource } from "../../resources/Resource";
-import { CombatEntity } from "../../CombatEntity";
-import { WorldPoint } from "../../../terrains/GameMap";
+import type { PathPoint } from "../../../terrains/GameMap";
 import { GameScene } from "../../../scenes/GameScene";
+import { Boat } from "../../Boat";
+import { OnBoatPostion } from "../../../types/boat";
 
 export interface UnitState {
     enter(): void
@@ -13,91 +12,10 @@ export interface UnitState {
     exit(): void
 }
 
-/** Distance (px) at which a unit counts as having reached an intermediate waypoint / the destination. */
-const WAYPOINT_REACHED = 6
-const DESTINATION_REACHED = 10
-
-/** A walking unit that has not got closer to its waypoint for this long (ms) is blocked by other units. */
-const STALL_TIME = 1200
-/** Progress (px) that counts as getting closer. */
-const STALL_PROGRESS = 4
-
-/** Walks a unit along the waypoints of a path, one straight segment at a time. */
-class PathWalk {
-    private waypoints: WorldPoint[] = []
-    private index = 0
-    private destination: WorldPoint = { x: 0, y: 0 }
-    private bestDistance = Infinity
-    private lastProgress = 0
-
-    constructor(private unit: Unit) {}
-
-    /** Plans the way to (x, y) and starts walking. False when the unit cannot move at all. */
-    start(x: number, y: number): boolean {
-        this.destination = { x, y }
-        this.waypoints = this.unit.planPath(x, y)
-        this.index = 0
-        this.unit.path = this.waypoints
-        this.unit.pathIndex = 0
-        if (this.waypoints.length === 0) return false
-        this.headForWaypoint()
-        return true
-    }
-
-    /** Call every frame. True once the last waypoint has been reached. */
-    update(): boolean {
-        if (this.index >= this.waypoints.length) return true
-        const body = this.unit.body as Phaser.Physics.Arcade.Body
-        const point = this.waypoints[this.index]
-        const isLast = this.index === this.waypoints.length - 1
-        const dx = point.x - body.center.x
-        const dy = point.y - body.center.y
-        const distance = Math.hypot(dx, dy)
-        const reached = distance <= (isLast ? DESTINATION_REACHED : WAYPOINT_REACHED)
-        // A fast unit can step over a waypoint in one frame: it has passed it once it moves away from it
-        // (only close to it: a unit pushed back by others has not passed anything).
-        const cellSize = (this.unit.scene as GameScene).map?.cellSize ?? 32
-        const passed = distance < cellSize / 2 && dx * body.velocity.x + dy * body.velocity.y < 0
-        if (reached || passed) {
-            this.index++
-            this.unit.pathIndex = this.index
-            if (this.index >= this.waypoints.length) return true
-            this.headForWaypoint()
-            return false
-        }
-        // Other units push it off its line: keep aiming at the waypoint from where it is now.
-        this.unit.scene.physics.moveTo(this.unit, point.x, point.y, this.unit.getSpeed())
-        return this.checkStall(distance, isLast)
-    }
-
-    /** Blocked by other units: stop when the destination is taken anyway, else look for another way. */
-    private checkStall(distance: number, isLast: boolean): boolean {
-        const now = this.unit.scene.time.now
-        if (distance < this.bestDistance - STALL_PROGRESS) {
-            this.bestDistance = distance
-            this.lastProgress = now
-            return false
-        }
-        if (now - this.lastProgress < STALL_TIME) return false
-        const cellSize = (this.unit.scene as GameScene).map?.cellSize ?? 32
-        if (isLast && distance < cellSize * 3) return true
-        return !this.start(this.destination.x, this.destination.y)
-    }
-
-    private headForWaypoint(): void {
-        const point = this.waypoints[this.index]
-        this.bestDistance = Infinity
-        this.lastProgress = this.unit.scene.time.now
-        this.unit.faceToward(point.x)
-        this.unit.moveStraightTo(point.x, point.y)
-    }
-}
-
 export class IdleState implements UnitState {
     constructor(private unit: Unit) {}
     enter(){ 
         this.unit.setVelocity(0, 0); 
-        this.unit.path = []
         this.unit.playIdle() 
     }
     update(){}
@@ -105,209 +23,88 @@ export class IdleState implements UnitState {
 }
 
 export class MoveState implements UnitState {
-    private walk: PathWalk
+    private path: PathPoint[] 
+    private pathIndex: number = 0
+
     constructor(
         private unit: Unit, 
         private x: number, 
-        private y: number
-    ) {
-        // Created here rather than in a field initializer, which could run before `unit` is assigned.
-        this.walk = new PathWalk(unit)
+        private y: number,
+        private onMoveComplete: ((unit: Unit) => void) | undefined = undefined
+    ) {}
+    enter(){ 
+        const gameScene = this.unit.scene as GameScene
+        this.path = gameScene.gameMap.findPath(
+            this.unit.x,
+            this.unit.y,
+            this.x,
+            this.y
+        )
+        if(this.path.length == 0) return this.unit.changeToIdleState()
+        this.unit.faceToward(this.path[0].x)
+        this.unit.moveStraightTo(this.path[0].x, this.path[0].y) 
+        console.log(this.path)
     }
 
-    enter(){ 
-        if(!this.walk.start(this.x, this.y)) this.unit.changeToIdleState()
-    }
     update(){
-        if(this.walk.update()) this.unit.changeToIdleState()
+        const body = this.unit.body as Phaser.Physics.Arcade.Body
+        const pathPoint = this.path[this.pathIndex]
+        const distance = Phaser.Math.Distance.Between(body.center.x, body.center.y, pathPoint.x, pathPoint.y)
+
+        if(distance <= 3){
+            if(this.pathIndex == this.path.length - 1){
+                if(this.onMoveComplete)
+                    this.onMoveComplete(this.unit)
+                else
+                    this.unit.changeToIdleState()
+            } else {
+                this.pathIndex++
+                this.unit.faceToward(this.path[this.pathIndex].x)
+                this.unit.moveStraightTo(this.path[this.pathIndex].x, this.path[this.pathIndex].y) 
+            }
+        }
     }
+
     exit(): void {
         this.unit.setVelocity(0, 0)
     }
 }
 
-export class UseAbilityState implements UnitState {
-    protected useAbilityCompleCallback?: () => void
-    protected timer?: ReturnType<typeof setTimeout>
-
+export abstract class UseAbilityState implements UnitState {
     constructor(
         protected unit: Unit, 
-        protected target?: Entity,
+        protected target: Entity,
         protected isChaseTarget = false,
         protected isFindNewTarget = false
     ) {
-        this.target = target
     }
 
-    getTarget(): Entity | undefined{
+    getTarget(){
         return this.target
     }
-
-    protected handleTargetNotInRange(){
-        if(this.isChaseTarget) 
-            return this.unit.changeToApproachingTarget(this.target!, this.isChaseTarget)
-        else 
-            return this.unit.changeToIdleState()
-    }
-
-    protected handleCannotUseAbilityOnTarget(){
-        if(!this.target) return
-        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
-        let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
-        if(this.target instanceof Unit) 
-            targetType = Unit
-        else if(this.target instanceof Building)
-            targetType = Building
-        else 
-            targetType = Unit
-        const target = this.unit.findTarget(targetType, this.target)
-
-        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
-        else return this.unit.changeToIdleState()
-    }
-
-    protected canStartUseAbility(): boolean{
-        if(this.unit.isValidTarget(this.target)){
-            if(this.unit.isAlly(this.target as CombatEntity)) return false
-        }
-        return true
-    }
-
-    enter(){
-        this.useAbilityCompleCallback = () => {
-            if(!this.unit.isValidTarget(this.target))
-                return this.handleCannotUseAbilityOnTarget()
-
-            if(!this.unit.isTargetInRange(this.target))
-                return this.handleTargetNotInRange()
-
-            if(!this.unit.canUseAbility(this.target) || this.unit.useAbilityOnTarget(this.target!)) 
-                return this.handleCannotUseAbilityOnTarget()
-
-            this.unit.faceToward(this.target!.x)
-            this.unit.playIdle()
-
-            this.timer = setTimeout(()=> {
-                if(!this.unit.isValidTarget(this.target)) 
-                    return this.handleCannotUseAbilityOnTarget()
-
-                if(!this.unit.isTargetInRange(this.target))
-                    return this.handleTargetNotInRange()
-
-                if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
-                    return this.handleCannotUseAbilityOnTarget()
-
-                this.unit.playUseAbility()
-                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-            }, this.unit.getUseAbilityDelay())
-            
-        }
-
-        if(!this.canStartUseAbility()) return this.unit.changeToIdleState()
-
-        if(!this.unit.isValidTarget(this.target))
-            return this.handleCannotUseAbilityOnTarget()
-
-        if(!this.unit.isTargetInRange(this.target))
-            return this.handleTargetNotInRange()
-        
-        if(!this.useAbilityCompleCallback) 
-            return this.unit.changeToIdleState()
-
-        if(this.unit.canUseAbility(this.target)) {
-            this.unit.faceToward(this.target!.x)
-            this.unit.playUseAbility()
-            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-        } 
-        else 
-            return this.handleCannotUseAbilityOnTarget()
-    }
-    update(){
-    }
-    exit(){
-        if(this.timer) clearTimeout(this.timer)
-        this.timer = undefined
-
-        if(this.useAbilityCompleCallback) this.unit.off(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-
-        this.target = undefined
-        this.useAbilityCompleCallback = undefined
-    }
+    abstract enter(): void;
+    abstract update(time?: number, delta?: number): void;
+    abstract exit(): void;
 }
 
-/** How often (ms) a unit chasing a target checks whether the target has moved away from its path. */
-const REPATH_INTERVAL = 400
-/** A unit that ends its path this close to its target (cells) waits for room instead of giving up. */
-const WAIT_RANGE = 3
+export abstract class ApproachingTargetState implements UnitState {
+    protected path: PathPoint[]
+    protected pathIndex: number = 0
+    protected targetX: number
+    protected targetY: number
 
-export class ApproachingTargetState implements UnitState {
-    private walk: PathWalk
-    private goal: WorldPoint = { x: 0, y: 0 }
-    private nextRepath = 0
-    private waiting = false
-    /** How many times the unit found its spot by the target taken and tried again. */
-    protected attempt = 0
     constructor(
         protected unit: Unit,
         protected target: Entity,
         protected isFindNewTarget = false
     ){
-        this.walk = new PathWalk(unit)
+
     }
 
-    enter(): void {
-        if(!this.unit.isValidTarget(this.target)) return this.unit.changeToIdleState()
-        this.planPath()
-    }
-    update(): void {
-        if(!this.unit.isValidTarget(this.target)) return this.unit.changeToIdleState()
-        // Same test as the ability itself, so the unit stops as soon as it can act.
-        if(this.unit.isTargetInRange(this.target)){
-            this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-            return
-        }
-        const now = this.unit.scene.time.now
-        if(this.waiting){
-            if(now < this.nextRepath) return
-            this.waiting = false
-            this.attempt++
-            return this.planPath()
-        }
-        // A moving target (another unit): follow it when it gets more than a cell away from the old goal.
-        if(now >= this.nextRepath){
-            this.nextRepath = now + REPATH_INTERVAL
-            const point = this.getApproachPoint()
-            const cellSize = (this.unit.scene as GameScene).map?.cellSize ?? 32
-            if(Phaser.Math.Distance.Between(point.x, point.y, this.goal.x, this.goal.y) > cellSize)
-                return this.planPath()
-        }
-        if(!this.walk.update()) return
-        // End of the path but still out of range. Close to the target, other units hold the spot: wait a
-        // moment and try again (see `attempt`). Far from it, the target cannot be reached from here.
-        const cellSize = (this.unit.scene as GameScene).map?.cellSize ?? 32
-        if(!this.unit.isTargetInRange(this.target, cellSize * WAIT_RANGE)) return this.unit.changeToIdleState()
-        this.waiting = true
-        this.nextRepath = now + REPATH_INTERVAL
+    abstract enter(): void
+    abstract update(time?: number, delta?: number): void 
+    exit(){
         this.unit.setVelocity(0, 0)
-        this.unit.playIdle()
-    }
-    exit(): void {
-        this.unit.setVelocity(0, 0)
-    }
-
-    private planPath(): void {
-        this.goal = this.getApproachPoint()
-        if(!this.walk.start(this.goal.x, this.goal.y)) this.unit.changeToIdleState()
-    }
-
-    /** The point of the target's body closest to the unit: the side of a building facing it, not its centre. */
-    protected getApproachPoint(): WorldPoint {
-        const self = this.unit.body as Phaser.Physics.Arcade.Body
-        const body = this.target.body as Phaser.Physics.Arcade.Body
-        return {
-            x: Phaser.Math.Clamp(self.center.x, body.x, body.right),
-            y: Phaser.Math.Clamp(self.center.y, body.y, body.bottom)
-        }
     }
 }
 
@@ -323,6 +120,41 @@ export class DeathState implements UnitState {
     update(): void {
     }
     exit(): void {
+    }
+    
+}
+
+export class OnBoatState implements UnitState {
+    private position: OnBoatPostion
+    constructor(
+        protected unit: Unit,
+        protected boat: Boat
+    ){
+    }
+
+    enter(): void {
+        const position = this.boat.getOnBoat()
+        if(!position) 
+            return this.unit.changeToIdleState()
+        this.position = position
+        const d = Phaser.Math.Distance.Between(
+            this.unit.x, 
+            this.unit.y, 
+            this.boat.x, 
+            this.boat.y
+        )
+        console.log(d, this.boat.body!.halfWidth)
+        if(d > this.boat.body!.halfWidth + this.unit.body!.width) 
+            return this.unit.changeToIdleState()
+        this.unit.setPosition(position.x, position.y)
+        this.unit.setDepth(position.depth)
+    }
+
+    update(time?: number, delta?: number): void {
+
+    }
+    exit(): void {
+        this.boat.returnPosition(this.position)
     }
     
 }

@@ -1,13 +1,14 @@
 import { Scene } from 'phaser';
 import { HOUSE1_PROPERTIES } from '../../configs/properties/building';
-import { BUILDING_SCALE, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
+import { BUILDING_SCALES, BUILDING_SIZE, BUILDINGS_SPRITESHEETS } from '../../configs/spritesheets/buildings';
 import { BuildingColor } from '../../types/buildings';
 import { Building } from './Building';
 import { HOUSE1_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
-import { UNIT_COLOR, UnitType } from '../../types/units';
+import { UnitType } from '../../types/units';
+import { Unit } from '../units/Unit';
+import { GameScene } from '../../scenes/GameScene';
 import { Pawn } from '../units/soldiers/Pawn';
-import { randomInt } from '../../utils/random';
 
 
 export class House1 extends Building {
@@ -17,10 +18,12 @@ export class House1 extends Building {
         scene: Scene, 
         x: number, 
         y: number,
+        altitudeLevel: number,
         factionId: number,
         color: BuildingColor
     ) {
-        super(scene, x, y, factionId)
+        super(scene, x, y, altitudeLevel, factionId)
+        ;(scene as GameScene).gameState.houseCapacity.max += this.getCapacity()
         this.color = color
         this.init()
     }
@@ -29,13 +32,19 @@ export class House1 extends Building {
         return BUILDINGS_SPRITESHEETS[this.color].HOUSE1
     }
     getHeight() {
-        return BUILDING_SIZE.HOUSE1.height * BUILDING_SCALE
+        return BUILDING_SIZE.HOUSE1.height * BUILDING_SCALES.HOUSE1
     }
     getWidth() {
-        return BUILDING_SIZE.HOUSE1.width * BUILDING_SCALE
+        return BUILDING_SIZE.HOUSE1.width * BUILDING_SCALES.HOUSE1
     }
     getMaxHp() {
         return HOUSE1_PROPERTIES.MAX_HP
+    }
+    getCapacity(): number {
+        return HOUSE1_PROPERTIES.CAPACITY
+    }
+    getSpawnableUnitTypes(): readonly UnitType[] {
+        return HOUSE1_PROPERTIES.CAN_SPAWN
     }
     getHpBarTopDistanceRatio(): number {
         return HOUSE1_HP_BAR.topDistanceRatio
@@ -46,9 +55,16 @@ export class House1 extends Building {
     update(): void {
         
     }
-    spawnUnit(unitType: UnitType): void {
-        const colorIndex = randomInt(0, 4)
-        if(unitType == "PAWN")
-            new Pawn(this.scene, this.x, this.y, this.factionId, UNIT_COLOR[colorIndex])
+    spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit {
+        return this.trySpawnUnit(unitType, HOUSE1_PROPERTIES)
+    }
+    protected createUnit(unitType: UnitType): Unit {
+        if(unitType !== "PAWN") throw new Error("Invalid Unit Type")
+        return new Pawn(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+    }
+    protected releaseCapacity(): void {
+        const gameState = (this.scene as GameScene).gameState
+        gameState.houseCapacity.max -= this.getCapacity()
+        gameState.logGameState()
     }
 }

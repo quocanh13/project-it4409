@@ -9,9 +9,9 @@ import { SHEEP_HP_BAR } from "../../ui/hp_bar/config/resources";
 export class Sheep extends Resource{
     readonly resourceType = 'meat'
     protected hp: number = SHEEP_PROPERTY.MAX_HP
-    constructor(scene: Phaser.Scene, x: number, y: number){
+    constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number){
         const spritesheet = SHEEP_IDLE_SPRITESHEET
-        super(scene, x, y, spritesheet.key)
+        super(scene, x, y, altitudeLevel, spritesheet.key)
 
         const gameScene = scene as GameScene
         gameScene.add.existing(this);
@@ -34,7 +34,13 @@ export class Sheep extends Resource{
     getWidth(): number {
         return SHEEP_IDLE_SPRITESHEET.size.width*SHEEP_IDLE_SPRITESHEET.scale
     }
-    getResource(): number {
+    getResourceQuantity(): number {
+        return SHEEP_PROPERTY.MEAT
+    }
+    getMaxResourceQuantity(): number {
+        return SHEEP_PROPERTY.MEAT
+    }
+    getRemainResourceQuantity(): number {
         return SHEEP_PROPERTY.MEAT
     }
     protected getHpBarTopDistanceRatio(): number {

@@ -1,30 +1,27 @@
 import * as Phaser from "phaser"
 import { Entity } from "../Entity"
 import { Unit } from "../units/Unit"
-import type { ResourceType } from "../../economy/ResourceStore"
+import { DEPTH } from "../../configs/game"
 
 export abstract class Resource extends Entity{
-    abstract readonly resourceType: ResourceType
-
-    constructor(scene: Phaser.Scene, x: number, y: number, texture: string){
-        super(scene, x, y, texture, false)
-        this.setDepth(80)
+    constructor(
+        scene: Phaser.Scene,
+        x: number,
+        y: number,
+        altitudeLevel: number,
+        texture: string,
+        isCreateHpBar = true
+    ){
+        super(scene, x, y, altitudeLevel, texture, isCreateHpBar)
+        this.setDepth(DEPTH.RESOURCE)
     }
 
     abstract getMaxHp(): number
     abstract getHeight(): number
     abstract getWidth(): number
-    abstract getResource(): number
-
-    showHpBar(): void {
-        if (!this.hpBar) this.createHpBar()
-        this.updateHpBar()
-        super.showHpBar()
-    }
-
-    hideHpBar(): void {
-        this.hpBar?.setVisible(false)
-    }
+    abstract getResourceQuantity(): number
+    abstract getMaxResourceQuantity(): number
+    abstract getRemainResourceQuantity(): number
     
     takeDamage(attacker: Unit) {
         this.hp -= attacker.getDamage()
@@ -37,8 +34,14 @@ export abstract class Resource extends Entity{
     }
     updateHpBar(){
         const p = this.hp/this.getMaxHp()
-        this.hpBar?.setFill(p)
+        this.hpBar.setFill(p)
     }
     update(){
+    }
+    destroy(fromScene?: boolean){
+        this.hpBar?.destroy()
+        super.destroy(fromScene)
+    }
+    public onClick(_target: Entity): void {
     }
 }

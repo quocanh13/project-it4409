@@ -1,6 +1,17 @@
-import type { Resources } from '../economy/ResourceStore'
-import { resourceEntries } from './assets'
 import './entity-info.css'
+
+export interface Resources {
+    wood: number
+    gold: number
+    meat: number
+}
+
+const iconFolder = import.meta.env.BASE_URL + 'assets/ui elements/ui elements/icons/'
+export const resourceEntries = [
+    { key: 'wood', name: 'Gỗ', icon: iconFolder + 'icon_02.png' },
+    { key: 'gold', name: 'Vàng', icon: iconFolder + 'icon_03.png' },
+    { key: 'meat', name: 'Thịt', icon: iconFolder + 'icon_04.png' }
+] as const
 
 export interface HealthData {
     current: number
@@ -10,6 +21,7 @@ export interface HealthData {
 interface EntityInfoData {
     name: string
     icon?: string
+    iconFrameSize?: number
     health: HealthData
 }
 
@@ -58,20 +70,28 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, classes?: string, t
     return element
 }
 
-function portrait(source: string): HTMLElement {
+function portrait(source: string, frameSize?: number): HTMLElement {
     const art = node('span', 'entity-info-portrait')
     const image = node('img')
     image.src = source
     image.alt = ''
+    if (frameSize) {
+        art.classList.add('entity-info-sprite-portrait')
+        image.addEventListener('load', () => {
+            const scale = art.clientWidth / frameSize
+            image.style.width = `${image.naturalWidth * scale}px`
+            image.style.height = `${image.naturalHeight * scale}px`
+        })
+    }
     art.append(image)
     return art
 }
 
-function shell(kind: string, { name, icon }: EntityInfoData): HTMLElement {
-    const root = node('section', 'entity-info wood-panel')
+function shell(kind: string, { name, icon, iconFrameSize }: EntityInfoData): HTMLElement {
+    const root = node('section', 'entity-info')
     root.setAttribute('aria-label', name)
     const header = node('header', 'entity-info-header')
-    if (icon) header.append(portrait(icon))
+    if (icon) header.append(portrait(icon, iconFrameSize))
     const heading = node('div')
     heading.append(node('p', 'entity-info-kind', kind), node('h2', undefined, name))
     header.append(heading)
@@ -125,11 +145,7 @@ export function createResourceInfo(data: ResourceInfoData): HTMLElement {
     const body = node('div', 'entity-info-body')
     body.append(
         meter('HP', data.health.current, data.health.max),
-        meter(data.resourceName, data.remaining, data.maximum, 'entity-info-resource-meter'),
-        stats([
-            ['Lượng còn lại', numeric.format(data.remaining)],
-            ['Lượng tối đa', numeric.format(data.maximum)]
-        ])
+        meter(data.resourceName, data.remaining, data.maximum, 'entity-info-resource-meter')
     )
     element.append(body)
     return element
@@ -171,10 +187,10 @@ function createTrainingPane(data: BuildingTrainingData) {
     const status = node('div', 'entity-info-training-status')
     status.setAttribute('role', 'status')
     status.setAttribute('aria-live', 'polite')
-    const button = node('button', 'game-button entity-info-train-button', 'Huấn luyện')
+    const button = node('button', 'entity-info-button entity-info-train-button', 'Huấn luyện')
     button.type = 'button'
     const action = node('div', 'entity-info-training-action')
-    action.append(button, status)
+    action.append(status, button)
     pane.append(choices, details, capacity, action)
 
     let selected = data.units[0]
@@ -182,7 +198,7 @@ function createTrainingPane(data: BuildingTrainingData) {
     const unitButtons = data.units.map(unit => {
         const choice = node('button', 'entity-info-choice', unit.name)
         choice.type = 'button'
-        if (unit.icon) choice.prepend(portrait(unit.icon))
+        if (unit.icon) choice.prepend(portrait(unit.icon, unit.iconFrameSize))
         choice.addEventListener('click', () => {
             selected = unit
             showSelection()

@@ -1,0 +1,18 @@
+.game-hud { position: fixed; inset: 0; z-index: 19; pointer-events: none; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #f8eed9; }
+.game-hud > * { position: absolute; pointer-events: auto; border: 1px solid #b08450; border-radius: 6px; background: #241a14ed; box-shadow: 0 4px 14px #0008; }
+.game-hud-state { top: 10px; right: 110px; width: min(25rem, calc(100vw - 36rem)); padding: .45rem .75rem; text-align: center; }
+.game-hud-state > :first-child { font-weight: 700; }
+.game-hud-state > :last-child { color: #d5ba91; font-size: 11px; margin-top: .15rem; }
+.game-hud-buildings { left: 10px; top: 50%; transform: translateY(-50%); width: 12rem; max-height: 48vh; padding: .65rem; overflow-y: auto; }
+.game-hud-buildings h2 { font-size: 14px; margin: 0 0 .5rem; }
+.game-hud-building-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
+.game-hud button { font: inherit; color: #f8eed9; background: #60462d; border: 1px solid #b08450; border-radius: 4px; cursor: pointer; }
+.game-hud-building-list button { padding: .3rem .2rem; font-size: 11px; min-height: 2.3rem; }
+.game-hud button[aria-pressed="true"] { background: #9a6d32; box-shadow: inset 0 0 0 2px #f6d283; }
+.game-hud button:focus-visible { outline: 2px solid #ffda83; outline-offset: 2px; }
+.game-hud-show-unit { right: 10px; top: 10px; padding: .45rem .7rem; }
+.game-hud-show-unit:disabled { opacity: .75; cursor: not-allowed; }
+@media (max-width: 850px) {
+    .game-hud-state { top: 10.5rem; right: 10px; width: min(25rem, calc(100vw - 20px)); }
+    .game-hud-buildings { top: auto; bottom: 10px; transform: none; max-height: 25vh; }
+}

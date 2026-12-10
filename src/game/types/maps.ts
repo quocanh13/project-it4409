@@ -1,47 +1,65 @@
 export interface MapConfig {
-    /** Cache key of the Tiled JSON map. */
     key: string,
-    /** URL of the Tiled JSON map (built by tools/mapgen/build.py). */
+    /** Tiled JSON map. */
     path: string,
-    /** Cache key and URL of the pathfinding data that goes with the map. */
     logicKey: string,
+    /** JSON with the pathfinding grid and the starting places (see MapLogicData). */
     logicPath: string,
-    /** Tilesets whose name starts with this prefix are terrain sheets, the others are object sprites. */
     terrainTilesetPrefix: string
 }
 
-export type StairSide = "left" | "right"
+/** Where a unit moves: on land, or (fish) on water. */
+export type MovementLayer = "land" | "water"
 
-export interface MapCell {
+/** A stair of a grid with height levels: its top tile; the bottom tile is the cell below it. */
+export interface MapStair {
     x: number,
-    y: number
-}
-
-/** A stair: (x, y) is its top tile, (x, y + 1) its bottom tile. It leads up to level `to`. */
-export interface MapStair extends MapCell {
-    side: StairSide,
+    y: number,
+    /** Which side of the plateau the stair is on. */
+    side: "left" | "right",
     to: number
 }
 
-export interface MapSpawn extends MapCell {
-    player: number,
-    /** World position (pixels) of the centre of the spawn cell. */
-    worldX: number,
-    worldY: number
-}
-
-export interface MapResource extends MapCell {
-    type: string
-}
-
-/** Content of <map>.logic.json. */
-export interface MapLogicData {
+/** What the pathfinding grid is built from. */
+export interface MapGridData {
     width: number,
     height: number,
-    tile: number,
+    /** Height level of each cell, -1 for water. */
     heights: number[][],
+    /** 1 where a unit on land can stand. */
     walkable: number[][],
-    stairs: MapStair[],
+    stairs: MapStair[]
+}
+
+/** A tree, gold, sheep or pig the game creates on a map: its base cell, and (trees, gold) its variant. */
+export interface MapEntity {
+    type: "tree" | "gold" | "sheep" | "pig",
+    x: number,
+    y: number,
+    variant?: number,
+    /** A small shift (px), so that trees do not stand in rows. */
+    dx?: number,
+    dy?: number
+}
+
+/** The resources and bears of one layout of a map. */
+export interface MapLayout {
+    entities: MapEntity[],
+    bears: [number, number][]
+}
+
+/** Content of a <map>.logic.json file written by tools/mapgen. */
+export interface MapLogicData extends MapGridData {
+    /** Size (px) of a tile of the map file. */
+    tile: number,
     spawns: { player: number, x: number, y: number }[],
-    resources: MapResource[]
+    /** The resources of the map. Decorations are only drawn and are not listed here. */
+    entities: MapEntity[],
+    /** Cells where bears start. */
+    bears: [number, number][],
+    /** The other layouts of resources and bears on the same terrain: layout 0 is entities and bears, layout i
+     * (from 1) is layouts[i - 1]. A match plays one of them (see getLayoutIndex). */
+    layouts?: MapLayout[],
+    /** Starting fleets of the water maps: cell x, cell y, player, kind of fish. */
+    fish?: [number, number, number, "harpoon" | "paddle" | "bomb"][]
 }

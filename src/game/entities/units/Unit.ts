@@ -3,17 +3,16 @@ import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
-import { CALL_FOR_HELP_DELAY, CALL_FOR_HELP_RANGE, DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
-import { ApproachingTargetState, DeathState, IdleState, MoveState, UnitState, UseAbilityState } from "./states/UnitState"
+import { DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
+import { DeathState, IdleState, MoveState, OnBoatState, UnitState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
-import { MovementLayer, WorldPoint } from "../../terrains/GameMap"
+import { UnitType } from "../../types/units"
+import type { MovementLayer } from "../../types/maps"
+import { Boat } from "../Boat"
 
 export abstract class Unit extends CombatEntity{
-    protected unitState!: UnitState
-    /** Waypoints of the path the unit is walking (empty when it stands still), and the next one to reach. */
-    path: WorldPoint[] = []
-    pathIndex = 0
+    public unitState!: UnitState
     protected canCallForHelp = true
 
     protected useAbilityCompleCallback?: (
@@ -29,16 +28,24 @@ export abstract class Unit extends CombatEntity{
     abstract getSpeed(): number
     abstract getUseAbilityRange(): number
     abstract getUseAbilityDelay(): number
+    abstract getUnitType(): UnitType
     
     abstract playIdle(): void
     abstract playMove(): void
     abstract playUseAbility(): void
     abstract isTargetInRange(target?: Entity, range?: number): boolean
+    abstract takeDamage(attacker: Unit): boolean
+    abstract canCounter(attacker: Unit): boolean
+    abstract canHelp(ally: CombatEntity, enemy: Unit): boolean
 
-    constructor(scene: Phaser.Scene, x: number, y: number, factionId: number, texture = ""){
-        super(scene, x, y, texture)
+    abstract changeToApproachingTarget(target: Entity, isFindNewTarget: boolean): void
+    abstract changeToUseAbilityState(target: Entity, isChaseTarget: boolean, isFindNewTarget: boolean): void
+
+    constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number, texture = ""){
+        super(scene, x, y, altitudeLevel, texture)
         this.factionId = factionId
         this.unitState = new IdleState(this)
+        this.setDepth(DEPTH.UNIT)
     }
 
     init(){
@@ -50,39 +57,23 @@ export abstract class Unit extends CombatEntity{
         gameScene.physics.add.existing(this);
         gameScene.gamePhysics.addUnit(this)
 
-        this.setDepth(DEPTH.UNIT)
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
+        ;(this.body as Phaser.Physics.Arcade.Body).updateBounds()
         this.playIdle()
+    }
+    /** Sets the velocity towards a point, without touching the animation. */
+    moveTo(x: number, y: number){
+        this.scene.physics.moveTo(this, x, y, this.getSpeed());
     }
     moveStraightTo(x: number, y: number){
         this.playMove()
-        this.scene.physics.moveTo(this, x, y, this.getSpeed());
+        this.moveTo(x, y)
     }
-    /** Where this unit can move. Units walk on land; swimmers override this with "water". */
-    getMovementLayer(): MovementLayer {
+    /** The layer of the map this unit moves on; flying units have none and go straight. */
+    getMovementLayer(): MovementLayer | undefined {
         return "land"
-    }
-    /** Waypoints of the way from the unit to (x, y) around water, cliffs and objects, using stairs to change
-     * level. Empty if the unit cannot move at all; a straight line if the scene has no map. */
-    planPath(x: number, y: number): WorldPoint[] {
-        const map = (this.scene as GameScene).map
-        if (!map) return [{ x, y }]
-        const body = this.body as Phaser.Physics.Arcade.Body
-        return map.findPath(body.center.x, body.center.y, x, y, this.getMovementLayer())
-    }
-    /** Radius (px) of the circle other units cannot enter (see UnitCollision): a bit less than half the body. */
-    getCollisionRadius(): number {
-        const body = this.body as Phaser.Physics.Arcade.Body | null
-        if (!body) return 0
-        return Math.min(body.width, body.height) * 0.35
-    }
-    /** How hard the unit is to push aside: an idle unit makes way, a fighting unit holds its ground. */
-    getCollisionWeight(): number {
-        if (this.unitState instanceof UseAbilityState) return 4
-        if (this.unitState instanceof MoveState || this.unitState instanceof ApproachingTargetState) return 2
-        return 1
     }
     faceToward(x: number){
         if(!this.body) return
@@ -94,6 +85,10 @@ export abstract class Unit extends CombatEntity{
         if(!target || !target.active) return false
         if(!(target instanceof Unit) && !(target instanceof Building)) return false
         return true
+    }
+    // A unit standing on a ranged building has to be attacked through that building
+    isOnRangedBuilding(): boolean{
+        return false
     }
     isAlly(target: CombatEntity){
         return this.factionId === target.factionId
@@ -109,12 +104,12 @@ export abstract class Unit extends CombatEntity{
     }
     findTarget(
         TargetType: typeof Entity | typeof Unit | typeof Building | typeof Resource,
-        previousTarget?: Entity
+        previousTarget?: Entity,
+        range?: number
     ): Entity | undefined{
         const gameScene =  this.scene as GameScene
-        const range = this.getFindTargetRange()
+        range = range? range : this.getFindTargetRange()
 
-        // Only look for a replacement in the same faction as the previous target
         const factionId = previousTarget instanceof CombatEntity ? previousTarget.factionId : undefined
         const candidates: Entity[] = []
         for(const faction of gameScene.gamePhysics.factions){
@@ -123,36 +118,36 @@ export abstract class Unit extends CombatEntity{
             for(const object of faction.entities.getChildren())
                 candidates.push(object as Entity)
         }
-        if(candidates.length === 0) return undefined
+        const validTargets = candidates.filter((entity) => {
+            if(!(entity instanceof TargetType) || !this.isValidTarget(entity)) return false
+            // Enemy units standing on a ranged building are attacked through the building, never picked automatically
+            if(entity instanceof Unit && !this.isAlly(entity) && entity.isOnRangedBuilding()) return false
+            return this.isTargetInRange(entity, range)
+        })
+        if(validTargets.length === 0) return undefined
 
-        // Randomly probe the candidates instead of always taking the first valid one
-        const maxAttempts = candidates.length * 2
-        for(let attempt = 0; attempt < maxAttempts; attempt++){
-            const entity = candidates[Phaser.Math.Between(0, candidates.length - 1)]
-            if(entity instanceof TargetType && this.isTargetInRange(entity, range) && this.isValidTarget(entity)) 
-                return entity
-        }
-        return undefined
+        const combatTargets = validTargets.filter(
+            (entity): entity is CombatEntity => entity instanceof CombatEntity
+        )
+        const targetsWithFormation = combatTargets.length > 0 ? combatTargets : validTargets
+        const lowestFormationTier = Math.min(
+            ...targetsWithFormation.map((target) =>
+                target instanceof CombatEntity ? target.formationTier : Infinity
+            )
+        )
+        const preferredTargets = targetsWithFormation.filter(
+            (target) =>
+                !(target instanceof CombatEntity) ||
+                target.formationTier === lowestFormationTier
+        )
+        return preferredTargets[Phaser.Math.Between(0, preferredTargets.length - 1)]
     }
     useAbilityOnTarget(target: Entity): boolean {
         return target.takeDamage(this)
     }
 
-    canHelp(unit: Unit){
-        return unit.factionId == this.factionId && unit.active && unit.unitState instanceof IdleState
-    }
-    helpAlly(_ally: Unit, enemy: Unit){
+    helpAlly(_ally: Entity, enemy: Unit){
         this.changeToUseAbilityState(enemy, true, false)
-    }
-    callForHelp(_ally: Unit, enemy: Unit, range?: number){
-        if(!range) range = CALL_FOR_HELP_RANGE
-        const gameScene = this.scene as GameScene
-        const faction = gameScene.gamePhysics.getFaction(this.factionId)
-        for(const obj of faction.units.getChildren()){
-            const unit = obj as Unit
-            if(this.canHelp(unit)) 
-                unit.helpAlly(this, enemy)
-        }
     }
 
     isFullHp(){
@@ -168,33 +163,15 @@ export abstract class Unit extends CombatEntity{
         if(this.hp >= this.getMaxHp()) return true
         return false
     }
-    canCounter(){
-        if(this.unitState instanceof MoveState || this.unitState instanceof UseAbilityState) return false
-        return true
-    }
-    takeDamage(attacker: Unit): boolean {
-        this.hp -= attacker.getDamage()
-        this.updateHpBar()
-        // if(this.canCallForHelp){
-        //     this.canCallForHelp = false
-        //     this.scene.time.delayedCall(CALL_FOR_HELP_DELAY, () => this.canCallForHelp = true)
-        //     this.callForHelp(this, attacker)
-        // }
-        if(this.hp <= 0){
-            this.destroy()
-            return true
-        }
-        if(this.unitState instanceof UseAbilityState){
-            const target = this.unitState.getTarget()
-            if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
-                this.changeToUseAbilityState(attacker, true)
-                return false
-            }
-        }
-        if(this.canCounter()) this.changeToUseAbilityState(attacker, true)
-        return false
-    }
 
+    public onClick(target: Entity): void {
+        console.log(target)
+        if(target instanceof Boat)
+            this.changeToOnBoatState(target)
+        else {
+            this.changeToUseAbilityState(target, true, true)
+        }
+    }
     update(){
         super.update()
         this.unitState.update()
@@ -203,6 +180,8 @@ export abstract class Unit extends CombatEntity{
         this.unitState?.exit()
         this.hpBar?.destroy()
         this.active = false
+        const gameScene = this.scene as GameScene
+        gameScene.gameState.returnCapacity(this.getUnitType())
         super.destroy(fromScene)
     }
     changeState(unitState: UnitState){
@@ -214,18 +193,15 @@ export abstract class Unit extends CombatEntity{
     changeToIdleState(){
         this.changeState(new IdleState(this))
     }
-    changeToMoveSate(x: number, y: number){
-        this.changeState(new MoveState(this, x, y))
+    changeToMoveSate(x: number, y: number, onMoveComplete: (()=> void) | undefined = undefined){
+        this.changeState(new MoveState(this, x, y, onMoveComplete))
     }
-    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false){
-        this.changeState(new UseAbilityState(this, target, isChaseTarget, isFindNewTarget))
+    changeToOnBoatState(boat: Boat){
+        const newState = new OnBoatState(this, boat)
+        this.changeState(newState)
     }
     changeToDeathState(){
         const unitState = new DeathState(this)
         this.changeState(unitState)
-    }
-    changeToApproachingTarget(target: Entity, isFindNewTarget = false){
-        const approachingState = new ApproachingTargetState(this, target, isFindNewTarget)
-        this.changeState(approachingState)
     }
 }

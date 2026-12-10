@@ -1,4 +1,4 @@
-import { MapLogicData } from "../types/maps"
+import { MapGridData } from "../types/maps"
 
 export const NONE = -1
 export const SQRT2 = Math.SQRT2
@@ -40,7 +40,7 @@ export class NavGrid {
     private readonly openMasks = new Map<number, Uint8Array>()
     private stopMask: Uint8Array | null = null
 
-    constructor(data: MapLogicData) {
+    constructor(data: MapGridData) {
         this.width = data.width
         this.height = data.height
         this.size = this.width * this.height

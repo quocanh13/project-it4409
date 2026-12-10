@@ -17,6 +17,16 @@ export type BuildingType = typeof BUILDING_TYPE[number]
 
 export interface BuildingProperty {
     MAX_HP: number,
-    MAX_CAPACITY: number,
-    CAN_SPAWN: UnitType[]
+    CAPACITY: number,
+    CAN_SPAWN: UnitType[],
+    MEAT: number,
+    GOLD: number,
+    WOOD: number
+}
+
+export interface OnRangedBuildingPostion{
+    position: number,
+    x: number,
+    y: number,
+    depth: number
 }

@@ -1,0 +1,8 @@
+- Fix bug hp bar bị lệch ở một số entity
+- Phần phân biệt unit, building của các player khác nhau chuyển thành vòng trong có màu khác nhau ở chân.
+- Khi click vào để chọn một Entity, có thể dùng vòng tròn dưới chân có màu đặc biệt khác màu gốc của tất cả các faction để đánh dấu đã chọn các entity này, nếu  không thì có thể dùng các icon khác để đánh dấu (trong asset)
+- Làm lại tab xây buidling cho đẹp hơn, có thể ẩn/hiện để tránh che khuất tầm nhìn.
+- Phần hiển thị thông số làm đẹp hơn. Các resource có icon trong asset như meat, gold, ... thì dùng icon thay vì chữ cho đẹp.
+- Giao diện vòng phòng chờ trước khi bắt đầu chơi.
+- Làm phần hiển thị chiến thắng thua cuộc
+- Điều chỉnh lại logic các phần sử dụng hàm random thì chuyển lại thành giá trị xác định. Ví dụ các hàm tìm target mới, xác định vị trí tiếp cận target.

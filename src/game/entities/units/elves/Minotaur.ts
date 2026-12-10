@@ -9,14 +9,16 @@ import { SpritesheetConfig } from '../../../types/configs';
 export class Minotaur extends MeleeUnit {
     protected hp = MINOTAUR_PROPERTIES.MAX_HP
     formationTier = MINOTAUR_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "MINOTAUR" as const }
 
     constructor(
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
         this.init()
     }
 

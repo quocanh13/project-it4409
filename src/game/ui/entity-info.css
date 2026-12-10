@@ -1,11 +1,24 @@
+.entity-info, .entity-ui-preview,
+.entity-info *, .entity-ui-preview * {
+    box-sizing: border-box;
+}
+
+.entity-info [hidden] { display: none; }
+
 .entity-info {
     --panel-text: #f8eed9;
     --panel-muted: #d5ba91;
     --panel-line: #d7ad6940;
     min-width: 0;
     overflow: hidden;
+    border: 1px solid #b08450;
+    border-radius: 7px;
+    background:
+        linear-gradient(160deg, #3c2719db, #1d1511ed),
+        url("/assets/ui elements/ui elements/wood table/woodtable_slots.png") center / 160px;
+    box-shadow: 0 0 0 2px #2b1d16, 0 6px 18px #17241665;
     color: var(--panel-text);
-    font: 0.875rem/1.45 "Segoe UI", Arial, sans-serif;
+    font: 0.875rem/1.5 "Segoe UI", Arial, sans-serif;
 }
 
 .entity-info :where(h2, p, dl, dd, ul) { margin: 0; }
@@ -20,7 +33,7 @@
 }
 
 .entity-info-header h2 {
-    font: 700 clamp(1.3rem, 3vw, 1.7rem)/1.15 Georgia, serif;
+    font: 700 clamp(1.3rem, 3vw, 1.7rem)/1.35 "Segoe UI", Arial, sans-serif;
     overflow-wrap: anywhere;
 }
 
@@ -48,6 +61,8 @@
     object-fit: contain;
     image-rendering: pixelated;
 }
+.entity-info-sprite-portrait { position: relative; overflow: hidden; }
+.entity-info-sprite-portrait img { position: absolute; left: 0; top: 0; max-width: none; padding: 0; object-fit: unset; }
 
 .entity-info-body {
     display: grid;
@@ -176,14 +191,57 @@
 .entity-info-costs strong { margin-inline-start: auto; }
 
 .entity-info-capacity { font-size: .8rem; }
-.entity-info-training-action { display: grid; justify-items: start; gap: .5rem; }
+.entity-info-training-action { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+
+.entity-info-button {
+    --button-sprite: url("/assets/ui/buttons/button_blue_9slides.png");
+    appearance: none;
+    background: transparent;
+    border: 6px solid transparent;
+    border-image: var(--button-sprite) 48 fill / 6px;
+    color: #172c2e;
+    cursor: pointer;
+    font: 700 .8rem/1.2 "Segoe UI", Arial, sans-serif;
+    padding: .35rem .5rem;
+}
+
+.entity-info-button:not(:disabled):hover {
+    --button-sprite: url("/assets/ui/buttons/button_hover_9slides.png");
+}
+
+.entity-info-button:not(:disabled):active {
+    --button-sprite: url("/assets/ui/buttons/button_blue_9slides_pressed.png");
+}
+
+.entity-info-button:disabled {
+    --button-sprite: url("/assets/ui/buttons/button_disable_9slides.png");
+    color: #5c4432;
+    cursor: default;
+}
+
+.entity-info-button:focus-visible { outline: 2px solid #ffda83; outline-offset: 2px; }
 .entity-info-train-button { min-height: 2.3rem; padding-inline: .8rem; }
 .entity-info-training-status:empty { display: none; }
 .entity-info-training-status { color: #c9e3ac; font-size: .8rem; }
 .entity-info-training-status.is-blocked { color: #ffd0a9; }
 .entity-info-training-status ul { padding-inline-start: 1.15rem; }
 
+.entity-info-overlay {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    width: min(24rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    z-index: 20;
+}
+
+.entity-info-overlay[hidden] {
+    display: none;
+}
+
 #app.entity-ui-preview-host {
+    display: block;
     height: auto;
     min-height: 100dvh;
     overflow: auto;
@@ -194,6 +252,8 @@
     width: min(74rem, 100%);
     margin-inline: auto;
     padding: clamp(1rem, 5vw, 4rem) clamp(.75rem, 4vw, 2rem);
+    font-family: "Segoe UI", Arial, sans-serif;
+    color-scheme: dark;
 }
 
 .entity-ui-preview-header {

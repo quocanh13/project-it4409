@@ -6,11 +6,8 @@ import { GOLD_STONE_ANIMATIONS } from "../../configs/animations/resources/gold_s
 import { GameScene } from "../../scenes/GameScene";
 import { Unit } from "../units/Unit";
 import { GOLD_HP_BAR } from "../../ui/hp_bar/config/resources";
-import { SCALE } from "../../configs/game";
-import type { MapCell } from "../../types/maps";
 
 export class Gold extends Resource{
-    readonly resourceType = 'gold'
     protected hp: number
     protected checkpoint: number
     private variant: number
@@ -19,11 +16,11 @@ export class Gold extends Resource{
         scene: Phaser.Scene,
         x: number,
         y: number,
-        variant: number,
-        private readonly mapCell?: MapCell
+        altitudeLevel: number,
+        variant: number
     ){
         const spritesheet = GOLD_STONE_SPRITESHEETS[variant]
-        super(scene, x, y, spritesheet.key)
+        super(scene, x, y, altitudeLevel, spritesheet.key, false)
 
         const gameScene = scene as GameScene
         gameScene.add.existing(this);
@@ -34,35 +31,32 @@ export class Gold extends Resource{
         this.checkpoint = this.hp = GOLD_PROPERTY[variant].MAX_HP
         this.setInteractive();
         this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(mapCell ? SCALE : spritesheet.scale)
+        this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
         this.play(GOLD_STONE_ANIMATIONS[variant])
 
-        if (mapCell) gameScene.map.restoreGoldCellOnDepletion(mapCell.x, mapCell.y)
-        this.blockMap()
-    }
-
-    getFootprint() {
-        if (this.mapCell) {
-            const map = (this.scene as GameScene).map
-            const { x, y } = map.cellToWorld(this.mapCell.x, this.mapCell.y)
-            const half = map.cellSize / 2
-            return { left: x - half, right: x + half, top: y - half, bottom: y + half }
-        }
-        return this.getBaseFootprint(0.85, 0.5)
+        this.createHpBar()
     }
 
     getMaxHp(): number {
         return GOLD_PROPERTY[this.variant].MAX_HP
     }
     getHeight(): number {
-        return this.spritesheet.size.height*this.scaleY
+        return this.spritesheet.size.height*this.spritesheet.scale
     }
     getWidth(): number {
-        return this.spritesheet.size.width*this.scaleX
+        return this.spritesheet.size.width*this.spritesheet.scale
     }
-    getResource(): number {
+    getResourceQuantity(): number {
         return GOLD_PROPERTY[this.variant].GOLD
+    }
+    getMaxResourceQuantity(): number {
+        const prop = GOLD_PROPERTY[this.variant]
+        return Math.round(prop.MAX_HP / prop.HP_DIFF * prop.GOLD)
+    }
+    getRemainResourceQuantity(): number {
+        const prop = GOLD_PROPERTY[this.variant]
+        return Math.round(this.hp / prop.HP_DIFF * prop.GOLD)
     }
     protected getHpBarTopDistanceRatio(): number {
         return GOLD_HP_BAR[this.variant].topDistanceRatio
@@ -91,5 +85,10 @@ export class Gold extends Resource{
             }
         }
         return false
+    }
+    destroy(_fromScene?: boolean): void {
+        this.active = false
+        this.hpBar.destroy()
+        super.destroy()
     }
 }

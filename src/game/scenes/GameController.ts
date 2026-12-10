@@ -1,192 +1,441 @@
-import * as Phaser from 'phaser'
-import { Entity } from '../entities/Entity'
-import { CombatEntity } from '../entities/CombatEntity'
-import { Building } from '../entities/buildings/Building'
-import { Resource } from '../entities/resources/Resource'
-import { Unit } from '../entities/units/Unit'
-import { Monk } from '../entities/units/soldiers/Monk'
-import { Pawn } from '../entities/units/soldiers/Pawn'
-import { BuildingPanel } from '../ui/BuildingPanel'
-import { CommandDeck, TargetCommand } from '../ui/CommandDeck'
-import { Minimap } from '../ui/Minimap'
-import type { GameScene } from './GameScene'
+import * as Phaser from "phaser"
+import { Entity } from "../entities/Entity";
+import { Unit } from "../entities/units/Unit";
+import { MAX_ZOOM, MIN_ZOOM } from "../configs/game";
+import { EntityInfoPanel } from "../ui/EntityInfoPanel";
+import { GameHUD } from "../ui/GameHUD";
+import { WorldIndicators } from "../ui/WorldIndicators";
+import {
+    BUILDING_GROUND_FOOTPRINT,
+    PLACEABLE_BUILDINGS,
+    PlaceableBuildingType
+} from "../configs/buildable";
+import { createPlaceableBuilding, getFactionBuildingColor } from "../placement/BuildingFactory";
+import type { GameScene } from "./GameScene";
 
-const DRAG_THRESHOLD = 6
+const ZOOM_STEP = 0.1
+/** How close (ms) two clicks on the same entity must be to count as a double click. */
+const DOUBLE_CLICK_MS = 300
+/** How far (screen px) a left-button drag must go before it selects units instead of being a click. */
+const BOX_SELECT_MIN_DRAG = 4
+/** Depth of the selection rectangle, above everything else in the world. */
+const BOX_SELECT_DEPTH = 10000
+/** Distance (px) between the places of units that are sent somewhere together. */
+const FORMATION_SPACING = 48
 
-export class GameController {
-    private selected?: Entity
-    private units: Unit[] = []
-    private command?: TargetCommand
-    private drag?: { x: number, y: number, screenX: number, screenY: number, entity?: Entity }
-    private nextMinimapUpdate = 0
-    private readonly marks: Phaser.GameObjects.Graphics
+/** A left press on the world or an entity: a click when it ends without moving, a box selection when it drags. */
+interface LeftGesture {
+    /** The entity under the pointer when the gesture began, if any. */
+    entity?: Entity
+    startScreenX: number
+    startScreenY: number
+}
+
+interface BoxSelect {
+    startScreenX: number
+    startScreenY: number
+    graphics: Phaser.GameObjects.Graphics
+}
+
+export class GameController{
+    /** The own units that right clicks give orders to. */
+    private selectedUnits: Unit[] = []
+    private hpBarEntity?: Entity
+    private focus?: Unit
+    /** The entity and time of the last click, to tell a double click from two single ones. */
+    private lastClick?: { entity: Entity, time: number }
+    /** The left button is down on the world, but it is not yet a box selection. */
+    private leftGesture?: LeftGesture
+    /** The rectangle drawn while the left button drags over the world. */
+    private boxSelect?: BoxSelect
+    /** The building chosen in the build menu, waiting for a click on the map. */
+    private selectedBuilding?: PlaceableBuildingType
+    /** The box under the pointer that shows where the chosen building would go. */
+    private placementPreview?: Phaser.GameObjects.Graphics
+
+    getFocus(): { x: number, y: number } | undefined {
+        return this.focus?.active ? { x: this.focus.x, y: this.focus.y } : undefined
+    }
+    private entityInfoPanel = new EntityInfoPanel()
+    private hud = new GameHUD(type => this.toggleBuildingSelection(type))
+    private indicators: WorldIndicators
+
 
     constructor(
-        private readonly scene: GameScene,
-        private readonly deck: CommandDeck,
-        private readonly production: BuildingPanel,
-        private readonly minimap: Minimap
-    ) {
-        this.marks = scene.add.graphics().setDepth(950)
-        scene.input.mouse?.disableContextMenu()
-        scene.input.on('pointerdown', this.onPointerDown, this)
-        scene.input.on('pointerup', this.onPointerUp, this)
-        scene.input.on('pointerupoutside', this.cancelDrag, this)
-        scene.input.on('gameout', this.cancelDrag, this)
-        scene.input.keyboard?.on('keydown', this.onKeyDown, this)
-        scene.events.once('shutdown', () => {
-            scene.input.keyboard?.off('keydown', this.onKeyDown, this)
-            scene.game.canvas.style.cursor = ''
+        private scene: Phaser.Scene
+    ){
+        this.indicators = new WorldIndicators(scene)
+        // The right button gives orders instead of opening the browser menu.
+        this.scene.input.mouse?.disableContextMenu()
+
+        this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onPointerDown(pointer))
+        this.scene.input.on('pointermove', (pointer: Phaser.Input.Pointer) => this.onPointerMove(pointer))
+        this.scene.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+            if (pointer.button === 0) this.finishLeftGesture(pointer)
         })
+        this.scene.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => {
+            if (pointer.button === 0) this.finishLeftGesture(pointer)
+        })
+
+        this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+            this.destroyBoxSelect()
+            this.destroyPlacementPreview()
+            this.entityInfoPanel.destroy()
+            this.hud.destroy()
+            this.indicators.destroy()
+        })
+
+        this.scene.input.on(
+            'wheel',
+            (
+                _pointer: Phaser.Input.Pointer,
+                _currentlyOver: Phaser.GameObjects.GameObject[],
+                _deltaX: number,
+                deltaY: number
+            ) => this.handleZoom(deltaY)
+        )
     }
 
-    private get faction(): number {
-        return this.scene.gameState.factionId
+    private onPointerDown(pointer: Phaser.Input.Pointer){
+        if (this.isUIEvent(pointer)) return
+        if (pointer.button === 2) {
+            // A right click only cancels the selection, anywhere it lands.
+            this.lastClick = undefined
+            this.cancelBuildingSelection()
+            this.cancelSelection()
+            return
+        }
+        if (pointer.button !== 0) return
+        this.beginLeftGesture(pointer)
     }
 
-    setCommand(command?: TargetCommand): void {
-        if (command && !this.units.some(unit => unit.active &&
-            (command === 'move' || (command === 'heal' ? unit instanceof Monk : !(unit instanceof Monk || unit instanceof Pawn))))) return
-        this.cancelDrag()
-        this.command = this.command === command ? undefined : command
-        this.deck.setCommand(this.command, this.units.length > 0, Boolean(this.selected))
-        this.scene.game.canvas.style.cursor = this.command ? 'crosshair' : ''
+    private onPointerMove(pointer: Phaser.Input.Pointer){
+        if (this.isUIEvent(pointer)) {
+            this.hidePlacementPreview()
+            return
+        }
+        // While a building is chosen the pointer only previews where it would go.
+        if (this.selectedBuilding) {
+            this.updatePlacementPreview(pointer)
+            return
+        }
+        const gesture = this.leftGesture
+        if (!gesture) return
+        // The button was released somewhere the scene did not hear it from.
+        if (!pointer.leftButtonDown()) {
+            this.finishLeftGesture(pointer)
+            return
+        }
+        if (!this.boxSelect) {
+            const moved = Math.abs(pointer.x - gesture.startScreenX) > BOX_SELECT_MIN_DRAG ||
+                Math.abs(pointer.y - gesture.startScreenY) > BOX_SELECT_MIN_DRAG
+            if (!moved) return
+            this.hideEntityDetails()
+            this.boxSelect = {
+                startScreenX: gesture.startScreenX,
+                startScreenY: gesture.startScreenY,
+                graphics: this.scene.add.graphics().setDepth(BOX_SELECT_DEPTH)
+            }
+        }
+        this.drawBox(this.boxSelect, pointer)
     }
 
-    clearSelection(): void {
-        this.setSelection()
+    private handleZoom(deltaY: number){
+        // On a map the camera controller zooms.
+        if((this.scene as GameScene).cameraController) return
+        const camera = this.scene.cameras.main
+        const direction = deltaY > 0 ? -1 : 1
+        const zoom = Phaser.Math.Clamp(
+            Math.round((camera.zoom + direction * ZOOM_STEP) * 100) / 100,
+            MIN_ZOOM,
+            MAX_ZOOM
+        )
+        if(zoom === camera.zoom) return
+        camera.setZoom(zoom)
+    }
+
+    // ---------------------------------------------------------------- left button: select
+    /** Called by an entity that was pressed with the left button. */
+    handleEntityPointerDown(entity: Entity, pointer: Phaser.Input.Pointer){
+        if (pointer.button !== 0) return
+        this.beginLeftGesture(pointer, entity)
+    }
+
+    private beginLeftGesture(pointer: Phaser.Input.Pointer, entity?: Entity){
+        // No text/image dragging of the browser while the left button selects.
+        pointer.event?.preventDefault()
+        this.destroyBoxSelect()
+        this.leftGesture = {
+            entity,
+            startScreenX: pointer.x,
+            startScreenY: pointer.y
+        }
+    }
+
+    private drawBox(box: BoxSelect, pointer: Phaser.Input.Pointer){
+        const camera = this.scene.cameras.main
+        const start = camera.getWorldPoint(box.startScreenX, box.startScreenY)
+        const left = Math.min(start.x, pointer.worldX)
+        const top = Math.min(start.y, pointer.worldY)
+        const width = Math.abs(pointer.worldX - start.x)
+        const height = Math.abs(pointer.worldY - start.y)
+        box.graphics.clear()
+        box.graphics.fillStyle(0x4da3ff, 0.12)
+        box.graphics.fillRect(left, top, width, height)
+        box.graphics.lineStyle(2 / camera.zoom, 0x4da3ff, 0.9)
+        box.graphics.strokeRect(left, top, width, height)
+    }
+
+    private finishLeftGesture(pointer: Phaser.Input.Pointer){
+        if (this.isUIEvent(pointer)) {
+            this.leftGesture = undefined
+            this.destroyBoxSelect()
+            return
+        }
+        const gesture = this.leftGesture
+        // A press that began on the HUD does not place anything when it ends over the map.
+        if (!gesture) return
+        this.leftGesture = undefined
+
+        // A click on the map places the chosen building instead of giving orders.
+        if (this.selectedBuilding) {
+            this.destroyBoxSelect()
+            this.tryPlaceBuilding(pointer.worldX, pointer.worldY)
+            return
+        }
+
+        const box = this.boxSelect
+        if (box) {
+            this.boxSelect = undefined
+            box.graphics.destroy()
+            this.selectUnitsInBox(box, pointer)
+            return
+        }
+
+        if (gesture.entity) {
+            this.clickEntity(gesture.entity)
+            return
+        }
+
+        // A left click on the ground moves every selected unit there, then cancels the selection.
+        this.lastClick = undefined
+        const selected = this.activeSelection()
+        if (selected.length > 0) {
+            this.moveGroup(selected, pointer.worldX, pointer.worldY)
+            this.cancelSelection()
+        }
+        this.hideEntityDetails()
+    }
+
+    /** Sends the units to places of their own around (x, y). Those that stand further up (then further left)
+     * get the places further up, so that their ways cross little. Land, water and flying units each spread
+     * over the ground that is open to them. */
+    private moveGroup(units: Unit[], x: number, y: number) {
+        if (units.length === 1) return units[0].changeToMoveSate(x, y)
+        for (const layer of new Set(units.map(unit => unit.getMovementLayer()))) {
+            const group = units.filter(unit => unit.getMovementLayer() === layer).sort((a, b) => a.y - b.y)
+            const places = (this.scene as GameScene).gameMap.formationAround(x, y, group.length, FORMATION_SPACING, layer)
+                .sort((a, b) => a.y - b.y || a.x - b.x)
+            for (let start = 0; start < places.length;) {
+                let end = start + 1
+                while (end < places.length && places[end].y === places[start].y) end++
+                const row = group.slice(start, end).sort((a, b) => a.x - b.x)
+                row.forEach((unit, i) => unit.changeToMoveSate(places[start + i].x, places[start + i].y))
+                start = end
+            }
+        }
+    }
+
+    private selectUnitsInBox(box: BoxSelect, pointer: Phaser.Input.Pointer){
+        const camera = this.scene.cameras.main
+        const start = camera.getWorldPoint(box.startScreenX, box.startScreenY)
+        const rectangle = new Phaser.Geom.Rectangle(
+            Math.min(start.x, pointer.worldX),
+            Math.min(start.y, pointer.worldY),
+            Math.abs(pointer.worldX - start.x),
+            Math.abs(pointer.worldY - start.y)
+        )
+
+        // A new box selection replaces the old one. Only own units can be selected.
+        const gameScene = this.scene as GameScene
+        const faction = gameScene.gamePhysics.factions[gameScene.gameState.factionId]
+        const units = faction
+            ? (faction.units.getChildren() as Unit[]).filter(unit =>
+                unit.active && Phaser.Geom.Intersects.RectangleToRectangle(rectangle, unit.getBounds()))
+            : []
+        this.setSelection(units)
+    }
+
+    private destroyBoxSelect(){
+        this.boxSelect?.graphics.destroy()
+        this.boxSelect = undefined
+    }
+
+    // ---------------------------------------------------------------- buildings: choose and place
+    /** The build menu calls this: the same building again cancels the choice, another one replaces it. */
+    private toggleBuildingSelection(type: PlaceableBuildingType){
+        this.selectedBuilding = this.selectedBuilding === type ? undefined : type
+        this.hud.setSelectedBuilding(this.selectedBuilding ?? null)
+        if (!this.selectedBuilding) this.destroyPlacementPreview()
+        // The next click is for the building, not for the selected units.
+        this.cancelSelection()
+    }
+
+    private cancelBuildingSelection(){
+        if (!this.selectedBuilding) return
+        this.selectedBuilding = undefined
+        this.hud.setSelectedBuilding(null)
+        this.destroyPlacementPreview()
+    }
+
+    /** The ground area of a building whose feet stand on (x, y). */
+    private buildingGround(config: { size: { width: number, height: number } }, x: number, y: number){
+        const width = config.size.width * BUILDING_GROUND_FOOTPRINT.width
+        const height = config.size.height * BUILDING_GROUND_FOOTPRINT.height
+        return { left: x - width / 2, top: y - height, width, height }
+    }
+
+    private canPlace(config: { size: { width: number, height: number } }, x: number, y: number): boolean {
+        const gameScene = this.scene as GameScene
+        if (!gameScene.gameMap) return false
+        const area = this.buildingGround(config, x, y)
+        // canPlaceObject takes the rectangle by its centre.
+        return gameScene.gameMap.canPlaceObject(
+            area.left + area.width / 2,
+            area.top + area.height / 2,
+            area.width,
+            area.height
+        )
+    }
+
+    /** Places the chosen building with its feet on (x, y), if the ground is free and the faction can pay. */
+    private tryPlaceBuilding(x: number, y: number){
+        const type = this.selectedBuilding
+        if (!type) return
+        const gameScene = this.scene as GameScene
+        if (!gameScene.gameMap || !gameScene.gameState) return
+        const config = PLACEABLE_BUILDINGS[type]
+        if (!this.canPlace(config, x, y)) return
+        if (gameScene.gameState.canBuild(config.properties) !== "OK") return
+
+        gameScene.gameState.reserveBuilding(config.properties)
+        const altitudeLevel = gameScene.gameMap.getAltitudeLevelAt(x, y)
+        // Sprites are centred: lift the centre so that the feet stand on the clicked point.
+        createPlaceableBuilding(
+            gameScene,
+            type,
+            x,
+            y - config.size.height / 2,
+            altitudeLevel,
+            gameScene.gameState.factionId,
+            getFactionBuildingColor(gameScene.gameState.factionId)
+        )
+        // The new building blocks paths at once, not at the next periodic sync.
+        gameScene.gameMap.syncObstacles(gameScene.time.now, true)
+    }
+
+    private updatePlacementPreview(pointer: Phaser.Input.Pointer){
+        const type = this.selectedBuilding
+        if (!type) return
+        const gameScene = this.scene as GameScene
+        if (!gameScene.gameMap || !gameScene.gameState) return
+        const config = PLACEABLE_BUILDINGS[type]
+        const affordable = gameScene.gameState.canBuild(config.properties) === "OK"
+        const ok = affordable && this.canPlace(config, pointer.worldX, pointer.worldY)
+        const area = this.buildingGround(config, pointer.worldX, pointer.worldY)
+        const color = ok ? 0x54d46a : 0xd45454
+        const graphics = this.placementPreview ?? this.scene.add.graphics().setDepth(BOX_SELECT_DEPTH)
+        this.placementPreview = graphics
+        graphics.clear().setVisible(true)
+        graphics.fillStyle(color, 0.2)
+        graphics.fillRect(area.left, area.top, area.width, area.height)
+        graphics.lineStyle(2 / this.scene.cameras.main.zoom, color, 0.95)
+        graphics.strokeRect(area.left, area.top, area.width, area.height)
+    }
+
+    private hidePlacementPreview(){
+        this.placementPreview?.setVisible(false)
+    }
+
+    private destroyPlacementPreview(){
+        this.placementPreview?.destroy()
+        this.placementPreview = undefined
+    }
+
+    // ---------------------------------------------------------------- left click on an entity
+    /**
+     * With units selected, a left click makes all of them target the entity and then cancels the
+     * selection. With nothing selected, a single click selects an own unit and a double click
+     * shows the HP bar and the info panel.
+     */
+    private clickEntity(entity: Entity){
+        const now = this.scene.time.now
+        const doubleClick = this.lastClick?.entity === entity && now - this.lastClick.time <= DOUBLE_CLICK_MS
+        if (doubleClick) {
+            this.lastClick = undefined
+            this.showEntityDetails(entity)
+            return
+        }
+        this.lastClick = { entity, time: now }
+
+        const selected = this.activeSelection()
+        if (selected.length > 0) {
+            // Never use an ability on a unit that is part of the selection.
+            if (!(entity instanceof Unit && selected.includes(entity)))
+                for (const unit of selected) unit.onClick(entity)
+            this.cancelSelection()
+            this.hideEntityDetails()
+            return
+        }
+
+        this.hideEntityDetails()
+        const gameScene = this.scene as GameScene
+        if (entity instanceof Unit && entity.factionId === gameScene.gameState.factionId)
+            this.setSelection([entity])
+    }
+
+    // ---------------------------------------------------------------- selection helpers
+    private activeSelection(): Unit[] {
+        this.selectedUnits = this.selectedUnits.filter(unit => unit.active)
+        return this.selectedUnits
+    }
+
+    private setSelection(units: Unit[]){
+        this.selectedUnits = units.filter(unit => unit.active)
+        this.focus = this.selectedUnits[this.selectedUnits.length - 1]
+    }
+
+    private cancelSelection(){
+        this.setSelection([])
+    }
+
+    /** HP bar and info panel, shown on a double click. Keeps the units selected. */
+    private showEntityDetails(entity: Entity) {
+        this.hideHpBar()
+        entity.showHpBar()
+        this.hpBarEntity = entity
+        this.entityInfoPanel.show(entity, (this.scene as GameScene).gameState)
+    }
+
+    private hideEntityDetails(){
+        this.hideHpBar()
+        this.entityInfoPanel.hide()
+    }
+
+    private hideHpBar(){
+        this.hpBarEntity?.hideHpBar()
+        this.hpBarEntity = undefined
     }
 
     update(): void {
-        if (this.units.some(unit => !unit.active)) this.selectUnits(this.units.filter(unit => unit.active))
-        else if (this.selected && !this.selected.active) this.clearSelection()
-
-        this.marks.clear()
-        this.marks.lineStyle(2, 0xffdb78, 1)
-        for (const unit of this.units) {
-            const body = unit.body as Phaser.Physics.Arcade.Body
-            this.marks.strokeEllipse(body.center.x, body.bottom - 3, unit.getWidth() * 0.85, 14)
-        }
-        const pointer = this.scene.input.activePointer
-        if (this.drag && this.isDrag(pointer)) {
-            pointer.updateWorldPoint(this.scene.cameras.main)
-            const rect = this.dragRect(pointer)
-            this.marks.fillStyle(0x8bd8ff, 0.18).fillRect(rect.x, rect.y, rect.width, rect.height)
-            this.marks.lineStyle(1 / this.scene.cameras.main.zoom, 0x8bd8ff, 1).strokeRect(rect.x, rect.y, rect.width, rect.height)
-        }
-
-        this.deck.refreshHealth()
-        if (this.scene.time.now >= this.nextMinimapUpdate) {
-            this.nextMinimapUpdate = this.scene.time.now + 100
-            const entities = this.scene.gamePhysics.factions.flatMap(faction => faction.entities.getChildren() as Entity[])
-            const resources = this.scene.gamePhysics.resources.getChildren() as Entity[]
-            this.minimap.update(resources.concat(entities), this.units, this.selected)
-        }
+        const gameScene = this.scene as GameScene
+        if (!gameScene.gameState) return
+        this.hud.update(gameScene.gameState)
+        this.indicators.update(gameScene.gamePhysics, this.activeSelection(), this.hpBarEntity)
     }
 
-    private onPointerDown(pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
-        const entity = over.find(object => object instanceof Entity) as Entity | undefined
-        pointer.updateWorldPoint(this.scene.cameras.main)
-        if (pointer.button === 2) {
-            this.setCommand()
-            if (!entity || !this.useAbility(entity)) this.move(pointer.worldX, pointer.worldY)
-        } else if (pointer.button === 0) {
-            if (this.command === 'move') {
-                this.move(pointer.worldX, pointer.worldY)
-                this.setCommand()
-            } else if (this.command) {
-                if (entity && this.useAbility(entity, this.command)) this.setCommand()
-            } else {
-                this.drag = { x: pointer.worldX, y: pointer.worldY, screenX: pointer.x, screenY: pointer.y, entity }
-            }
-        }
-    }
-
-    private onPointerUp(pointer: Phaser.Input.Pointer): void {
-        if (!this.drag || pointer.button !== 0) return
-        if (this.isDrag(pointer)) {
-            pointer.updateWorldPoint(this.scene.cameras.main)
-            const area = this.dragRect(pointer)
-            const faction = this.scene.gamePhysics.getFaction(this.faction)
-            const units = (faction.units.getChildren() as Unit[]).filter(unit => unit.active &&
-                area.contains(unit.x, unit.y))
-            this.selectUnits(units)
-        } else {
-            const entity = this.drag.entity
-            if (entity instanceof Unit && entity.active && entity.factionId === this.faction)
-                this.selectUnits([entity])
-            else this.setSelection(entity?.active ? entity : undefined)
-        }
-    }
-
-    private onKeyDown(event: KeyboardEvent): void {
-        if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
-        switch (event.code) {
-            case 'KeyM': this.setCommand('move'); break
-            case 'KeyA': this.setCommand('attack'); break
-            case 'KeyH': this.setCommand('heal'); break
-            case 'Escape':
-                if (this.command) this.setCommand()
-                else this.clearSelection()
-                break
-        }
-    }
-
-    private setSelection(entity?: Entity, units: Unit[] = []): void {
-        if (this.selected?.active) this.selected.hideHpBar()
-        entity?.showHpBar()
-        this.selected = entity
-        this.units = units
-        this.deck.setSelection(entity, units)
-        this.production.setBuilding(entity instanceof Building ? entity : undefined)
-        this.setCommand()
-    }
-
-    private selectUnits(units: Unit[]): void {
-        this.setSelection(units.length === 1 ? units[0] : undefined, units)
-    }
-
-    private useAbility(target: Entity, command?: 'attack' | 'heal'): boolean {
-        let ordered = false
-        for (const unit of this.units) {
-            if (!unit.active || unit === target || !unit.isValidTarget(target)) continue
-            const heal = unit instanceof Monk
-            if (heal) {
-                if (command === 'attack') continue
-            } else if (command === 'heal' || !(target instanceof Resource ||
-                (target instanceof CombatEntity && !unit.isAlly(target)))) {
-                continue
-            }
-            if (command === 'attack' && target instanceof Resource) continue
-            unit.changeToUseAbilityState(target, true, false)
-            ordered = true
-        }
-        return ordered
-    }
-
-    private move(x: number, y: number): void {
-        const spacing = this.units.length > 1 ? this.scene.map.cellSize * 1.25 : 0
-        this.units.forEach((unit, index) => {
-            if (!unit.active) return
-            const angle = index / this.units.length * Math.PI * 2
-            unit.changeToMoveSate(x + Math.cos(angle) * spacing, y + Math.sin(angle) * spacing)
-        })
-    }
-
-    private cancelDrag(): void {
-        this.drag = undefined
-    }
-
-    private isDrag(pointer: Phaser.Input.Pointer): boolean {
-        return Boolean(this.drag &&
-            Math.hypot(pointer.x - this.drag.screenX, pointer.y - this.drag.screenY) > DRAG_THRESHOLD)
-    }
-
-    private dragRect(pointer: Phaser.Input.Pointer): Phaser.Geom.Rectangle {
-        const start = this.drag!
-        return new Phaser.Geom.Rectangle(
-            Math.min(start.x, pointer.worldX), Math.min(start.y, pointer.worldY),
-            Math.abs(start.x - pointer.worldX), Math.abs(start.y - pointer.worldY)
-        )
+    private isUIEvent(pointer: Phaser.Input.Pointer): boolean {
+        const target = pointer.event?.target
+        return target instanceof Element && Boolean(target.closest('[data-game-ui], [data-panel], .entity-info-overlay'))
     }
 }

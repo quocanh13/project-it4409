@@ -17,8 +17,15 @@ import { THIEF_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/th
 import { HARPOON_SHARK_SPRITESHEETS } from "../../../configs/spritesheets/units/fishes/harpoon_shark"
 import { BOMB_FISH_SPRITESHEETS } from "../../../configs/spritesheets/units/fishes/bomb_fish"
 import { SPEAR_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spear_goblin"
+import { PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spear_goblin"
 import { TORCH_GOBLIN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/torch_goblin"
+import { PROJECTILE_HEX_SHAMAN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/projectile_hex_shaman"
+import { SPELL_HEX_SHAMAN_SPRITESHEETS } from "../../../configs/spritesheets/units/elves/spell_hex_shaman"
+import { TROLL_SPRITESHEETS } from "../../../configs/spritesheets/units/enemies/troll"
 import { PADDLE_SHARK_SPRITESHEETS } from "../../../configs/spritesheets/units/fishes/paddle_shark"
+import { BAT_SPRITESHEETS } from "../../../configs/spritesheets/units/enemies/bat"
+import { BEE_SPRITESHEETS } from "../../../configs/spritesheets/units/enemies/bee"
+import { IMP_SPRITESHEETS } from "../../../configs/spritesheets/units/enemies/imp"
 import { HpBarConfig } from "../../../types/hp_bar"
 
 export const WARRIOR_HP_BAR: HpBarConfig = {
@@ -94,7 +101,7 @@ export const GNOME_HP_BAR: HpBarConfig = {
 }
 
 export const MINOTAUR_HP_BAR: HpBarConfig = {
-    scaleX: 1.4*MINOTAUR_SPRITESHEETS.IDLE.scale,
+    scaleX: 1.8*MINOTAUR_SPRITESHEETS.IDLE.scale,
     scaleY: 2*MINOTAUR_SPRITESHEETS.IDLE.scale,
     topDistanceRatio: 0.8
 }
@@ -135,14 +142,56 @@ export const SPEAR_GOBLIN_HP_BAR: HpBarConfig = {
     topDistanceRatio: 0.8
 }
 
+export const PIG_SPEAR_GOBLIN_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*PIG_RIDER_SPEAR_GOBLIN_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
 export const TORCH_GOBLIN_HP_BAR: HpBarConfig = {
     scaleX: 1.4*TORCH_GOBLIN_SPRITESHEETS.IDLE.scale,
     scaleY: 2*TORCH_GOBLIN_SPRITESHEETS.IDLE.scale,
     topDistanceRatio: 0.8
 }
 
+export const PROJECTILE_HEX_SHAMAN_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*PROJECTILE_HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*PROJECTILE_HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const SPELL_HEX_SHAMAN_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*SPELL_HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*SPELL_HEX_SHAMAN_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const TROLL_HP_BAR: HpBarConfig = {
+    scaleX: 1.8*TROLL_SPRITESHEETS.IDLE.scale,
+    scaleY: 2.5*TROLL_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.7
+}
+
 export const PADDLE_SHARK_HP_BAR: HpBarConfig = {
     scaleX: 1.4*PADDLE_SHARK_SPRITESHEETS.IDLE.scale,
     scaleY: 2*PADDLE_SHARK_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const BAT_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*BAT_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*BAT_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const BEE_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*BEE_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*BEE_SPRITESHEETS.IDLE.scale,
+    topDistanceRatio: 0.8
+}
+
+export const IMP_HP_BAR: HpBarConfig = {
+    scaleX: 1.4*IMP_SPRITESHEETS.IDLE.scale,
+    scaleY: 2*IMP_SPRITESHEETS.IDLE.scale,
     topDistanceRatio: 0.8
 }

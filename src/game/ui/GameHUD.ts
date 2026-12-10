@@ -1,50 +1,79 @@
-import { ResourceStore, Resources } from '../economy/ResourceStore'
-import { resourceEntries } from './assets'
+import type { GameState } from '../scenes/GameState'
+import {
+    PLACEABLE_BUILDINGS,
+    PLACEABLE_BUILDING_TYPES,
+    PlaceableBuildingType
+} from '../configs/buildable'
+import './game-hud.css'
 
+/** Screen-space controls: the state of the faction and the buildings that can be placed. */
 export class GameHUD {
-    private readonly root = document.createElement('section')
-    private readonly population = document.createElement('strong')
-    private readonly values = resourceEntries.map(() => document.createElement('strong'))
+    private root = document.createElement('div')
+    private resources = document.createElement('div')
+    private capacities = document.createElement('div')
+    private buildingButtons = new Map<PlaceableBuildingType, HTMLButtonElement>()
 
-    constructor(
-        host: HTMLElement,
-        private readonly resourceStore: ResourceStore,
-        factionName: string,
-        private readonly getPopulation: () => number,
-        private readonly getPopulationLimit: () => number
-    ) {
-        this.root.className = 'resource-hud wood-panel'
-        this.root.setAttribute('aria-label', `Tài nguyên phe ${factionName}`)
-        resourceEntries.forEach(({ name, icon }, index) => {
-            const cell = document.createElement('div')
-            const image = document.createElement('img')
-            image.src = icon
-            image.alt = ''
-            const label = document.createElement('span')
-            label.textContent = name
-            cell.append(image, label, this.values[index])
-            this.root.append(cell)
-        })
-        const cell = document.createElement('div')
-        const label = document.createElement('span')
-        label.textContent = `Dân · ${factionName}`
-        cell.append(label, this.population)
-        this.root.append(cell)
-        host.append(this.root)
+    constructor(onSelectBuilding: (type: PlaceableBuildingType) => void) {
+        this.root.className = 'game-hud'
+        this.root.dataset.gameUi = ''
 
-        this.resourceStore.on('changed', this.refresh, this)
-        this.refresh()
+        const state = document.createElement('aside')
+        state.className = 'game-hud-state'
+        state.setAttribute('aria-label', 'Trạng thái trận đấu')
+        state.append(this.resources, this.capacities)
+
+        const buildingPanel = document.createElement('aside')
+        buildingPanel.className = 'game-hud-buildings'
+        buildingPanel.setAttribute('aria-label', 'Chọn công trình để xây')
+        const heading = document.createElement('h2')
+        heading.textContent = 'Xây công trình'
+        const list = document.createElement('div')
+        list.className = 'game-hud-building-list'
+        for (const type of PLACEABLE_BUILDING_TYPES) {
+            const config = PLACEABLE_BUILDINGS[type]
+            const button = document.createElement('button')
+            button.type = 'button'
+            button.textContent = config.label
+            button.setAttribute('aria-pressed', 'false')
+            button.title = `Chọn ${config.label} rồi click vào bản đồ để đặt. Click lần nữa để hủy chọn.`
+            button.addEventListener('click', () => onSelectBuilding(type))
+            list.append(button)
+            this.buildingButtons.set(type, button)
+        }
+        buildingPanel.append(heading, list)
+
+        const showUnit = document.createElement('button')
+        showUnit.type = 'button'
+        showUnit.className = 'game-hud-show-unit'
+        showUnit.textContent = 'Show Unit'
+        showUnit.title = 'Giao diện nút; chức năng đổi depth sẽ được thêm sau'
+        showUnit.disabled = true
+
+        this.root.append(state, buildingPanel, showUnit)
+        ;(document.getElementById('app') ?? document.body).append(this.root)
     }
 
-    refresh(resources: Resources = this.resourceStore.getSnapshot()): void {
-        resourceEntries.forEach(({ key }, index) => {
-            this.values[index].textContent = String(resources[key])
-        })
-        this.population.textContent = `${this.getPopulation()}/${this.getPopulationLimit()}`
+    /** Marks the building that is waiting to be placed, or none. */
+    setSelectedBuilding(type: PlaceableBuildingType | null): void {
+        for (const [buttonType, button] of this.buildingButtons)
+            button.setAttribute('aria-pressed', String(buttonType === type))
     }
 
-    destroy(): void {
-        this.resourceStore.off('changed', this.refresh, this)
-        this.root.remove()
+    update(gameState: GameState): void {
+        const resources = `Gỗ ${gameState.wood}  ·  Vàng ${gameState.gold}  ·  Thịt ${gameState.meat}`
+        if (this.resources.textContent !== resources) this.resources.textContent = resources
+
+        const capacity = [
+            ['Cung', gameState.archeryCapacity], ['Trại', gameState.barrackCapacity],
+            ['Tu viện', gameState.monasteryCapacity], ['Nhà', gameState.houseCapacity],
+            ['Hang', gameState.caveCapacity], ['Goblin', gameState.goblinHutCapacity],
+            ['Cá', gameState.fishHutCapacity]
+        ].map(([name, value]) => {
+            const amount = value as { current: number, max: number }
+            return `${name} ${amount.current}/${amount.max}`
+        }).join('  ·  ')
+        if (this.capacities.textContent !== capacity) this.capacities.textContent = capacity
     }
+
+    destroy(): void { this.root.remove() }
 }

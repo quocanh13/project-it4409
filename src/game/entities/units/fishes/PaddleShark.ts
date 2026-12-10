@@ -10,14 +10,17 @@ import { MovementLayer } from '../../../terrains/GameMap';
 export class PaddleShark extends MeleeUnit {
     protected hp = PADDLE_SHARK_PROPERTIES.MAX_HP
     formationTier = PADDLE_SHARK_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "PADDLE_SHARK" as const }
+    getMovementLayer() { return "water" as const }
 
     constructor(
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number
     ) {
-        super(scene, x, y, factionId)
+        super(scene, x, y, altitudeLevel, factionId)
         this.init()
     }
 

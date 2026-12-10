@@ -11,14 +11,16 @@ import { RangedUnit } from '../RangedUnit';
 export class Gnoll extends RangedUnit {
     protected hp = GNOLL_PROPERTIES.MAX_HP
     formationTier = GNOLL_PROPERTIES.FORMATION_TIER
+    getUnitType(){ return "GNOLL" as const }
 
     constructor(
         scene: Phaser.Scene,
         x: number,
         y: number,
+        altitudeLevel: number,
         factionId: number
     ) {
-        super(scene, x, y, factionId);
+        super(scene, x, y, altitudeLevel, factionId);
         this.init()
     }
 
@@ -47,7 +49,7 @@ export class Gnoll extends RangedUnit {
         return GNOLL_PROPERTIES.ATTACK_DELAY
     }
     getLaunchFrame(): number {
-        return GNOLL_PROPERTIES.THROW_FRAME
+        return GNOLL_PROPERTIES.PROJECTILE_FRAME
     }
     playIdle(){
         this.play(GNOLL_ANIMATIONS.IDLE.key, true)
