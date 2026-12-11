@@ -27,9 +27,12 @@ export interface NetworkEntityState {
 export interface PlayerInfo {
     factionId: number
     name: string
+    ready?: boolean
 }
 
 export type ClientMessage =
+    | { type: "ready"; ready: boolean }
+    | { type: "defeat" }
     | { type: "snapshot"; entities: NetworkEntityState[] }
     | { type: "hit"; targetFaction: number; targetId: number; damage: number }
     | { type: "ping"; clientTime: number }
@@ -45,9 +48,13 @@ export type ServerMessage =
         seed: number
         players: PlayerInfo[]
         maxPlayers: number
+        started: boolean
+        matchFactions: number[]
         serverTime: number
     }
     | { type: "players"; players: PlayerInfo[] }
+    | { type: "start"; factions: number[] }
+    | { type: "result"; winnerFaction: number }
     | { type: "snapshot"; from: number; entities: NetworkEntityState[] }
     | { type: "hit"; from: number; targetFaction: number; targetId: number; damage: number }
     | { type: "requestSnapshot" }

@@ -4,7 +4,13 @@ import { SMALL_BAR_BASE_SPRITESHEETS } from "../configs/spritesheets/ui/small_ba
 import { Unit } from "./units/Unit"
 import { GameScene } from "../scenes/GameScene"
 
+let nextNetworkId = 1
+export function reserveNetworkId(id: number): void { nextNetworkId = Math.max(nextNetworkId, id + 1) }
+
 export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
+    networkId = nextNetworkId++
+    networkControlled = false
+    networkTarget?: { x: number, y: number }
     protected abstract hp: number
     protected hpBar!: SmallBar
     public abstract onClick(target: Entity): void
@@ -46,11 +52,20 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     getHp(): number {
         return this.hp
     }
+    applyNetworkHp(hp: number): void {
+        this.hp = Math.max(0, Math.min(hp, this.getMaxHp()))
+        this.updateHpBar()
+        if (this.hp <= 0) this.destroy()
+    }
+    applyNetworkDamage(damage: number): void {
+        if (Number.isFinite(damage) && damage > 0) this.applyNetworkHp(this.hp - damage)
+    }
     update(){
-        this.hpBar.setPosition(
-            this.x - this.getHpBarLeftDistance(),
-            this.y - this.getHpBarTopDistanceRatio()*this.getHeight()
-        )
+        this.syncHpBarPosition()
+    }
+    private syncHpBarPosition(){
+        if (!this.hpBar) return
+        this.hpBar.setPosition(this.x - this.getHpBarLeftDistance(), this.y - this.getHpBarTopDistanceRatio()*this.getHeight())
     }
 
     protected getHpBarTopDistanceRatio(){
@@ -61,7 +76,8 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
     }
     protected getHpBarLeftDistance(){
         const { scaleX } = this.getHpBarScale()
-        return (SMALL_BAR_BASE_SPRITESHEETS.size.width*(1 + scaleX))*SMALL_BAR_BASE_SPRITESHEETS.scale/2
+        // SmallBar takes its x as the centre of the left cap.
+        return SMALL_BAR_BASE_SPRITESHEETS.size.width * (1 + scaleX) * SMALL_BAR_BASE_SPRITESHEETS.scale / 2
     }
     protected createHpBar(){
         const { scaleX, scaleY } = this.getHpBarScale()
@@ -75,14 +91,16 @@ export abstract class Entity extends Phaser.Physics.Arcade.Sprite{
         this.hpBar.setVisible(false)
     }
     showHpBar(){
-        this.hpBar.setVisible(true)
+        // Resources can be moved to their final map cell after their HP bar is created.
+        this.syncHpBarPosition()
+        this.hpBar?.setVisible(true)
     }
     hideHpBar(){
-        this.hpBar.setVisible(false)
+        this.hpBar?.setVisible(false)
     }
     protected updateHpBar(){
         const p = this.hp/this.getMaxHp()
-        this.hpBar.setFill(p)
+        this.hpBar?.setFill(p)
     }
     destroy(fromScene?: boolean){
         this.hpBar?.destroy()

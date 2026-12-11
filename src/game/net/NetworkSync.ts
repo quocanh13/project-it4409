@@ -220,6 +220,8 @@ export class NetworkSync {
     private applyRemoteState(entity: Entity, state: NetworkEntityState) {
         entity.networkControlled = true
         entity.networkTarget = { x: state.x, y: state.y }
+        entity.setPosition(state.x, state.y)
+        ;(entity.body as Phaser.Physics.Arcade.Body | null)?.reset(state.x, state.y)
         entity.applyNetworkHp(state.hp)
         if (state.flip !== undefined) entity.setFlipX(state.flip)
         if (state.depth !== undefined) entity.setDepth(state.depth)

@@ -3,7 +3,7 @@ export function createPanel(style: string): HTMLDivElement {
     const panel = document.createElement("div")
     panel.dataset.panel = ""
     panel.style.cssText = "position:fixed;z-index:10;border-radius:6px;background:rgba(0,0,0,.75);color:#fff;" +
-        "font:13px monospace;" + style
+        "font:13px monospace;max-width:calc(100vw - 20px);box-sizing:border-box;overflow-x:auto;" + style
     // Phaser also listens on the window: without this it would take these clicks as clicks on the world.
     // The release of a drag that ends over a panel still reaches the game.
     for (const type of ["mousedown", "touchstart", "wheel"])

@@ -28,14 +28,17 @@ export function createPlaceableBuilding(
     factionId: number,
     color: BuildingColor
 ): Building {
+    let building: Building
     switch (type) {
-        case "ARCHERY": return new Archery(scene, x, y, altitudeLevel, factionId, color)
-        case "BARRACKS": return new Barracks(scene, x, y, altitudeLevel, factionId, color)
-        case "CASTLE": return new Castle(scene, x, y, altitudeLevel, factionId, color)
-        case "HOUSE1": return new House1(scene, x, y, altitudeLevel, factionId, color)
-        case "MONASTERY": return new Monastery(scene, x, y, altitudeLevel, factionId, color)
-        case "TOWER": return new Tower(scene, x, y, altitudeLevel, factionId, color)
-        case "GOBLIN_HUT": return new GoblinHut(scene, x, y, altitudeLevel, factionId)
-        case "CAVE": return new Cave(scene, x, y, altitudeLevel, factionId)
+        case "ARCHERY": building = new Archery(scene, x, y, altitudeLevel, factionId, color); break
+        case "BARRACKS": building = new Barracks(scene, x, y, altitudeLevel, factionId, color); break
+        case "CASTLE": building = new Castle(scene, x, y, altitudeLevel, factionId, color); break
+        case "HOUSE1": building = new House1(scene, x, y, altitudeLevel, factionId, color); break
+        case "MONASTERY": building = new Monastery(scene, x, y, altitudeLevel, factionId, color); break
+        case "TOWER": building = new Tower(scene, x, y, altitudeLevel, factionId, color); break
+        case "GOBLIN_HUT": building = new GoblinHut(scene, x, y, altitudeLevel, factionId); break
+        case "CAVE": building = new Cave(scene, x, y, altitudeLevel, factionId); break
     }
+    building.networkType = type
+    return building
 }

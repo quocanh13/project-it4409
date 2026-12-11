@@ -25,7 +25,14 @@ export class GamePhysics{
         for(let factionId = 1; factionId <= this.numFaction; factionId++)
             this.createFaction(factionId)
 
-        this.unitCollision = new UnitCollision(this.scene, () => this.getAllUnits(), () => (this.scene as GameScene).map)
+        // GameScene exposes the collision/pathfinding map as `gameMap`. Passing the old
+        // `map` property made UnitCollision silently skip every frame, so units and
+        // neutral animals could remain stacked on the same position.
+        this.unitCollision = new UnitCollision(
+            this.scene,
+            () => this.getAllUnits(),
+            () => (this.scene as GameScene).gameMap
+        )
     }
 
     getFaction(factionId: number): Faction{

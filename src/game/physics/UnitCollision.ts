@@ -98,7 +98,7 @@ export class UnitCollision {
                 vx: body.velocity.x,
                 vy: body.velocity.y,
                 moving: body.velocity.x !== 0 || body.velocity.y !== 0,
-                group: `${layer}:${map.getLevelAt(x, y, layer)}`,
+                group: `${layer}:${map.getAltitudeLevelAt(x, y)}`,
                 dx: 0,
                 dy: 0
             })

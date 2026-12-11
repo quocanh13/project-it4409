@@ -26,6 +26,12 @@ Các lệnh khác:
 | `npm run build` | Build production (có gửi thống kê ẩn danh) |
 | `npx tsc --noEmit` | Kiểm tra kiểu TypeScript |
 
+## Chơi nhiều người
+
+Chạy `npm run build-nolog` rồi `npm run server`, mở `http://localhost:3000/new` để tạo phòng. Gửi link phòng cho người chơi khác. Từ hai người trở lên, mọi người nhấn **Sẵn sàng** để bắt đầu. Khi phát triển, có thể chạy `npm run server:ws` cùng `npm run dev-nolog` và mở game ở `http://localhost:8080`; Vite chuyển `/ws` đến server cổng 3000.
+
+Server hiện dùng mô hình mỗi client sở hữu và gửi trạng thái faction của mình. Nó chuyển snapshot, đòn đánh và kết quả trận; đây là bản đồng bộ thử nghiệm, chưa có xác thực tài khoản hoặc mô phỏng chiến đấu tập trung trên server.
+
 ## Cấu trúc thư mục
 
 ```text

@@ -29,6 +29,17 @@ export abstract class Unit extends CombatEntity{
     abstract getUseAbilityRange(): number
     abstract getUseAbilityDelay(): number
     abstract getUnitType(): UnitType
+
+    /** Radius used by the crowd-separation pass. Keep it smaller than the sprite
+     * width so units can pass one another without visibly drifting too far apart. */
+    getCollisionRadius(): number {
+        return Math.max(8, Math.min(this.getWidth(), this.getHeight()) * 0.35)
+    }
+
+    /** Heavier units yield less when two units overlap. */
+    getCollisionWeight(): number {
+        return Math.max(1, this.getWidth() * this.getHeight())
+    }
     
     abstract playIdle(): void
     abstract playMove(): void
@@ -140,9 +151,17 @@ export abstract class Unit extends CombatEntity{
                 !(target instanceof CombatEntity) ||
                 target.formationTier === lowestFormationTier
         )
-        return preferredTargets[Phaser.Math.Between(0, preferredTargets.length - 1)]
+        return preferredTargets.sort((a, b) =>
+            Phaser.Math.Distance.Squared(this.x, this.y, a.x, a.y) -
+            Phaser.Math.Distance.Squared(this.x, this.y, b.x, b.y) || a.networkId - b.networkId
+        )[0]
     }
     useAbilityOnTarget(target: Entity): boolean {
+        const network = (this.scene as GameScene).network
+        if (network && target.networkControlled && target instanceof CombatEntity) {
+            network.relayHit(target, this)
+            return false
+        }
         return target.takeDamage(this)
     }
 
@@ -174,6 +193,7 @@ export abstract class Unit extends CombatEntity{
     }
     update(){
         super.update()
+        if (this.networkControlled) return
         this.unitState.update()
     }
     destroy(fromScene?: boolean){
@@ -181,7 +201,8 @@ export abstract class Unit extends CombatEntity{
         this.hpBar?.destroy()
         this.active = false
         const gameScene = this.scene as GameScene
-        gameScene.gameState.returnCapacity(this.getUnitType())
+        if (this.factionId === gameScene.gameState.factionId)
+            gameScene.gameState.returnCapacity(this.getUnitType())
         super.destroy(fromScene)
     }
     changeState(unitState: UnitState){

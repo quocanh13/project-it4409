@@ -6,15 +6,17 @@ import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
 import { CALL_FOR_HELP_DELAY, DEPTH } from "../../configs/game"
 import { Entity } from "../Entity"
-import { randomInt } from "../../utils/random"
+import { deterministicInt } from "../../utils/random"
 import { BuildingProperty } from "../../types/buildings"
 
 export abstract class Building extends CombatEntity{
+    networkType?: import('../../configs/buildable').PlaceableBuildingType
     public factionId: number
     formationTier = 5
     protected hp: number = this.getMaxHp()
     protected canCallForHelp = true
     private capacityReleased = false
+    private spawnIndex = 0
 
     abstract getDefaultSpritesheet(): SpritesheetConfig
     abstract getHeight(): number
@@ -50,7 +52,7 @@ export abstract class Building extends CombatEntity{
     playIdle(): void {}
 
     getNearPosition(hh = 0) : {x: number, y: number}{
-        const random = randomInt(-3, 3)
+        const random = deterministicInt(-3, 3, `spawn:${this.factionId}:${this.x}:${this.y}:${this.spawnIndex++}`)
         const halfWidth = this.getWidth() / 2
         const halfHeight = this.getHeight() / 2
         const x = this.x + halfWidth/3*random
@@ -105,7 +107,8 @@ export abstract class Building extends CombatEntity{
             return
         }
         this.capacityReleased = true
-        this.releaseCapacity()
+        if (this.factionId === (this.scene as GameScene).gameState?.factionId)
+            this.releaseCapacity()
         this.hpBar?.destroy()
         super.destroy(fromScene)
     }

@@ -221,6 +221,16 @@ export class GameMap {
         return Array.from({ length: count }, (_, i) => places[i] ? { x: places[i].x, y: places[i].y } : { x, y })
     }
 
+    /** Whether a short crowd-separation move stays on valid terrain and avoids registered obstacles. */
+    canShove(x0: number, y0: number, x1: number, y1: number, layer?: MovementLayer): boolean {
+        if (!layer) return x1 >= 0 && y1 >= 0 && x1 < this.widthInPixels && y1 < this.heightInPixels
+        if (x1 < 0 || y1 < 0 || x1 >= this.widthInPixels || y1 >= this.heightInPixels) return false
+        const grid = this.layers[layer].grid
+        const destination = this.cellAt(x1, y1)
+        if (!grid.isOpen(destination, grid.level[destination])) return false
+        return segmentIsClear(grid, x0 / this.cellSize, y0 / this.cellSize, x1 / this.cellSize, y1 / this.cellSize, grid.level[destination])
+    }
+
     // ---------------------------------------------------------------- placing
     /**
      * True if something `width` x `height` big, centred on (x, y), can be put there: the rectangle lies on

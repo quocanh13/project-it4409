@@ -1,6 +1,6 @@
 import * as Phaser from "phaser"
 import { ApproachingTargetState, UseAbilityState } from "./UnitState"
-import { randomInt } from "../../../utils/random"
+import { deterministicInt } from "../../../utils/random"
 import { Unit } from "../Unit"
 import { Entity } from "../../Entity"
 import { Building } from "../../buildings/Building"
@@ -88,6 +88,9 @@ export class MeleeUseAbilityState extends UseAbilityState {
             return this.unit.changeToIdleState()
 
         if(this.unit.canUseAbility(this.target)) {
+            // Clear the velocity left by the approach state. Otherwise crowd separation
+            // still treats an attacking unit as moving and shoves it away every frame.
+            this.unit.setVelocity(0, 0)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
             this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
@@ -107,23 +110,33 @@ export class MeleeUseAbilityState extends UseAbilityState {
 
 export class MeleeApproachingTargetState extends ApproachingTargetState {
     enter(): void {
+        this.targetX = this.target.x
+        this.targetY = this.target.y
         this.path = this.findNewPath()
+        this.pathIndex = this.path.length > 1 ? 1 : 0
+        this.moveToPathPoint()
     }
 
     update(): void {
         if(!this.target.active)
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-        const lastIndex = this.path.length - 1
+        if(this.unit.isTargetInRange(this.target))
+            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
 
-        if(this.path[lastIndex].x != this.target.x || this.path[lastIndex].y != this.target.y){
+        // The path ends beside the target, not at its centre. Compare with the
+        // target position saved when the path was made, and ignore tiny shoves.
+        if(Phaser.Math.Distance.Between(this.targetX, this.targetY, this.target.x, this.target.y) > 12){
+            this.targetX = this.target.x
+            this.targetY = this.target.y
             this.path = this.findNewPath()
-            this.pathIndex = 0
+            this.pathIndex = this.path.length > 1 ? 1 : 0
             this.moveToPathPoint()
         }
         this.checkReachDesition()
     }
 
     private checkReachDesition(){
+        if(this.path.length === 0) return
         const d = Phaser.Math.Distance.Between(
             this.path[this.pathIndex].x, 
             this.path[this.pathIndex].y, 
@@ -139,6 +152,7 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
     }
 
     private moveToPathPoint(){
+        if(this.path.length === 0) return
         this.unit.faceToward(this.path[this.pathIndex].x)
         this.unit.moveStraightTo(this.path[this.pathIndex].x, this.path[this.pathIndex].y) 
     }
@@ -152,9 +166,9 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
         
         let destinationY
         if(this.target instanceof Building)
-            destinationY = this.target.y + randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
+            destinationY = this.target.y + deterministicInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9, `approach:${this.unit.networkId}:${this.target.networkId}`)
         else 
-            destinationY = this.target.y + randomInt(-this.target.body!.halfHeight*0.7, this.target.body!.halfHeight*0.7)
+            destinationY = this.target.y + deterministicInt(-this.target.body!.halfHeight*0.7, this.target.body!.halfHeight*0.7, `approach:${this.unit.networkId}:${this.target.networkId}`)
 
 
         const path = gameScene.gameMap.findPath(

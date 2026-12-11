@@ -3,12 +3,24 @@
 .game-hud-state { top: 10px; right: 110px; width: min(25rem, calc(100vw - 36rem)); padding: .45rem .75rem; text-align: center; }
 .game-hud-state > :first-child { font-weight: 700; }
 .game-hud-state > :last-child { color: #d5ba91; font-size: 11px; margin-top: .15rem; }
-.game-hud-buildings { left: 10px; top: 50%; transform: translateY(-50%); width: 12rem; max-height: 48vh; padding: .65rem; overflow-y: auto; }
-.game-hud-buildings h2 { font-size: 14px; margin: 0 0 .5rem; }
+.game-hud-resources { display: flex; justify-content: center; gap: .9rem; }
+.game-hud-resource { display: inline-flex; align-items: center; gap: .25rem; }
+.game-hud-resource img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
+.game-hud-buildings { left: 10px; top: 50%; transform: translateY(-50%); width: 15rem; max-height: 54vh; padding: .65rem; overflow-y: auto; }
+.game-hud-build-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.game-hud-buildings h2 { font-size: 14px; margin: 0; }
+.game-hud-build-toggle { padding: .2rem .45rem; font-size: 11px !important; }
+.game-hud-buildings.is-collapsed { width: auto; }
+.game-hud-buildings.is-collapsed .game-hud-building-list { display: none; }
 .game-hud-building-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
 .game-hud button { font: inherit; color: #f8eed9; background: #60462d; border: 1px solid #b08450; border-radius: 4px; cursor: pointer; }
-.game-hud-building-list button { padding: .3rem .2rem; font-size: 11px; min-height: 2.3rem; }
+.game-hud-building-list button { display: grid; gap: .2rem; padding: .4rem .3rem; font-size: 11px; min-height: 3.2rem; background: linear-gradient(#6d4f34,#463321); text-align: left; }
+.game-hud-building-list button:hover { border-color: #f6d283; background: #795734; }
+.game-hud-building-cost { display: flex; flex-wrap: wrap; gap: .2rem .4rem; color: #e5c99c; font-size: 10px; }
+.game-hud-building-cost > span { display: inline-flex; align-items: center; gap: 1px; }
+.game-hud-building-cost img { width: 13px; height: 13px; image-rendering: pixelated; }
 .game-hud button[aria-pressed="true"] { background: #9a6d32; box-shadow: inset 0 0 0 2px #f6d283; }
+.game-hud-building-list button:disabled { opacity: .48; cursor: not-allowed; }
 .game-hud button:focus-visible { outline: 2px solid #ffda83; outline-offset: 2px; }
 .game-hud-show-unit { right: 10px; top: 10px; padding: .45rem .7rem; }
 .game-hud-show-unit:disabled { opacity: .75; cursor: not-allowed; }

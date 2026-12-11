@@ -24,7 +24,10 @@ export default defineConfig({
         },
     },
     server: {
-        port: 8080
+        port: 8080,
+        proxy: {
+            '/ws': { target: 'ws://localhost:3000', ws: true }
+        }
     },
     plugins: [
         fixViteEnvPlugin()

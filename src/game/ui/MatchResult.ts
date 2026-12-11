@@ -1,0 +1,23 @@
+export function showMatchResult(victory: boolean): void {
+    if (document.querySelector('.match-result')) return
+    const root = document.createElement('section')
+    root.className = 'match-result'
+    root.dataset.gameUi = ''
+    root.style.cssText = 'position:fixed;inset:0;z-index:110;display:grid;place-items:center;background:#100d0bdc;color:#fff1d8;font:16px Segoe UI,Arial,sans-serif'
+    const card = document.createElement('div')
+    card.style.cssText = 'padding:32px 40px;text-align:center;border:1px solid #b08450;border-radius:12px;background:#241a14;box-shadow:0 20px 50px #0009'
+    const title = document.createElement('h1')
+    title.textContent = victory ? 'Chiến thắng!' : 'Thất bại'
+    title.style.cssText = 'margin:0 0 18px;color:' + (victory ? '#ffe08a' : '#ff9c87')
+    const replay = document.createElement('button')
+    replay.textContent = 'Chơi trận mới'
+    replay.style.cssText = 'padding:9px 16px;background:#60462d;border:1px solid #b08450;border-radius:5px;color:#fff1d8;cursor:pointer'
+    replay.onclick = () => {
+        const url = new URL(location.href)
+        url.searchParams.delete('room')
+        location.href = url.toString()
+    }
+    card.append(title, replay)
+    root.append(card)
+    document.body.append(root)
+}

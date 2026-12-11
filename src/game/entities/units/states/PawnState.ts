@@ -1,6 +1,6 @@
 import * as Phaser from "phaser"
 import { ApproachingTargetState, UnitState, UseAbilityState } from "./UnitState"
-import { randomInt } from "../../../utils/random"
+import { deterministicInt } from "../../../utils/random"
 import { Resource } from "../../resources/Resource"
 import { Pawn } from "../soldiers/Pawn"
 import { Gold } from "../../resources/Gold"
@@ -173,7 +173,7 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
             this.target.x + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
         
         let destinationY
-        destinationY = this.target.y + randomInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9)
+        destinationY = this.target.y + deterministicInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9, `pawn-approach:${this.unit.networkId}:${this.target.networkId}`)
 
         const path = gameScene.gameMap.findPath(
             this.unit.x,

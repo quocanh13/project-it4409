@@ -17,7 +17,7 @@ export class NetworkHud {
     constructor(private readonly session: MultiplayerSession) {
         this.root.dataset.gameUi = ""
         this.root.style.cssText = [
-            "position:fixed", "right:10px", "bottom:10px", "z-index:30",
+            "position:fixed", "left:10px", "bottom:10px", "z-index:30",
             "padding:7px 10px", "border:1px solid #b08450", "border-radius:6px",
             "background:#241a14ed", "box-shadow:0 4px 14px #0008",
             "font:12px/1.35 'Segoe UI', Arial, sans-serif", "color:#f8eed9",

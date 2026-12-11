@@ -22,6 +22,7 @@
 }
 
 .entity-info :where(h2, p, dl, dd, ul) { margin: 0; }
+.entity-info [hidden] { display: none; }
 
 .entity-info-header {
     display: flex;

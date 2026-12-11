@@ -85,6 +85,10 @@ function getRoom(code) {
         map: randomMap(),
         seed: parseSeed(undefined),
         players: new Map(),
+        started: false,
+        finished: false,
+        matchPlayers: [],
+        defeated: new Set(),
         createdAt: Date.now(),
         emptySince: Date.now()
     }
@@ -97,7 +101,7 @@ function roster(room) {
     return [...room.players.values()]
         .filter(player => player.connected)
         .sort((a, b) => a.factionId - b.factionId)
-        .map(player => ({ factionId: player.factionId, name: player.name }))
+        .map(player => ({ factionId: player.factionId, name: player.name, ready: player.ready }))
 }
 
 function send(ws, message) {
@@ -136,11 +140,27 @@ function closeRoomIfIdle(room) {
     log(`room ${room.code} removed (idle)`)
 }
 
+function declareDefeat(room, factionId) {
+    if (!room.started || !room.matchPlayers.includes(factionId)) return
+    room.defeated.add(factionId)
+    const remaining = room.matchPlayers.filter(id => !room.defeated.has(id))
+    if (remaining.length !== 1) return
+    broadcast(room, { type: 'result', winnerFaction: remaining[0] })
+    room.started = false
+    room.finished = true
+    room.matchPlayers = []
+}
+
 function joinRoom(room, ws, query) {
     const clientId = String(query.get('client') ?? '').slice(0, 80)
     let player = findPlayerByClientId(room, clientId)
 
     if (!player) {
+        if (room.started || room.finished) {
+            send(ws, { type: 'error', message: 'Trận đã bắt đầu hoặc kết thúc. Hãy tạo phòng mới.' })
+            ws.close(1008, 'match started')
+            return undefined
+        }
         // A refreshed tab has a new clientId but usually comes back while its
         // old seat is still held: give that seat back instead of shifting everyone.
         player = [...room.players.values()]
@@ -177,6 +197,7 @@ function joinRoom(room, ws, query) {
             name: `Player ${factionId}`,
             ws,
             connected: true,
+            ready: false,
             removeTimer: undefined
         }
         room.players.set(factionId, player)
@@ -197,6 +218,8 @@ function joinRoom(room, ws, query) {
         seed: room.seed,
         players: roster(room),
         maxPlayers: MAX_PLAYERS,
+        started: room.started,
+        matchFactions: room.matchPlayers,
         serverTime: Date.now()
     })
     broadcastRoster(room)
@@ -212,9 +235,11 @@ function leaveRoom(ws) {
     if (player.ws !== ws) return
 
     player.connected = false
+    if (!room.started) player.ready = false
     player.ws = undefined
     player.removeTimer = setTimeout(() => {
         if (player.connected) return
+        declareDefeat(room, player.factionId)
         room.players.delete(player.factionId)
         log(`room ${room.code}: ${player.name} removed`)
         if (room.players.size === 0) room.emptySince = Date.now()
@@ -230,7 +255,7 @@ function leaveRoom(ws) {
 function handleMessage(ws, raw) {
     const room = ws._mpRoom
     const player = ws._mpPlayer
-    if (!room || !player) return
+    if (!room || !player || player.ws !== ws) return
 
     let message
     try {
@@ -241,7 +266,25 @@ function handleMessage(ws, raw) {
     if (!message || typeof message !== 'object') return
 
     switch (message.type) {
+        case 'ready': {
+            if (room.started || room.finished) return
+            player.ready = message.ready === true
+            broadcastRoster(room)
+            const connected = [...room.players.values()].filter(candidate => candidate.connected)
+            if (connected.length >= 2 && connected.every(candidate => candidate.ready)) {
+                room.started = true
+                room.matchPlayers = connected.map(candidate => candidate.factionId)
+                broadcast(room, { type: 'start', factions: room.matchPlayers })
+                log(`room ${room.code}: match started`)
+            }
+            return
+        }
+        case 'defeat': {
+            declareDefeat(room, player.factionId)
+            return
+        }
         case 'snapshot': {
+            if (!room.started) return
             if (!Array.isArray(message.entities)) return
             if (message.entities.length > 2000) return
             broadcast(room, {
@@ -252,6 +295,7 @@ function handleMessage(ws, raw) {
             return
         }
         case 'hit': {
+            if (!room.started) return
             const targetFaction = Number(message.targetFaction)
             if (!Number.isInteger(targetFaction)) return
             const target = room.players.get(targetFaction)

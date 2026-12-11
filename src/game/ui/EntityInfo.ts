@@ -281,7 +281,8 @@ export function createBuildingInfo(data: BuildingInfoData): {
         trigger.addEventListener('click', () => selectTab(index))
         trigger.addEventListener('keydown', event => {
             const target = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
-                : event.key === 'ArrowLeft' || event.key === 'ArrowRight' ? (index + 1) % tabs.length : -1
+                : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+                    : event.key === 'ArrowRight' ? (index + 1) % tabs.length : -1
             if (target < 0) return
             event.preventDefault()
             selectTab(target)

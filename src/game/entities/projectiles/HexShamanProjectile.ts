@@ -42,7 +42,7 @@ export class HexShamanProjectile extends Projectile{
         for(const collidedTarget of this.collidedTargets)
             if(collidedTarget == target) return
         this.collidedTargets.push(target)
-        target.takeDamage(this.shooter)
+        this.damageTarget(target)
     }
     changeToFlyingState(x: number, y: number, v: number): void {
         const flyingState = new HexShamanProjectileFlyingState(this, x, y, v)

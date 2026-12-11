@@ -5,7 +5,7 @@ import { STUMP_SPRITESHEETS, TREE_SPRITESHEETS } from "../../configs/spritesheet
 import { STUMP_ANIMATIONS, TREE_ANIMATIONS } from "../../configs/animations/resources/tree";
 import { GameScene } from "../../scenes/GameScene";
 import { TREE_HP_BAR } from "../../ui/hp_bar/config/resources";
-import { randomInt } from "../../utils/random";
+import { deterministicInt } from "../../utils/random";
 import { Unit } from "../units/Unit";
 
 export class Tree extends Resource{
@@ -109,6 +109,6 @@ export class Tree extends Resource{
         this.stump()
         this.active = false
         this.hpBar.destroy()
-        setTimeout(()=>{this.restore()}, randomInt(3*60*1000, 5*60*1000))
+        setTimeout(()=>{this.restore()}, deterministicInt(3*60*1000, 5*60*1000, `tree:${this.x}:${this.y}`))
     }
 }

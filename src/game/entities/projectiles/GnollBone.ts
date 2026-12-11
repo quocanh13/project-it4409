@@ -43,7 +43,7 @@ export class GnollBone extends Projectile{
         for(const collidedTarget of this.collidedTargets)
             if(collidedTarget == target) return
         this.collidedTargets.push(target)
-        target.takeDamage(this.shooter)
+        this.damageTarget(target)
     }
     changeToFlyingState(x: number, y: number, v: number, maxDistance: number): void {
         const flyingState = new GnollBoneFlyingState(this, x, y, v, maxDistance)

@@ -46,11 +46,11 @@ function createMapConfig(key: string): MapConfig {
 
 let selected: string | undefined
 
-/** The map named by the "map" query parameter (for example ?map=songngoi1_400), or a random large one
- * (picked once per page load). Null for ?map=none. */
+/** The map named by the "map" query parameter (for example ?map=songngoi1_400),
+ * or the first large map. Null for ?map=none. */
 /**
  * Which of the `count` resource layouts of the map this match plays: ?layout=N picks one (from 0), ?seed=S
- * picks layout S mod count, otherwise it is random. Every player of one match has to play the same layout:
+ * picks layout S mod count, otherwise layout 0. Every player of one match has to play the same layout:
  * the host chooses a seed and sends it to the others.
  */
 export function getLayoutIndex(count: number): number {
@@ -59,7 +59,7 @@ export function getLayoutIndex(count: number): number {
     if (layout >= 0 && layout < count) return layout
     const seed = Number.parseInt(params.get("seed") ?? "", 10)
     if (Number.isFinite(seed)) return ((seed % count) + count) % count
-    return Math.floor(Math.random() * count)
+    return 0
 }
 
 export function getSelectedMap(): MapConfig | null {
@@ -67,7 +67,7 @@ export function getSelectedMap(): MapConfig | null {
         const large = getMapNames(400)
         const name = new URLSearchParams(window.location.search).get("map")
         selected = name !== null && (name === NO_MAP || MAP_NAMES.includes(name)) ? name
-            : large[Math.floor(Math.random() * large.length)]
+            : large[0]
     }
     return selected === NO_MAP ? null : createMapConfig(selected)
 }

@@ -10,6 +10,8 @@ export interface MultiplayerInfo {
     seed: number
     players: PlayerInfo[]
     maxPlayers: number
+    started: boolean
+    matchFactions: number[]
 }
 
 type MessageHandler = (message: ServerMessage) => void
@@ -35,7 +37,7 @@ export function getRoomFromUrl(): string | undefined {
  * snapshots. The game itself lives in NetworkSync.
  */
 export class MultiplayerSession {
-    readonly clientId = crypto.randomUUID()
+    readonly clientId: string
     info!: MultiplayerInfo
     status: MultiplayerStatus = "connecting"
     latency?: number
@@ -51,7 +53,11 @@ export class MultiplayerSession {
     /** Set while the very first welcome is still being awaited. */
     private initialCallback?: (error?: Error) => void
 
-    constructor(readonly room: string) {}
+    constructor(readonly room: string) {
+        const key = `mp-client:${room}`
+        this.clientId = sessionStorage.getItem(key) ?? crypto.randomUUID()
+        sessionStorage.setItem(key, this.clientId)
+    }
 
     connect(): Promise<MultiplayerInfo> {
         return new Promise((resolve, reject) => {
@@ -156,7 +162,9 @@ export class MultiplayerSession {
                 map: message.map,
                 seed: message.seed,
                 players: message.players,
-                maxPlayers: message.maxPlayers
+                maxPlayers: message.maxPlayers,
+                started: message.started,
+                matchFactions: message.matchFactions ?? message.players.map(player => player.factionId)
             }
             this.welcomed = true
             this.setStatus("online")
@@ -177,6 +185,19 @@ export class MultiplayerSession {
             if (this.info) this.info.players = message.players
             this.notifyChange()
             return
+        }
+
+        if (message.type === "start") {
+            if (this.info) {
+                this.info.started = true
+                this.info.matchFactions = message.factions
+            }
+            this.notifyChange()
+        }
+
+        if (message.type === "result") {
+            if (this.info) this.info.started = false
+            this.notifyChange()
         }
 
         if (message.type === "pong") {
