@@ -1,0 +1,19 @@
+[Unit]
+Description=IT4409 game server (serves the game, relays lockstep turns)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=it4409
+WorkingDirectory=/opt/it4409/server
+# Only on this machine: Caddy in front serves it as https (see deploy/Caddyfile).
+ExecStart=/usr/bin/env node /opt/it4409/server/dist/server.cjs --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

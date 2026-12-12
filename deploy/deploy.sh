@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Builds the game and the relay server here, copies them to a Linux server (AWS EC2/Lightsail, any VPS) over SSH,
+# and runs them there as a systemd service behind Caddy, which serves them as https.
+#
+#   ./deploy/deploy.sh <user@host> [path/to/key.pem]
+#   e.g. ./deploy/deploy.sh ubuntu@13.250.1.2 ~/.ssh/it4409.pem
+#
+# Then play at https://<ip with dashes>.sslip.io/ (a free name for the IP), or DOMAIN=game.example.com ./deploy/...
+# for your own domain pointing at the server. Run it again to update the server.
+# The server's firewall (AWS Security Group / Lightsail Networking) must allow inbound TCP 22, 80 and 443.
+set -euo pipefail
+
+TARGET=${1:?"usage: deploy.sh <user@host> [key.pem]"}
+KEY=${2:-}
+APP=/opt/it4409
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
+[ -n "$KEY" ] && SSH_OPTS+=(-i "$KEY")
+HOST=${TARGET#*@}
+IP=$(dig +short "$HOST" A 2>/dev/null | tail -1); IP=${IP:-$HOST}
+DOMAIN=${DOMAIN:-${IP//./-}.sslip.io}
+
+echo "== build game + server"
+cd "$ROOT"
+npm run build-nolog
+(cd server && npm install --no-audit --no-fund && npm run build)
+
+echo "== copy to $TARGET:$APP"
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+mkdir -p "$STAGE/server/dist" "$STAGE/public/assets"
+cp -R dist "$STAGE/dist"
+cp -R public/assets/maps "$STAGE/public/assets/maps"
+cp server/dist/server.cjs "$STAGE/server/dist/"
+cp server/package.json server/package-lock.json "$STAGE/server/" 2>/dev/null || cp server/package.json "$STAGE/server/"
+cp deploy/it4409.service deploy/Caddyfile "$STAGE/"
+chmod -R u=rwX,go=rX "$STAGE"
+COPYFILE_DISABLE=1 tar --no-xattrs -C "$STAGE" -czf "$STAGE.tgz" .
+scp "${SSH_OPTS[@]}" "$STAGE.tgz" "$TARGET:/tmp/it4409.tgz"
+rm -f "$STAGE.tgz"
+
+echo "== install + (re)start on $TARGET"
+ssh "${SSH_OPTS[@]}" "$TARGET" APP="$APP" DOMAIN="$DOMAIN" IP="$IP" 'bash -s' <<'REMOTE'
+set -euo pipefail
+if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
+    if command -v apt-get >/dev/null; then
+        curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+        sudo apt-get install -y nodejs
+    else
+        curl -fsSL https://rpm.nodesource.com/setup_20.x | sudo bash -
+        sudo dnf install -y nodejs || sudo yum install -y nodejs
+    fi
+fi
+id it4409 >/dev/null 2>&1 || sudo useradd --system --no-create-home --shell /usr/sbin/nologin it4409
+sudo mkdir -p "$APP"
+sudo rm -rf "$APP/dist" "$APP/public" "$APP/server/dist"
+sudo tar --no-same-owner -C "$APP" -xzf /tmp/it4409.tgz
+sudo chmod -R u=rwX,go=rX "$APP"
+rm -f /tmp/it4409.tgz
+sudo npm install --prefix "$APP/server" --omit=dev --no-audit --no-fund
+sudo mv "$APP/it4409.service" /etc/systemd/system/it4409.service
+command -v caddy >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq caddy; }
+sudo mv "$APP/Caddyfile" /etc/caddy/Caddyfile
+sudo mkdir -p /etc/systemd/system/caddy.service.d
+printf '[Service]\nEnvironment=DOMAIN=%s IP=%s\n' "$DOMAIN" "$IP" | sudo tee /etc/systemd/system/caddy.service.d/site.conf >/dev/null
+sudo chown -R root:root "$APP"
+sudo systemctl daemon-reload
+sudo systemctl enable it4409 >/dev/null
+sudo systemctl restart it4409
+sudo systemctl enable caddy >/dev/null
+sudo systemctl restart caddy
+sleep 1
+sudo systemctl --no-pager --lines=3 status it4409 caddy
+REMOTE
+
+echo "== done: https://$DOMAIN/   (stats: https://$DOMAIN/stats, logs: ssh in and run 'journalctl -u it4409 -u caddy -f')"
+echo "   The first https visit can take ~30 s while Caddy gets its certificate."

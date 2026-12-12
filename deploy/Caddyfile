@@ -1,0 +1,10 @@
+# Caddy serves the game as https and gets (and renews) its certificate by itself.
+# {$DOMAIN}: e.g. 15-135-225-1.sslip.io, a free name for the server's IP 15.135.225.1. {$IP}: that IP.
+{$DOMAIN} {
+	reverse_proxy 127.0.0.1:8080
+}
+
+# http://<domain> goes to https by itself; so does http://<ip>.
+http://{$IP} {
+	redir https://{$DOMAIN}{uri} permanent
+}
