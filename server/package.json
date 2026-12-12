@@ -1,0 +1,16 @@
+{
+  "name": "it4409-game-server",
+  "private": true,
+  "description": "Game server for lockstep online play: serves the game and relays the players' commands per turn.",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:ws --outfile=dist/server.cjs",
+    "start": "node dist/server.cjs",
+    "dev": "npm run build && npm start"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

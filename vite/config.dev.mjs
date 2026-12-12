@@ -24,7 +24,11 @@ export default defineConfig({
         },
     },
     server: {
-        port: 8080
+        port: 8080,
+        // Online play (?online=<room>) talks to the game server (server/) through the dev server.
+        proxy: {
+            '/ws': { target: 'ws://127.0.0.1:9400', ws: true }
+        }
     },
     plugins: [
         fixViteEnvPlugin()

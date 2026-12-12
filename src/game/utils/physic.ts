@@ -11,16 +11,16 @@ export function calculateAlphaByVelocity(
 
     if (dx <= 0 || g <= 0 || v0 <= 0) return [];
     
-    const D = dx ** 2 - (g ** 2 * dx ** 4) / v0 ** 4 + (2 * g * dx ** 2 * dy) / v0 ** 2;
+    const D = Math.pow(dx, 2) - (Math.pow(g, 2) * Math.pow(dx, 4)) / Math.pow(v0, 4) + (2 * g * Math.pow(dx, 2) * dy) / Math.pow(v0, 2);
 
     if (D < 0) return []; 
 
     const sqrtD = Math.sqrt(D);
-    const denominator = g * dx ** 2;
+    const denominator = g * Math.pow(dx, 2);
 
-    const tanAlpha1 = (v0 ** 2 * (dx + sqrtD)) / denominator;
+    const tanAlpha1 = (Math.pow(v0, 2) * (dx + sqrtD)) / denominator;
 
-    const tanAlpha2 = (v0 ** 2 * (dx - sqrtD)) / denominator;
+    const tanAlpha2 = (Math.pow(v0, 2) * (dx - sqrtD)) / denominator;
 
     return [tanAlpha1, tanAlpha2]
         .filter(tanAlpha => tanAlpha > 0)
@@ -41,11 +41,11 @@ export function calculateAlphaByTime(
     const dy = y1 - y0;
 
     const vx = dx / t;
-    const vy = (dy - 0.5 * g * t ** 2) / t;
+    const vy = (dy - 0.5 * g * Math.pow(t, 2)) / t;
 
     const alpha = Math.atan2(vy, vx);
 
-    const v = Math.sqrt(vx ** 2 + vy ** 2);
+    const v = Math.sqrt(Math.pow(vx, 2) + Math.pow(vy, 2));
 
     return { alpha, v };
 }

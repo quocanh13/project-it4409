@@ -1,3 +1,4 @@
+import * as Phaser from 'phaser';
 import { Scene } from 'phaser';
 import { MapLoader } from '../loaders/map';
 import { getLayoutIndex, getSelectedMap, NO_MAP } from '../configs/maps';
@@ -73,6 +74,10 @@ import { Imp } from '../entities/units/enemies/Imp';
 import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
 import { Boat } from '../entities/Boat';
 import { BoatLoader } from '../loaders/boat';
+import { getOnlineRoom, OnlineGame } from '../network/OnlineGame';
+import { Entity } from '../entities/Entity';
+import { getFactionBuildingColor } from '../placement/BuildingFactory';
+import type { BuildingColor } from '../types/buildings';
 
 /** Side (px) of the test field without a map. */
 const FIELD_SIZE = 5000
@@ -86,7 +91,13 @@ const FISH = { harpoon: HarpoonShark, paddle: PaddleShark, bomb: BombFish }
 
 export class GameScene extends Scene {
     gamePhysics: GamePhysics
-    gameState: GameState
+    private ownGameState: GameState
+    /** Online: the game state of every faction (0: what belongs to nobody), since every page plays all of
+     * them. Entities read `gameState`, which is the one of the faction whose code runs now (see withFaction);
+     * outside the match (the HUD, the menus) the one of the player. */
+    private factionStates?: GameState[]
+    private activeFaction = 0
+    private boundToFaction = new WeakSet<Entity>()
     gameController: GameController
     /** The terrain and its obstacles: paths, heights, where things can be placed. */
     gameMap: GameMap
@@ -99,6 +110,61 @@ export class GameScene extends Scene {
     /** Camera controls and the minimap, on a map. */
     cameraController?: CameraController
     private minimap?: Minimap
+    /** Online play (?online=<room>): every player's page plays the match, in lockstep (see OnlineGame). */
+    online?: OnlineGame
+
+    /** The game state of the player; online, the one of the faction whose code runs now. */
+    get gameState(): GameState {
+        return this.factionStates?.[this.activeFaction] ?? this.factionStates?.[0] ?? this.ownGameState
+    }
+    set gameState(state: GameState) {
+        this.ownGameState = state
+    }
+
+    /** Online: the faction whose code runs now; the player's own outside of the match. */
+    get activeFactionId() { return this.activeFaction }
+    set activeFactionId(factionId: number) { this.activeFaction = factionId }
+    /** Online: the game state of every faction. */
+    get factionGameStates(): readonly GameState[] { return this.factionStates ?? [] }
+
+    /** Runs `run` as code of faction `factionId`: what it reads as gameState is that faction's. */
+    withFaction<T>(factionId: number, run: () => T): T {
+        const previous = this.activeFaction
+        this.activeFaction = factionId
+        try { return run() } finally { this.activeFaction = previous }
+    }
+
+    /** Online, everything an entity does on its own (its updates, animation events, dying, being hit) runs
+     * as code of its faction. Offline nothing changes. */
+    private bindToFaction(entity: Entity) {
+        if (this.boundToFaction.has(entity)) return
+        this.boundToFaction.add(entity)
+        const object = entity as unknown as Record<string, unknown>
+        for (const name of ["preUpdate", "update", "destroy", "takeDamage"]) {
+            const method = object[name]
+            if (typeof method !== "function") continue
+            object[name] = (...args: unknown[]) =>
+                this.withFaction((entity as { factionId?: number }).factionId ?? 0, () => method.apply(entity, args))
+        }
+    }
+
+    /** Online, the scene's timers keep the faction of the code that started them (setTimeout: see
+     * deterministic.ts). */
+    private keepFactionInClock() {
+        const scene = this
+        const clock = this.time
+        const addEvent = clock.addEvent.bind(clock)
+        clock.addEvent = (config: Phaser.Time.TimerEvent | Phaser.Types.Time.TimerEventConfig) => {
+            if (config instanceof Phaser.Time.TimerEvent || !config.callback) return addEvent(config)
+            const factionId = scene.activeFaction
+            const callback = config.callback, callbackScope = config.callbackScope
+            return addEvent({
+                ...config,
+                callbackScope: undefined,
+                callback: (...args: unknown[]) => scene.withFaction(factionId, () => callback.apply(callbackScope, args))
+            })
+        }
+    }
 
     constructor() {
         super('GameScene');
@@ -128,6 +194,7 @@ export class GameScene extends Scene {
             : { widthInPixels: FIELD_SIZE, heightInPixels: FIELD_SIZE }
         const loaded = config ? MapLoader.create(this, config, world) : undefined
         this.gameMap = logic ? new GameMap(this, logic, logic.tile * SCALE) : GameMap.flat(this, FIELD_SIZE, FIELD_SIZE)
+        const room = logic && config ? getOnlineRoom() : null
         if(logic && loaded) this.effects = new MapEffects(this, logic, logic.tile * SCALE, loaded.clouds, loaded.scenery)
 
         this.physics.world.setBounds(0, 0, world.widthInPixels, world.heightInPixels)
@@ -140,51 +207,46 @@ export class GameScene extends Scene {
 
         if(logic){
             this.createAnimations()
-            this.createMapEntities(logic, world)
+            if(room && config) this.createOnlineMatch(logic, world, room, config.key)
+            else this.createMapEntities(logic, world)
         }
         else this.createTestField()
         ;(window as unknown as { __gameScene: GameScene }).__gameScene = this
-        const castle = this.gameState.castle
-        const archery = new Archery(this, castle.x + 200, castle.y + 200, 0, 1, "RED")
-        const barrack = new Barracks(this, castle.x + 100, castle.y - 200, 0, 1, "BLUE")
-        const goblinHut = new GoblinHut(this, castle.x - 100, castle.y - 200, 0, 1)
-        const cave = new Cave(this, castle.x - 100, castle.y - 350, 0, 1)
-        const fishHut = new FishHut(this, castle.x - 200, castle.y - 350, 0, 1)
-        const monastery = new Monastery(this, castle.x - 200, castle.y + 350, 0, 1, "YELLOW")
-        const house1 = new House1(this, castle.x + 200, castle.y + 350, 0, 1, "BLACK")
-        const boat = new Boat(this, castle.x - 300, castle.y, 0, 1)
-        const warrior = new Warrior(this, castle.x - 200, castle.y, 0, 1, "BLACK")
+        // Test buildings near the own castle, offline only (online every player has them).
+        if(this.online) return
+        this.createTestBuildings(this.gameState.castle, 1)
+    }
+
+    /** The buildings, boat and warrior that are tried out near a castle. Offline they have mixed colours;
+     * in an online match those of the faction. */
+    private createTestBuildings(castle: Castle, factionId: number, colour?: BuildingColor) {
+        new Archery(this, castle.x + 200, castle.y + 200, 0, factionId, colour ?? "RED")
+        new Barracks(this, castle.x + 100, castle.y - 200, 0, factionId, colour ?? "BLUE")
+        new GoblinHut(this, castle.x - 100, castle.y - 200, 0, factionId)
+        new Cave(this, castle.x - 100, castle.y - 350, 0, factionId)
+        new FishHut(this, castle.x - 200, castle.y - 350, 0, factionId)
+        new Monastery(this, castle.x - 200, castle.y + 350, 0, factionId, colour ?? "YELLOW")
+        new House1(this, castle.x + 200, castle.y + 350, 0, factionId, colour ?? "BLACK")
+        new Boat(this, castle.x - 300, castle.y, 0, factionId)
+        new Warrior(this, castle.x - 200, castle.y, 0, factionId, colour ?? "BLACK")
     }
 
     update(time: number, delta: number) {
         this.gameMap.syncObstacles(time)
         this.gameMap.syncAltitudes()
+        // Online this is a step of the match: the rest is done once a frame (see OnlineGame).
+        if(this.online) return
+        this.frameUpdate(time, delta)
+    }
+
+    /** What is no part of the match: the order things are drawn in, effects, camera, minimap, HUD. */
+    frameUpdate(_time: number, delta: number) {
         this.sortUnitsByFeet()
         this.treeFade?.update(delta)
-        this.effects?.update(time, delta)
+        this.effects?.update(_time, delta)
         this.cameraController?.update(delta)
         this.minimap?.update(this.time.now)
         this.gameController.update()
-    }
-
-    /** On a map, units and resources share the depths from DEPTH.UNIT up to the buildings: the one whose
-     * feet stand further down is drawn in front. Resources do not move, they get theirs when created. */
-    private feetDepth(footY: number) {
-        const p = Math.min(Math.max(footY / this.physics.world.bounds.height, 0), 1)
-        return DEPTH.UNIT + (DEPTH.BULDING - DEPTH.UNIT - 1) * p
-    }
-
-    /** Flying units stay above everything, and a unit on a building keeps the depth that building gave it. */
-    private sortUnitsByFeet() {
-        if(!this.cameraController) return
-        for(const faction of this.gamePhysics.factions){
-            for(const object of faction?.units.getChildren() ?? []){
-                const unit = object as Unit
-                if(unit instanceof FlyingUnit || (unit instanceof RangedUnit && unit.getRangedBuilding())) continue
-                const depth = this.feetDepth(unit.y + unit.getHeight() / 2)
-                if(unit.depth !== depth) unit.setDepth(depth)
-            }
-        }
     }
 
     /** On a map, units and resources share the depths from DEPTH.UNIT up to the buildings: the one whose
@@ -247,26 +309,36 @@ export class GameScene extends Scene {
     }
 
     /** A castle, villagers and a few soldiers at every base of the map, plus its bears and fish. The units
-     * stand where their base is cleared, below the castle. */
-    private createMapEntities(logic: MapLogicData, world: { widthInPixels: number, heightInPixels: number }) {
+     * stand where their base is cleared, below the castle. Online (`online` gives the layout and the time
+     * of the match) every faction has its own game state and the test buildings, and the camera is already
+     * there. */
+    private createMapEntities(logic: MapLogicData, world: { widthInPixels: number, heightInPixels: number },
+        online?: { layout: number, time: number }) {
+        const hosted = Boolean(online)
         const colours = ["BLUE", "RED", "YELLOW", "PURPLE"] as const
         const size = logic.tile * SCALE
         const centre = (x: number, y: number) => ({ x: (x + 0.5) * size, y: (y + 0.5) * size })
         const spawns = [...logic.spawns].sort((a, b) => a.player - b.player)
+        if(hosted) this.factionStates = []
         const castles = spawns.map(spawn => {
             const point = centre(spawn.x, spawn.y)
             return new Castle(this, point.x, point.y, 0, spawn.player, colours[spawn.player - 1])
         })
-        this.gameState = new GameState(this, 1, castles[0])
-        spawns.forEach(spawn => {
+        if(hosted){
+            this.factionStates![0] = new GameState(this, 0, castles[0])
+            spawns.forEach((spawn, i) => this.factionStates![spawn.player] = new GameState(this, spawn.player, castles[i]))
+        }
+        else this.gameState = new GameState(this, 1, castles[0])
+        spawns.forEach((spawn, i) => this.withFaction(spawn.player, () => {
             const base = centre(spawn.x, spawn.y)
             const colour = colours[spawn.player - 1]
             for(const dx of [-3, 0, 3]) new Pawn(this, base.x + dx * size, base.y + 6 * size, 0, spawn.player, colour)
             for(const dx of [-2, 2]) new Warrior(this, base.x + dx * size, base.y + 9 * size, 0, spawn.player, colour)
             new Archer(this, base.x, base.y + 9 * size, 0, spawn.player, colour)
-        })
+            if(hosted) this.createTestBuildings(castles[i], spawn.player, getFactionBuildingColor(spawn.player))
+        }))
         const layouts: MapLayout[] = [{ entities: logic.entities ?? [], bears: logic.bears ?? [] }, ...logic.layouts ?? []]
-        this.layout = { index: getLayoutIndex(layouts.length), count: layouts.length }
+        this.layout = { index: online ? Math.min(online.layout, layouts.length - 1) : getLayoutIndex(layouts.length), count: layouts.length }
         const layout = layouts[this.layout.index]
         this.createMapResources(layout.entities, size)
         this.treeFade = new TreeFade(this)
@@ -278,20 +350,47 @@ export class GameScene extends Scene {
             const point = centre(x, y)
             new FISH[kind](this, point.x, point.y, 0, player)
         }
-        this.gameMap.syncObstacles(0, true)
+        this.gameMap.syncObstacles(online?.time ?? 0, true)
+        if(online) return
         // Start on the base of player 1, a little below the castle.
         const bases = castles.map(castle => ({ x: castle.x, y: castle.y }))
         this.setupCamera(world, logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases)
+    }
+
+    /** Online: the map and the camera at once; the entities when the match starts (see OnlineGame). Every
+     * entity is numbered and bound to its faction as it is made. */
+    private createOnlineMatch(logic: MapLogicData, world: { widthInPixels: number, heightInPixels: number }, room: string, mapName: string) {
+        const size = logic.tile * SCALE
+        const bases = [...logic.spawns].sort((a, b) => a.player - b.player)
+            .map(spawn => ({ x: (spawn.x + 0.5) * size, y: (spawn.y + 0.5) * size }))
+        this.setupCamera(world, logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases)
+        this.keepFactionInClock()
+        const online = new OnlineGame(this, room, mapName, {
+            createMatch: (layout, time) => this.createMapEntities(logic, world, { layout, time }),
+            showPlayer: player => {
+                const base = bases[player - 1]
+                if (base) this.cameras.main.centerOn(base.x, base.y + 3 * size)
+            },
+            frameUpdate: (time, delta) => this.frameUpdate(time, delta)
+        })
+        this.online = online
+        this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, (object: Phaser.GameObjects.GameObject) => {
+            if (!(object instanceof Entity)) return
+            online.register(object)
+            this.bindToFaction(object)
+        })
     }
 
     /** The trees, gold, sheep and pigs of the map, as the real objects. Each stands in the middle of the
      * cells the generator kept for it (tools/mapgen/random_map.py): its base cell is the bottom middle one,
      * or the bottom left of the two middle ones when it is an even number of cells wide. They have the
      * height level of that cell. They are drawn by where their feet are (feetDepth), and created from the
-     * top of the map down, then left to right, which settles those on the same line. */
-    private createMapResources(entities: MapEntity[], size: number) {
+     * top of the map down, then left to right, which settles those on the same line. Returns them in the
+     * order of `entities`. */
+    private createMapResources(entities: MapEntity[], size: number): Resource[] {
         const foot = (item: MapEntity) => ({ x: item.x * size + (item.dx ?? 0), y: item.y * size + (item.dy ?? 0) })
         const ordered = [...entities].sort((a, b) => foot(a).y - foot(b).y || foot(a).x - foot(b).x)
+        const created = new Map<MapEntity, Resource>()
         for(const item of ordered){
             const width = item.type === "tree" ? 2 : item.type === "gold" ? GOLD_WIDTH[item.variant ?? 0] : 1
             const x = (item.x + (width % 2 === 0 ? 1 : 0.5)) * size
@@ -305,7 +404,9 @@ export class GameScene extends Scene {
             // Sprites are centred: lift it so that its feet are on the base cell.
             resource.setPosition(x + (item.dx ?? 0), bottom - resource.getHeight() / 2 + (item.dy ?? 0))
             resource.setDepth(this.feetDepth(foot(item).y + size))
+            created.set(item, resource)
         }
+        return entities.map(item => created.get(item)!)
     }
 
     /** The old field without a map (?map=none), with one of nearly everything. */

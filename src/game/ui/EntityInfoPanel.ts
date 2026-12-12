@@ -1,3 +1,4 @@
+import type { GameScene } from "../scenes/GameScene"
 import { Building } from "../entities/buildings/Building"
 import { Archery } from "../entities/buildings/Archery"
 import { Barracks } from "../entities/buildings/Barracks"
@@ -235,6 +236,12 @@ export class EntityInfoPanel {
             availability: gameState.getTrainingAvailability(spawnable[0]),
             onSpawn: (unitId) => {
                 const unitType = unitId as UnitType
+                // Online the order is played by every page at the same step (see OnlineGame).
+                const online = (building.scene as GameScene | undefined)?.online
+                if (online) {
+                    online.train(building, unitType)
+                    return { success: true, availability: gameState.getTrainingAvailability(unitType) }
+                }
                 const result = building.spawnUnit(unitType)
                 return {
                     success: result instanceof Unit,
