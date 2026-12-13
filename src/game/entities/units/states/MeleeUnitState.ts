@@ -1,5 +1,5 @@
 import * as Phaser from "phaser"
-import { ApproachingTargetState, UseAbilityState } from "./UnitState"
+import { ApproachingTargetState, followPath, UseAbilityState } from "./UnitState"
 import { deterministicInt } from "../../../utils/random"
 import { Unit } from "../Unit"
 import { Entity } from "../../Entity"
@@ -114,7 +114,8 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
         this.targetY = this.target.y
         this.path = this.findNewPath()
         this.pathIndex = this.path.length > 1 ? 1 : 0
-        this.moveToPathPoint()
+        if (this.path.length === 0) return this.unit.changeToIdleState()
+        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
     }
 
     update(): void {
@@ -130,31 +131,14 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
             this.targetY = this.target.y
             this.path = this.findNewPath()
             this.pathIndex = this.path.length > 1 ? 1 : 0
-            this.moveToPathPoint()
         }
-        this.checkReachDesition()
-    }
-
-    private checkReachDesition(){
-        if(this.path.length === 0) return
-        const d = Phaser.Math.Distance.Between(
-            this.path[this.pathIndex].x, 
-            this.path[this.pathIndex].y, 
-            this.unit.x, 
-            this.unit.y
-        )
-        if(d <= 3){
-            const lastIndex = this.path.length - 1
-            if(this.pathIndex >= lastIndex) return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-            this.pathIndex++
-            this.moveToPathPoint()
-        }
-    }
-
-    private moveToPathPoint(){
-        if(this.path.length === 0) return
-        this.unit.faceToward(this.path[this.pathIndex].x)
-        this.unit.moveStraightTo(this.path[this.pathIndex].x, this.path[this.pathIndex].y) 
+        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
+        if (this.pathIndex === -2) {
+            this.path = this.findNewPath()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+            if (this.path.length === 0) this.unit.changeToIdleState()
+        } else if (this.pathIndex === -1)
+            this.unit.changeToIdleState()
     }
 
     private findNewPath(){
@@ -174,7 +158,7 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
         const path = gameScene.gameMap.findPath(
             this.unit.x,
             this.unit.y,
-            destinationX, destinationY
+            destinationX, destinationY, "land", false
         )
         return path
     }

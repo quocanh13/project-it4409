@@ -1,5 +1,5 @@
 import * as Phaser from "phaser"
-import { ApproachingTargetState, UnitState, UseAbilityState } from "./UnitState"
+import { ApproachingTargetState, followPath, UnitState, UseAbilityState } from "./UnitState"
 import { deterministicInt } from "../../../utils/random"
 import { Resource } from "../../resources/Resource"
 import { Pawn } from "../soldiers/Pawn"
@@ -106,6 +106,7 @@ export class PawnUseAbilityState extends UseAbilityState {
             return this.unit.changeToIdleState()
 
         if(this.unit.canUseAbility(this.target)) {
+            this.unit.setVelocity(0, 0)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
             this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
@@ -128,41 +129,31 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
         this.targetX = this.target.x
         this.targetY = this.target.y
         this.path = this.findNewPath()
+        this.pathIndex = this.path.length > 1 ? 1 : 0
+        if (this.path.length === 0) return this.unit.changeToIdleState()
+        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
     }
 
     update(): void {
         if(!this.target.active){
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
         }
+        if (this.unit.isTargetInRange(this.target))
+            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
 
         if(this.targetX != this.target.x || this.targetY != this.target.y){
             this.targetX = this.target.x
             this.targetY = this.target.y
             this.path = this.findNewPath()
-            this.pathIndex = 0
-            this.moveToPathPoint()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
         }
-        this.checkReachDesition()
-    }
-
-    private checkReachDesition(){
-        const d = Phaser.Math.Distance.Between(
-            this.path[this.pathIndex].x, 
-            this.path[this.pathIndex].y, 
-            this.unit.x, 
-            this.unit.y
-        )
-        if(d <= 6){
-            const lastIndex = this.path.length - 1
-            if(this.pathIndex >= lastIndex) return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-            this.pathIndex++
-            this.moveToPathPoint()
-        }
-    }
-
-    private moveToPathPoint(){
-        this.unit.faceToward(this.path[this.pathIndex].x)
-        this.unit.moveStraightTo(this.path[this.pathIndex].x, this.path[this.pathIndex].y) 
+        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
+        if (this.pathIndex === -2) {
+            this.path = this.findNewPath()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+            if (this.path.length === 0) this.unit.changeToIdleState()
+        } else if (this.pathIndex === -1)
+            this.unit.changeToIdleState()
     }
 
     private findNewPath(){
@@ -178,7 +169,7 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
         const path = gameScene.gameMap.findPath(
             this.unit.x,
             this.unit.y,
-            destinationX, destinationY
+            destinationX, destinationY, "land", false
         )
         return path
     }
@@ -187,6 +178,8 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
 export class PawnCarryingResourceState implements UnitState {
     private castleX: number
     private castleY: number
+    private dropoffX: number
+    private dropoffY: number
     private path: PathPoint[] = []
     private pathIndex = 0
 
@@ -202,13 +195,16 @@ export class PawnCarryingResourceState implements UnitState {
         this.castleX = castle.x
         this.castleY = castle.y
         this.path = this.findNewPath()
+        const dropoff = this.path[this.path.length - 1]
+        this.dropoffX = dropoff?.x ?? this.unit.x
+        this.dropoffY = dropoff?.y ?? this.unit.y
         this.pathIndex = this.path.length > 1 ? 1 : 0
-        this.moveToPathPoint()
+        if (this.path.length === 0) return this.unit.changeToIdleState()
+        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
     }
     update(){
-        const body = this.unit.body as Phaser.Physics.Arcade.Body
-        const distance = Phaser.Math.Distance.Between(body.center.x, body.center.y, this.castleX, this.castleY)
-        if(distance <= 10){
+        const distance = Phaser.Math.Distance.Between(this.unit.x, this.unit.y, this.dropoffX, this.dropoffY)
+        if(distance <= Math.max(10, this.unit.getSpeed() * this.unit.scene.game.loop.delta / 1000 + 1)){
             const gameScene = this.unit.scene as GameScene
             let resouceType: ResourceType
             if(this.target instanceof Gold) resouceType = "GOLD"
@@ -219,24 +215,15 @@ export class PawnCarryingResourceState implements UnitState {
             this.unit.changeToUseAbilityState(this.target)
             return
         }
-        this.checkReachDestination()
-    }
-
-    private checkReachDestination(){
-        if(this.path.length === 0) return
-        const point = this.path[this.pathIndex]
-        const d = Phaser.Math.Distance.Between(point.x, point.y, this.unit.x, this.unit.y)
-        if(d > 3) return
-        if(this.pathIndex >= this.path.length - 1) return
-        this.pathIndex++
-        this.moveToPathPoint()
-    }
-
-    private moveToPathPoint(){
-        if(this.path.length === 0) return
-        const point = this.path[this.pathIndex]
-        this.unit.faceToward(point.x)
-        this.unit.moveStraightTo(point.x, point.y)
+        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
+        if (this.pathIndex === -2) {
+            this.path = this.findNewPath()
+            const dropoff = this.path[this.path.length - 1]
+            if (!dropoff) return this.unit.changeToIdleState()
+            this.dropoffX = dropoff.x
+            this.dropoffY = dropoff.y
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+        }
     }
 
     private findNewPath(){
@@ -245,7 +232,7 @@ export class PawnCarryingResourceState implements UnitState {
             this.unit.x,
             this.unit.y,
             this.castleX, this.castleY,
-            this.unit.getMovementLayer()
+            this.unit.getMovementLayer(), false
         )
     }
 

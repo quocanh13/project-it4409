@@ -83,6 +83,7 @@ export class MonkUseAbilityState extends UseAbilityState{
             return this.unit.changeToIdleState()
 
         if(this.unit.canUseAbility(this.target)) {
+            this.unit.setVelocity(0, 0)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
             this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)

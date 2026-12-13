@@ -35,6 +35,7 @@ interface Shove {
  */
 export class UnitCollision {
     private readonly cells = new Map<number, Shove[]>()
+    private readonly lastPositions = new WeakMap<Unit, { x: number, y: number }>()
 
     constructor(
         scene: Phaser.Scene,
@@ -50,7 +51,11 @@ export class UnitCollision {
         const map = this.getMap()
         if (!map) return
         const shoves = this.collect(map)
-        if (shoves.length < 2) return
+        this.keepOutOfObjects(map, shoves)
+        if (shoves.length < 2) {
+            this.rememberPositions(shoves)
+            return
+        }
         const bucket = map.cellSize * 2
         this.cells.clear()
         let maxRadius = 0
@@ -80,6 +85,29 @@ export class UnitCollision {
         }
         const limit = MAX_SHOVE_SPEED * Math.min(delta, 100) / 1000
         for (const shove of shoves) this.apply(map, shove, limit)
+        this.rememberPositions(shoves)
+    }
+
+    private keepOutOfObjects(map: GameMap, shoves: Shove[]): void {
+        for (const shove of shoves) {
+            const layer = shove.unit.getMovementLayer()
+            if (!layer || !shove.moving) continue
+            const previous = this.lastPositions.get(shove.unit)
+            if (!previous || map.canMoveSegment(previous.x, previous.y, shove.unit.x, shove.unit.y, layer)) continue
+            const body = shove.unit.body as Phaser.Physics.Arcade.Body
+            shove.unit.setPosition(previous.x, previous.y)
+            body.updateFromGameObject()
+            shove.unit.setVelocity(0, 0)
+            shove.x = body.center.x
+            shove.y = body.center.y
+            shove.vx = shove.vy = 0
+            shove.moving = false
+        }
+    }
+
+    private rememberPositions(shoves: Shove[]): void {
+        for (const shove of shoves)
+            this.lastPositions.set(shove.unit, { x: shove.unit.x, y: shove.unit.y })
     }
 
     private collect(map: GameMap): Shove[] {

@@ -1,6 +1,6 @@
 import * as Phaser from "phaser"
 import { Entity } from "../../Entity";
-import { ApproachingTargetState, UnitState, UseAbilityState } from "./UnitState";
+import { ApproachingTargetState, followPath, UnitState, UseAbilityState } from "./UnitState";
 import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
@@ -16,7 +16,8 @@ export class RangedUnitApproachTargetState extends ApproachingTargetState{
         this.targetY = this.target.y
         this.path = this.findNewPath()
         this.pathIndex = this.path.length > 1 ? 1 : 0
-        this.moveToPathPoint()
+        if (this.path.length === 0) return this.unit.changeToIdleState()
+        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
     }
     update(): void {
         if(!this.target.active)
@@ -27,31 +28,18 @@ export class RangedUnitApproachTargetState extends ApproachingTargetState{
             this.targetY = this.target.y
             this.path = this.findNewPath()
             this.pathIndex = this.path.length > 1 ? 1 : 0
-            this.moveToPathPoint()
         }
 
-        const d = Phaser.Math.Distance.Between(this.target.x, this.target.y, this.unit.x, this.unit.y)
-        if(d <= this.unit.getUseAbilityRange()*0.9)
+        if (this.unit.isTargetInRange(this.target))
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
 
-        this.checkReachDestination()
-    }
-
-    private checkReachDestination(){
-        if(this.path.length === 0) return
-        const point = this.path[this.pathIndex]
-        const d = Phaser.Math.Distance.Between(point.x, point.y, this.unit.x, this.unit.y)
-        if(d > 3) return
-        if(this.pathIndex >= this.path.length - 1) return
-        this.pathIndex++
-        this.moveToPathPoint()
-    }
-
-    private moveToPathPoint(){
-        if(this.path.length === 0) return
-        const point = this.path[this.pathIndex]
-        this.unit.faceToward(point.x)
-        this.unit.moveStraightTo(point.x, point.y)
+        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
+        if (this.pathIndex === -2) {
+            this.path = this.findNewPath()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+            if (this.path.length === 0) this.unit.changeToIdleState()
+        } else if (this.pathIndex === -1)
+            this.unit.changeToIdleState()
     }
 
     private findNewPath(){
@@ -62,7 +50,7 @@ export class RangedUnitApproachTargetState extends ApproachingTargetState{
             this.unit.x,
             this.unit.y,
             destinationX, destinationY,
-            this.unit.getMovementLayer()
+            this.unit.getMovementLayer(), false
         )
     }
 }
@@ -162,6 +150,7 @@ export class RangedUseAbilityState extends UseAbilityState{
             return this.unit.changeToIdleState()
 
         if(this.unit.canUseAbility(this.target)) {
+            this.unit.setVelocity(0, 0)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
 
@@ -221,7 +210,7 @@ export class OnRangedBuildingState implements UnitState{
         this.rangedUnit.onRangedBuildingPostion = onRangedBuildingPostion
         this.rangedBuilding.addUnit(this.rangedUnit)
     }
-    update(time?: number, delta?: number): void {
+    update(): void {
 
     }
 

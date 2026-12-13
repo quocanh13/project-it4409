@@ -42,10 +42,10 @@ export function hasLineOfSight(grid: NavGrid, a: number, b: number): boolean {
 
 /**
  * How far (in cells) a straight move may drift sideways from the line between two waypoint centres and
- * still only touch open cells. A unit turns towards the next waypoint as soon as it is within a few
- * pixels of the current one (UnitState: 6 px = 0.19 cell), so its real line is shifted by that much.
+ * still only touch open cells. Keep almost half a cell clear so units do not clip a building's
+ * footprint while turning near a waypoint.
  */
-export const SMOOTHING_MARGIN = 0.25
+export const SMOOTHING_MARGIN = 0.45
 
 /**
  * True if the segment between two points (in cell units: cell (x, y) spans [x, x + 1) x [y, y + 1)) only

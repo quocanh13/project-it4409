@@ -12,6 +12,40 @@ export interface UnitState {
     exit(): void
 }
 
+/** Follow a path without stepping past short waypoints. -1 means arrived; -2 means replan. */
+export function followPath(unit: Unit, path: PathPoint[], index: number): number {
+    if (path.length === 0) {
+        unit.setVelocity(0, 0)
+        return -2
+    }
+    if (index < 0) index = path.length - 1
+    const step = unit.getSpeed() * unit.scene.game.loop.delta / 1000
+    while (index < path.length) {
+        const point = path[index]
+        if (Phaser.Math.Distance.Between(unit.x, unit.y, point.x, point.y) > Math.max(3, step + 1)) break
+        index++
+    }
+    if (index >= path.length) {
+        unit.setVelocity(0, 0)
+        return -1
+    }
+    const point = path[index]
+    const layer = unit.getMovementLayer()
+    if (layer) {
+        const distance = Phaser.Math.Distance.Between(unit.x, unit.y, point.x, point.y)
+        const probe = Math.min(distance, Math.max(8, step * 2))
+        const x = distance ? unit.x + (point.x - unit.x) * probe / distance : unit.x
+        const y = distance ? unit.y + (point.y - unit.y) * probe / distance : unit.y
+        if (!(unit.scene as GameScene).gameMap.canMoveSegment(unit.x, unit.y, x, y, layer)) {
+            unit.setVelocity(0, 0)
+            return -2
+        }
+    }
+    unit.faceToward(point.x)
+    unit.moveStraightTo(point.x, point.y)
+    return index
+}
+
 export class IdleState implements UnitState {
     constructor(private unit: Unit) {}
     enter(){ 
@@ -34,24 +68,45 @@ export class MoveState implements UnitState {
     ) {}
     enter(){ 
         const gameScene = this.unit.scene as GameScene
-        this.path = gameScene.gameMap.findPath(
+        this.path = this.unit.getMovementLayer() === undefined
+            ? [{ x: this.unit.x, y: this.unit.y, altitudeLevel: 0 }, { x: this.x, y: this.y, altitudeLevel: 0 }]
+            : gameScene.gameMap.findPath(
             this.unit.x,
             this.unit.y,
             this.x,
-            this.y
+            this.y,
+            this.unit.getMovementLayer(),
+            false
         )
         if(this.path.length == 0) return this.unit.changeToIdleState()
-        this.unit.faceToward(this.path[0].x)
-        this.unit.moveStraightTo(this.path[0].x, this.path[0].y) 
-        console.log(this.path)
+        // findPath includes the unit's current position as its first point. Starting there
+        // briefly stops the unit on every new order, which is noticeable with rapid clicks.
+        this.pathIndex = this.path.length > 1 ? 1 : 0
+        const next = this.path[this.pathIndex]
+        this.unit.faceToward(next.x)
+        this.unit.moveStraightTo(next.x, next.y)
     }
 
     update(){
-        const body = this.unit.body as Phaser.Physics.Arcade.Body
         const pathPoint = this.path[this.pathIndex]
-        const distance = Phaser.Math.Distance.Between(body.center.x, body.center.y, pathPoint.x, pathPoint.y)
-
-        if(distance <= 3){
+        const distance = Phaser.Math.Distance.Between(this.unit.x, this.unit.y, pathPoint.x, pathPoint.y)
+        // Accept a waypoint within one frame's travel, so a fast unit cannot step past it.
+        const frameStep = this.unit.getSpeed() * this.unit.scene.game.loop.delta / 1000
+        const map = (this.unit.scene as GameScene).gameMap
+        const probe = Math.min(distance, Math.max(8, frameStep * 2))
+        const probeX = distance > 0 ? this.unit.x + (pathPoint.x - this.unit.x) * probe / distance : this.unit.x
+        const probeY = distance > 0 ? this.unit.y + (pathPoint.y - this.unit.y) * probe / distance : this.unit.y
+        const layer = this.unit.getMovementLayer()
+        if (layer && !map.canMoveSegment(this.unit.x, this.unit.y, probeX, probeY, layer)) {
+            this.path = map.findPath(this.unit.x, this.unit.y, this.x, this.y, layer, false)
+            if (this.path.length === 0) return this.unit.changeToIdleState()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+            const next = this.path[this.pathIndex]
+            this.unit.faceToward(next.x)
+            this.unit.moveStraightTo(next.x, next.y)
+            return
+        }
+        if(distance <= Math.max(3, frameStep + 1)){
             if(this.pathIndex == this.path.length - 1){
                 if(this.onMoveComplete)
                     this.onMoveComplete(this.unit)
@@ -62,7 +117,7 @@ export class MoveState implements UnitState {
                 this.unit.faceToward(this.path[this.pathIndex].x)
                 this.unit.moveStraightTo(this.path[this.pathIndex].x, this.path[this.pathIndex].y) 
             }
-        }
+        } else this.unit.moveTo(pathPoint.x, pathPoint.y)
     }
 
     exit(): void {
@@ -150,7 +205,7 @@ export class OnBoatState implements UnitState {
         this.unit.setDepth(position.depth)
     }
 
-    update(time?: number, delta?: number): void {
+    update(): void {
 
     }
     exit(): void {

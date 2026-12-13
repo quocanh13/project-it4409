@@ -16,8 +16,9 @@ import type { GameScene } from "./GameScene";
 const ZOOM_STEP = 0.1
 /** How close (ms) two clicks on the same entity must be to count as a double click. */
 const DOUBLE_CLICK_MS = 300
-/** How far (screen px) a left-button drag must go before it selects units instead of being a click. */
-const BOX_SELECT_MIN_DRAG = 4
+/** Ignore small cursor drift during a quick click before starting a selection box. */
+const BOX_SELECT_MIN_DRAG = 12
+const BOX_SELECT_MIN_HOLD_MS = 120
 /** Depth of the selection rectangle, above everything else in the world. */
 const BOX_SELECT_DEPTH = 10000
 /** Distance (px) between the places of units that are sent somewhere together. */
@@ -29,6 +30,7 @@ interface LeftGesture {
     entity?: Entity
     startScreenX: number
     startScreenY: number
+    startTime: number
 }
 
 interface BoxSelect {
@@ -38,7 +40,7 @@ interface BoxSelect {
 }
 
 export class GameController{
-    /** The own units that right clicks give orders to. */
+    /** Own units kept selected until the player changes or cancels the selection. */
     private selectedUnits: Unit[] = []
     private hpBarEntity?: Entity
     private focus?: Unit
@@ -127,9 +129,7 @@ export class GameController{
             return
         }
         if (!this.boxSelect) {
-            const moved = Math.abs(pointer.x - gesture.startScreenX) > BOX_SELECT_MIN_DRAG ||
-                Math.abs(pointer.y - gesture.startScreenY) > BOX_SELECT_MIN_DRAG
-            if (!moved) return
+            if (!this.isBoxDrag(gesture, pointer)) return
             this.hideEntityDetails()
             this.boxSelect = {
                 startScreenX: gesture.startScreenX,
@@ -138,6 +138,12 @@ export class GameController{
             }
         }
         this.drawBox(this.boxSelect, pointer)
+    }
+
+    private isBoxDrag(gesture: LeftGesture, pointer: Phaser.Input.Pointer): boolean {
+        return this.scene.time.now - gesture.startTime >= BOX_SELECT_MIN_HOLD_MS &&
+            Phaser.Math.Distance.Between(pointer.x, pointer.y,
+                gesture.startScreenX, gesture.startScreenY) > BOX_SELECT_MIN_DRAG
     }
 
     private handleZoom(deltaY: number){
@@ -168,7 +174,8 @@ export class GameController{
         this.leftGesture = {
             entity,
             startScreenX: pointer.x,
-            startScreenY: pointer.y
+            startScreenY: pointer.y,
+            startTime: this.scene.time.now
         }
     }
 
@@ -205,10 +212,10 @@ export class GameController{
         }
 
         const box = this.boxSelect
-        if (box) {
-            this.boxSelect = undefined
-            box.graphics.destroy()
-            this.selectUnitsInBox(box, pointer)
+        this.boxSelect = undefined
+        box?.graphics.destroy()
+        if (this.isBoxDrag(gesture, pointer)) {
+            this.selectUnitsInBox(box ?? gesture, pointer)
             return
         }
 
@@ -217,12 +224,16 @@ export class GameController{
             return
         }
 
-        // A left click on the ground moves every selected unit there, then cancels the selection.
+        this.issueGroundMove(pointer)
+    }
+
+    /** Apply the newest destination when a ground click ends without turning into a drag. */
+    private issueGroundMove(pointer: Phaser.Input.Pointer) {
         this.lastClick = undefined
         const selected = this.activeSelection()
         if (selected.length > 0) {
             this.moveGroup(selected, pointer.worldX, pointer.worldY)
-            this.cancelSelection()
+            this.showCommandClick(pointer.worldX, pointer.worldY)
         }
         this.hideEntityDetails()
     }
@@ -246,7 +257,37 @@ export class GameController{
         }
     }
 
-    private selectUnitsInBox(box: BoxSelect, pointer: Phaser.Input.Pointer){
+    /** Four inward arrows confirm an order at the clicked point, like an RTS move marker. */
+    private showCommandClick(x: number, y: number) {
+        const marker = this.scene.add.graphics().setDepth(BOX_SELECT_DEPTH)
+        const zoom = this.scene.cameras.main.zoom
+        const size = 1 / zoom
+        const arrows = [
+            [0, -7, -6, -18, 6, -18],
+            [7, 0, 18, -6, 18, 6],
+            [0, 7, 6, 18, -6, 18],
+            [-7, 0, -18, 6, -18, -6],
+        ]
+        for (const [tipX, tipY, backAX, backAY, backBX, backBY] of arrows) {
+            marker.fillStyle(0x3a1720, 0.85)
+            marker.fillTriangle(tipX * size, tipY * size,
+                backAX * size * 1.14, backAY * size * 1.14,
+                backBX * size * 1.14, backBY * size * 1.14)
+            marker.fillStyle(0xff5a48, 1)
+            marker.fillTriangle(tipX * size, tipY * size,
+                backAX * size, backAY * size,
+                backBX * size, backBY * size)
+        }
+        marker.fillStyle(0xffdfb0, 1)
+        marker.fillCircle(0, 0, 2.5 * size)
+        marker.setPosition(x, y)
+        marker.setScale(1.5)
+        this.scene.tweens.add({ targets: marker, alpha: 0, scale: 0.8, delay: 150, duration: 950,
+            ease: 'Cubic.easeOut',
+            onComplete: () => marker.destroy() })
+    }
+
+    private selectUnitsInBox(box: Pick<LeftGesture, 'startScreenX' | 'startScreenY'>, pointer: Phaser.Input.Pointer){
         const camera = this.scene.cameras.main
         const start = camera.getWorldPoint(box.startScreenX, box.startScreenY)
         const rectangle = new Phaser.Geom.Rectangle(
@@ -364,8 +405,8 @@ export class GameController{
 
     // ---------------------------------------------------------------- left click on an entity
     /**
-     * With units selected, a left click makes all of them target the entity and then cancels the
-     * selection. With nothing selected, a single click selects an own unit and a double click
+     * With units selected, a left click targets another entity while retaining the selection.
+     * A click on another own unit changes selection. With nothing selected, a double click
      * shows the HP bar and the info panel.
      */
     private clickEntity(entity: Entity){
@@ -379,19 +420,20 @@ export class GameController{
         this.lastClick = { entity, time: now }
 
         const selected = this.activeSelection()
+        const gameScene = this.scene as GameScene
+        if (entity instanceof Unit && entity.factionId === gameScene.gameState.factionId) {
+            if (!selected.includes(entity)) this.setSelection([entity])
+            this.hideEntityDetails()
+            return
+        }
         if (selected.length > 0) {
-            // Never use an ability on a unit that is part of the selection.
-            if (!(entity instanceof Unit && selected.includes(entity)))
-                for (const unit of selected) unit.onClick(entity)
-            this.cancelSelection()
+            for (const unit of selected) unit.onClick(entity)
+            this.showCommandClick(entity.x, entity.y)
             this.hideEntityDetails()
             return
         }
 
         this.hideEntityDetails()
-        const gameScene = this.scene as GameScene
-        if (entity instanceof Unit && entity.factionId === gameScene.gameState.factionId)
-            this.setSelection([entity])
     }
 
     // ---------------------------------------------------------------- selection helpers

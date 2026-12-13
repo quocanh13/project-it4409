@@ -8,6 +8,8 @@ import { Entity } from "../entities/Entity"
 import { Building } from "../entities/buildings/Building"
 import { Gold } from "../entities/resources/Gold"
 import { Tree } from "../entities/resources/Tree"
+import { Sheep } from "../entities/resources/Sheep"
+import { Pig } from "../entities/resources/Pig"
 import { Resource } from "../entities/resources/Resource"
 import { Unit } from "../entities/units/Unit"
 import { FlyingUnit } from "../entities/units/FlyingUnit"
@@ -42,6 +44,8 @@ export const FLAT_CELL_SIZE = 32
 const BUILDING_FOOTPRINT = { width: 0.9, height: 0.45, padding: 8 }
 const GOLD_FOOTPRINT = { width: 0.85, height: 0.5, padding: 4 }
 const TREE_FOOTPRINT = { width: 0.35, height: 0.18, padding: 0 }
+const TREE_WALK_FOOTPRINT = { width: 0.45, height: 0.2, padding: 4 }
+const ANIMAL_FOOTPRINT = { width: 0.65, height: 0.3, padding: 3 }
 /** How often (ms) the obstacles are brought up to date with the buildings and gold that exist. */
 const SYNC_INTERVAL = 250
 
@@ -64,11 +68,11 @@ interface Footprint {
  * |------------------------------|----------------|----------------|
  * | terrain of another height    | yes (stairs only) | yes         |
  * | Building, Gold               | yes            | yes            |
- * | Tree, Sheep, Pig             | no             | yes            |
+ * | Tree, Sheep, Pig             | yes            | yes            |
  * | Unit                         | no             | yes            |
  * | decoration                   | no             | no             |
  *
- * Buildings and gold register themselves here from the scene (syncObstacles), the entities know nothing of
+ * Buildings and resources register themselves here from the scene (syncObstacles), the entities know nothing of
  * the map. Positions are in world pixels.
  */
 export class GameMap {
@@ -77,7 +81,7 @@ export class GameMap {
     private readonly layers: Record<MovementLayer, { grid: NavGrid, pathfinder: Pathfinder }>
     /** 1 where the terrain itself lets a unit on land stand. */
     private readonly terrain: Uint8Array
-    /** The cells blocked by every building and gold that exists. */
+    /** The cells blocked by buildings and solid resources. */
     private readonly obstacles = new Map<Entity, number[]>()
     /** Number of obstacles on each cell. */
     private readonly blockers: Uint16Array
@@ -162,21 +166,28 @@ export class GameMap {
      * destination, or, when that cannot be reached (water, a cliff, another island), the centre of the closest
      * cell that can. Empty when the unit cannot move at all.
      *
-     * An obstacle that the start or the destination lies in does not block this path: a unit can walk out of
-     * the building it comes from, and into the building it was sent to.
+     * An obstacle containing the start is opened temporarily so a unit can walk out. Ability paths may also
+     * open their target's footprint; ordinary movement chooses a reachable point outside it.
      */
-    findPath(x0: number, y0: number, x1: number, y1: number, layer: MovementLayer = "land"): PathPoint[] {
+    findPath(x0: number, y0: number, x1: number, y1: number,
+        layer: MovementLayer = "land", allowBlockedGoal = true): PathPoint[] {
         const { grid, pathfinder } = this.layers[layer]
         const from = this.cellAt(x0, y0)
         const to = this.cellAt(x1, y1)
+        // A movement order stops outside an occupied destination; ability paths may still
+        // approach their target through its temporarily opened footprint.
+        const requestedGoal = !allowBlockedGoal && grid.walkable[to] === 0
+            ? grid.nearestWalkable(to) : to
+        if (requestedGoal === NONE) return []
         const entered = layer === "land"
-            ? [...this.obstacles.values()].filter(cells => cells.includes(from) || cells.includes(to))
+            ? [...this.obstacles.values()].filter(cells =>
+                cells.includes(from) || (allowBlockedGoal && cells.includes(to)))
             : []
         for (const cells of entered) this.count(cells, -1)
         try {
             const start = grid.nearestWalkable(from)
             if (start === NONE) return []
-            const goal = grid.nearestReachable(start, to)
+            const goal = grid.nearestReachable(start, requestedGoal)
             if (goal === NONE) return []
             const path = pathfinder.jps(start, goal)
             if (path.cells.length === 0) return []
@@ -199,17 +210,21 @@ export class GameMap {
     /**
      * `count` places around (x, y) for units that were sent there together, so that they do not end up on one
      * spot: a square grid `spacing` apart, nearest first. Only places a unit can walk straight to from (x, y)
-     * are used (same height level, nothing in between). Fewer than `count` places are filled up with (x, y),
-     * and so is everything when (x, y) itself is not open. Without a layer (flying units) all of the map is open.
+     * are used (same height level, nothing in between). A blocked click is moved to the nearest open cell
+     * before formation slots are calculated. Without a layer (flying units) all of the map is open.
      */
     formationAround(x: number, y: number, count: number, spacing: number, layer?: MovementLayer): { x: number, y: number }[] {
         const grid = layer ? this.layers[layer].grid : undefined
-        const level = grid ? grid.level[this.cellAt(x, y)] : 0
+        const cell = this.cellAt(x, y)
+        const anchor = grid ? grid.nearestOpen(cell) : cell
+        if (anchor === NONE) return Array.from({ length: count }, () => ({ x, y }))
+        if (grid && anchor !== cell) ({ x, y } = this.cellToWorld(anchor % this.width, Math.floor(anchor / this.width)))
+        const level = grid ? grid.level[anchor] : 0
         const open = (px: number, py: number) => {
             if (px < 0 || py < 0 || px >= this.widthInPixels || py >= this.heightInPixels) return false
             return !grid || segmentIsClear(grid, x / this.cellSize, y / this.cellSize, px / this.cellSize, py / this.cellSize, level)
         }
-        const rings = Math.ceil(Math.sqrt(count)) + 1
+        const rings = Math.ceil(Math.sqrt(count)) + 3
         const places: { x: number, y: number, distance: number }[] = []
         for (let row = -rings; row <= rings; row++) {
             for (let column = -rings; column <= rings; column++) {
@@ -221,6 +236,26 @@ export class GameMap {
         return Array.from({ length: count }, (_, i) => places[i] ? { x: places[i].x, y: places[i].y } : { x, y })
     }
 
+    /** Whether a moving unit stays on its terrain layer and outside solid objects. */
+    canMoveSegment(x0: number, y0: number, x1: number, y1: number, layer: MovementLayer): boolean {
+        if (x1 < 0 || y1 < 0 || x1 >= this.widthInPixels || y1 >= this.heightInPixels) return false
+        const grid = this.layers[layer].grid
+        const from = this.cellAt(x0, y0)
+        const to = this.cellAt(x1, y1)
+        if (this.blockers[from] > 0 && layer === "land")
+            return grid.walkable[to] === 1 || to === from
+        if (grid.isStairTop(from) || grid.isStairTop(to)) {
+            if (from === to) return grid.walkable[to] === 1
+            const adjacent = new Int32Array(10)
+            const costs = new Float64Array(10)
+            const count = grid.neighbors(from, false, adjacent, costs)
+            for (let i = 0; i < count; i++) if (adjacent[i] === to) return true
+            return false
+        }
+        return segmentIsClear(grid, x0 / this.cellSize, y0 / this.cellSize,
+            x1 / this.cellSize, y1 / this.cellSize, grid.level[from])
+    }
+
     /** Whether a short crowd-separation move stays on valid terrain and avoids registered obstacles. */
     canShove(x0: number, y0: number, x1: number, y1: number, layer?: MovementLayer): boolean {
         if (!layer) return x1 >= 0 && y1 >= 0 && x1 < this.widthInPixels && y1 < this.heightInPixels
@@ -229,6 +264,20 @@ export class GameMap {
         const destination = this.cellAt(x1, y1)
         if (!grid.isOpen(destination, grid.level[destination])) return false
         return segmentIsClear(grid, x0 / this.cellSize, y0 / this.cellSize, x1 / this.cellSize, y1 / this.cellSize, grid.level[destination])
+    }
+
+    /** True when a movement segment enters a registered building or solid resource. */
+    crossesObject(x0: number, y0: number, x1: number, y1: number): boolean {
+        // A unit spawned inside an object must still be able to leave it.
+        if (this.blockers[this.cellAt(x0, y0)] > 0) return false
+        const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (this.cellSize / 3)))
+        for (let step = 1; step <= steps; step++) {
+            const x = x0 + (x1 - x0) * step / steps
+            const y = y0 + (y1 - y0) * step / steps
+            if (x < 0 || y < 0 || x >= this.widthInPixels || y >= this.heightInPixels) return true
+            if (this.blockers[this.cellAt(x, y)] > 0) return true
+        }
+        return false
     }
 
     // ---------------------------------------------------------------- placing
@@ -273,7 +322,7 @@ export class GameMap {
     }
 
     // ---------------------------------------------------------------- obstacles
-    /** Registers the buildings and gold that appeared and frees the cells of those that are gone. Call it
+    /** Registers the solid objects that appeared and frees the cells of those that are gone. Call it
      * every frame; it only works a few times a second (or at once with `force`). */
     syncObstacles(time: number, force = false): void {
         if (!force && time < this.nextSync) return
@@ -291,8 +340,11 @@ export class GameMap {
         }
         for (const faction of gamePhysics.factions)
             if (faction) for (const building of faction.buildings.getChildren()) register(building as Building, BUILDING_FOOTPRINT)
-        for (const resource of gamePhysics.resources.getChildren())
+        for (const resource of gamePhysics.resources.getChildren()) {
             if (resource instanceof Gold) register(resource, GOLD_FOOTPRINT)
+            else if (resource instanceof Tree) register(resource, TREE_WALK_FOOTPRINT)
+            else if (resource instanceof Sheep || resource instanceof Pig) register(resource, ANIMAL_FOOTPRINT)
+        }
     }
 
     /** Blocks every cell the area covers by at least a third of a cell in both directions (at least the cell

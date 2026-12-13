@@ -15,6 +15,7 @@ import { RangedUnit } from '../entities/units/RangedUnit';
 import { Unit } from '../entities/units/Unit';
 import { MapEffects } from '../effects/MapEffects';
 import { TreeFade } from '../effects/TreeFade';
+import { BuildingFade } from '../effects/BuildingFade';
 import { UnitLoader } from '../loaders/unit';
 import { TerrainLoader } from '../loaders/terrain';
 import { BuildingLoader } from '../loaders/building';
@@ -94,6 +95,7 @@ export class GameScene extends Scene {
     private effects?: MapEffects
     /** Trees turn see-through when a unit is behind them, on a map. */
     private treeFade?: TreeFade
+    private buildingFade?: BuildingFade
     /** Which resource layout of the map is played, and how many it has (see getLayoutIndex). */
     layout = { index: 0, count: 1 }
     /** Camera controls and the minimap, on a map. */
@@ -143,6 +145,7 @@ export class GameScene extends Scene {
             this.createMapEntities(logic, world)
         }
         else this.createTestField()
+        this.buildingFade = new BuildingFade(this)
         ;(window as unknown as { __gameScene: GameScene }).__gameScene = this
         const session = getMultiplayerSession()
         if (session) {
@@ -161,6 +164,7 @@ export class GameScene extends Scene {
         this.gameMap.syncAltitudes()
         this.sortUnitsByFeet()
         this.treeFade?.update(delta)
+        this.buildingFade?.update(delta)
         this.effects?.update(time, delta)
         this.cameraController?.update(delta)
         this.minimap?.update(this.time.now)
