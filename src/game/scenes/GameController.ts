@@ -242,6 +242,14 @@ export class GameController{
      * get the places further up, so that their ways cross little. Land, water and flying units each spread
      * over the ground that is open to them. */
     private moveGroup(units: Unit[], x: number, y: number) {
+        // Online the order is played by every page at the same step (see OnlineGame).
+        const online = (this.scene as GameScene).online
+        if (online) return online.move(units, x, y)
+        this.executeMove(units, x, y)
+    }
+
+    /** Carries out moveGroup: offline at once, online when the order's turn is played. */
+    executeMove(units: Unit[], x: number, y: number) {
         if (units.length === 1) return units[0].changeToMoveSate(x, y)
         for (const layer of new Set(units.map(unit => unit.getMovementLayer()))) {
             const group = units.filter(unit => unit.getMovementLayer() === layer).sort((a, b) => a.y - b.y)
@@ -357,9 +365,23 @@ export class GameController{
         if (!gameScene.gameMap || !gameScene.gameState) return
         const config = PLACEABLE_BUILDINGS[type]
         if (!this.canPlace(config, x, y)) return
-        if (gameScene.gameState.canBuild(config.properties) !== "OK") return
+        // Online the order is played by every page at the same step (see OnlineGame), which checks again.
+        if (gameScene.online) return gameScene.online.build(type, x, y)
+        this.placeBuilding(type, x, y, gameScene.gameState.factionId)
+    }
 
-        gameScene.gameState.reserveBuilding(config.properties)
+    /** Builds `type` with its feet on (x, y) for a faction, if the ground is free and it can pay: "OK", or
+     * why not. Online it runs as code of that faction (its gameState). */
+    placeBuilding(type: PlaceableBuildingType, x: number, y: number, factionId: number): string {
+        const gameScene = this.scene as GameScene
+        const config = PLACEABLE_BUILDINGS[type]
+        if (!config) return "CANT_BUILD"
+        if (!gameScene.gameMap || !this.canPlace(config, x, y)) return "PLACE"
+        const gameState = gameScene.gameState
+        const missing = gameState.canBuild(config.properties)
+        if (missing !== "OK") return missing
+
+        gameState.reserveBuilding(config.properties)
         const altitudeLevel = gameScene.gameMap.getAltitudeLevelAt(x, y)
         // Sprites are centred: lift the centre so that the feet stand on the clicked point.
         createPlaceableBuilding(
@@ -368,11 +390,12 @@ export class GameController{
             x,
             y - config.size.height / 2,
             altitudeLevel,
-            gameScene.gameState.factionId,
-            getFactionBuildingColor(gameScene.gameState.factionId)
+            factionId,
+            getFactionBuildingColor(factionId)
         )
         // The new building blocks paths at once, not at the next periodic sync.
         gameScene.gameMap.syncObstacles(gameScene.time.now, true)
+        return "OK"
     }
 
     private updatePlacementPreview(pointer: Phaser.Input.Pointer){
@@ -429,6 +452,14 @@ export class GameController{
         if (selected.length > 0) {
             for (const unit of selected) unit.onClick(entity)
             this.showCommandClick(entity.x, entity.y)
+            // Never use an ability on a unit that is part of the selection. Online the order is played by
+            // every page at the same step (see OnlineGame).
+            const online = (this.scene as GameScene).online
+            if (!(entity instanceof Unit && selected.includes(entity))) {
+                if (online) online.target(selected, entity)
+                else for (const unit of selected) unit.onClick(entity)
+            }
+            this.cancelSelection()
             this.hideEntityDetails()
             return
         }
