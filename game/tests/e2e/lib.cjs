@@ -44,6 +44,28 @@ async function destroyOtherCastlesAt(page, turn, keep = 1) {
     }, [turn, keep])
 }
 
+/** Real orders in the match: the player's own units move off (twice, a few turns apart), so the log has turns with
+ * commands. Returns how many units were given the orders. */
+async function orderMoves(page) {
+    const move = (dx, dy) => page.evaluate(([dx, dy]) => {
+        const online = window.__gameScene.online
+        const own = [...online.entities.values()].filter(e => e.active && e.factionId === online.you && typeof e.moveTo === 'function')
+        online.move(own, own[0].x + dx, own[0].y + dy)
+        return own.length
+    }, [dx, dy])
+    const count = await move(160, 96)
+    const turn = await page.evaluate(() => window.__gameScene.online.currentTurn)
+    await page.waitForFunction(turn => window.__gameScene.online.currentTurn >= turn + 8, turn, { timeout: 60_000 })
+    await move(-96, 160)
+    return count
+}
+
+/** A match's stored replay, unzipped. */
+async function storedReplay(id) {
+    const rows = await query('SELECT data FROM match_replays WHERE match_id = ?', [id])
+    return rows.length ? JSON.parse(require('zlib').gunzipSync(rows[0].data).toString()) : null
+}
+
 /** Reads the database the server writes to (with server/'s mysql2). */
 async function query(sql, params = []) {
     const mysql = require(path.join(__dirname, '../../../server/node_modules/mysql2/promise'))
@@ -51,4 +73,4 @@ async function query(sql, params = []) {
     try { return (await connection.query(sql, params))[0] } finally { await connection.end() }
 }
 
-module.exports = { BASE, launch, newPage, check, done, startSoloMatch, destroyOtherCastlesAt, query }
+module.exports = { BASE, launch, newPage, check, done, startSoloMatch, destroyOtherCastlesAt, orderMoves, storedReplay, query }

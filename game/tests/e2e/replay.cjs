@@ -1,22 +1,31 @@
 // A recorded match replays to the same end: the replay's digest at its last turn matches the match's. The viewer
 // is a spectator: no result screen (a banner names the winners), nothing sent to the game server, no new match.
-const { launch, newPage, check, done, startSoloMatch, destroyOtherCastlesAt, query, BASE } = require('./lib.cjs')
+const { launch, newPage, check, done, startSoloMatch, destroyOtherCastlesAt, orderMoves, storedReplay, query, BASE } = require('./lib.cjs')
 
-/** Plays a solo match to its end (every castle but `keep`'s falls), opens its replay from the result screen, and
- * returns the page with the replay's id, the screen the match ended on and the sockets the replay opened. */
-async function recordAndReplay(browser, keep, title) {
+/** Plays a solo match to its end (units are ordered about, then every castle but `keep`'s falls), opens its replay
+ * from the result screen, and returns the page with the replay's id, the screen the match ended on and the sockets
+ * the replay opened. `endFalls`: the replay is given the same fall of the castles (this script's stand-in for a
+ * fight); without it the replay plays the recorded orders alone and the match is never decided. */
+async function recordAndReplay(browser, keep, title, endFalls = true) {
     const page = await newPage(browser)
     const username = 'r' + Date.now().toString(36)
     await page.request.post(BASE + 'api/register', { data: { username, password: 'matkhau123' } })
     await startSoloMatch(page, 'rep' + Date.now().toString(36))
-    const turn = await page.evaluate(() => Math.ceil((window.__gameScene.online.currentTurn + 30) / 10) * 10)
+    const turn = await page.evaluate(() => Math.ceil((window.__gameScene.online.currentTurn + 40) / 10) * 10)
     await destroyOtherCastlesAt(page, turn, keep)
+    const ordered = await orderMoves(page)
+    check(title + ': orders were given to the units', ordered > 0, 'units ' + ordered)
     const replayLink = page.getByRole('link', { name: 'Xem lại' })
     await replayLink.waitFor({ timeout: 120_000 })
     const matchScreen = await page.locator('.match-result h1').innerText()
     const href = await replayLink.getAttribute('href')
     const id = Number(/^\?replay=(\d+)$/.exec(href)?.[1])
     check(title + ': result screen offers the replay', id > 0, href)
+    // The orders are in the stored replay: it is the bundles of the match's log that the replay plays.
+    const stored = await storedReplay(id)
+    const moves = (stored?.turns ?? []).flatMap(([, bundle]) => bundle).filter(([slot, command]) => slot === 1 && command.type === 'move')
+    check(title + ': the stored replay holds the recorded orders', moves.length >= 2 && stored.turns.length >= 2 && stored.end === turn,
+        'turns with commands ' + stored?.turns.length + ', moves ' + moves.length + ', end ' + stored?.end + ' (asked ' + turn + ')')
 
     const matches = (await query('SELECT COUNT(*) AS n FROM matches'))[0].n
     const sockets = []
@@ -24,8 +33,8 @@ async function recordAndReplay(browser, keep, title) {
     await replayLink.click()
     await page.waitForURL(/replay=\d+/)
     await page.waitForFunction(() => window.__gameScene?.online?.started, null, { timeout: 5 * 60_000 })
-    // The same fall of the castles as in the match (this script's stand-in for a fight), then on to the end.
-    await destroyOtherCastlesAt(page, turn, keep)
+    // The same fall of the castles as in the match, then on to the end.
+    if (endFalls) await destroyOtherCastlesAt(page, turn, keep)
     return { page, id, turn, username, matchScreen, matches, sockets }
 }
 
@@ -59,6 +68,7 @@ async function recordAndReplay(browser, keep, title) {
         await page.getByRole('button', { name: 'x8' }).click()
         check('x8 is chosen', (await page.getByRole('button', { name: 'x8' }).getAttribute('aria-pressed')) === 'true')
         await page.locator('.replay-verdict[data-exact="true"]').waitFor({ timeout: 5 * 60_000 })
+        // The digest at the end covers what the recorded orders did: it is the match's own.
         check('replay ends exactly as the match', (await page.locator('.replay-verdict').innerText()).includes('khớp'))
         check('no result screen for a spectator', (await page.locator('.match-result').count()) === 0)
         const banner = await page.locator('.replay-end').innerText()
@@ -88,6 +98,19 @@ async function recordAndReplay(browser, keep, title) {
         check('end banner names the winner (slot 2)', banner.includes('Người chơi 2') && !/Chiến thắng|Thất bại/.test(banner), banner)
         check('no result screen when the viewer\'s side lost', (await page.locator('.match-result').count()) === 0)
         await page.context().close()
+    }
+
+    // A replay that does not come to the match's end (as one of an older version of the game may not): once it has run
+    // past its last turn it says so, instead of staying on its last turn with no word.
+    {
+        const result = await recordAndReplay(browser, 1, 'no end', false)
+        await result.page.getByRole('button', { name: 'x8' }).click()
+        await result.page.locator('.replay-verdict[data-exact="false"]').waitFor({ timeout: 5 * 60_000 })
+        const verdict = await result.page.locator('.replay-verdict').innerText()
+        check('a replay that never reaches a verdict warns', verdict.includes('phiên bản cũ'), verdict)
+        const banner = await result.page.locator('.replay-end').innerText()
+        check('its banner does not name a winner', banner.includes('Không xác định được người thắng'), banner)
+        await result.page.context().close()
     }
     await browser.close()
     done()

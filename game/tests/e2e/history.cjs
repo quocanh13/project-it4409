@@ -71,6 +71,19 @@ async function seedMatch(userId, result, opponent, startedAt) {
     await bare.getByText('Server chưa có cơ sở dữ liệu').waitFor({ timeout: 10_000 })
     check('no database: told so, no login dialog', await bare.getByRole('dialog').count() === 0 && await bare.locator('.history-list').count() === 0)
 
+    // Nothing played yet: "Tạo phòng" opens a new room on the default map, like the menu's button.
+    const fresh = await newPage(browser)
+    await fresh.request.post(BASE + 'api/register', { data: { username: 'e' + Date.now().toString(36), password: 'matkhau123' } })
+    await fresh.goto(BASE + '?history')
+    const create = fresh.getByRole('link', { name: 'Tạo phòng' })
+    await create.waitFor({ timeout: 10_000 })
+    const href = await create.getAttribute('href')
+    check('empty history: "Tạo phòng" links to a new room', /^\?map=ngaunhien3&online=[a-z2-9]{6}$/.test(href), href)
+    await create.click()
+    await fresh.waitForURL(/[?&]online=[a-z2-9]{6}/, { timeout: 10_000 })
+    await fresh.getByRole('button', { name: 'Bắt đầu trận' }).waitFor({ timeout: 5 * 60_000 })
+    check('it opens the room', true === await fresh.getByRole('button', { name: 'Bắt đầu trận' }).isVisible())
+
     // The link on the menu leads here.
     await page.goto(BASE)
     await page.getByRole('button', { name: 'Lịch sử trận' }).click()

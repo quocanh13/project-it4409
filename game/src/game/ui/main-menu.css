@@ -129,6 +129,7 @@
     margin: -.4em 0 .2em; color: #d5ba91; font-size: .85em;
 }
 .main-menu-account[hidden] { display: none; }
+.main-menu-account-error { flex-basis: 100%; text-align: left; }
 .main-menu-hello strong { color: #f8eed9; }
 .main-menu-link {
     padding: .15em .1em; border: 0; background: none; color: #e3b354;

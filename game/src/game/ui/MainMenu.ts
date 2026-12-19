@@ -1,20 +1,13 @@
 import './main-menu.css'
 import { MAP_NAMES } from '../configs/maps'
-import { fillMapSelect } from './mapOptions'
+import { DEFAULT_MAP, fillMapSelect } from './mapOptions'
 import { drawMenuScene } from './menuScene'
-import { api, type User } from '../network/api'
+import { api, errorText, type User } from '../network/api'
 import { openAuthDialog } from './AuthDialog'
-import { element } from './dom'
+import { element, newRoomName } from './dom'
 
-const DEFAULT_MAP = 'ngaunhien3'
 /** The map chosen last time, kept for the next visit. */
 const MAP_KEY = 'menu-map'
-
-/** A room name nobody is likely to have: 6 letters and digits. */
-function newRoomName(): string {
-    const letters = 'abcdefghijkmnpqrstuvwxyz23456789'
-    return Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => letters[byte % letters.length]).join('')
-}
 
 /** What a player types as a room: the characters the server keeps (see server/src/main.ts). */
 const cleanRoomName = (text: string) => text.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24)
@@ -38,17 +31,30 @@ export function showMainMenu(parent: HTMLElement) {
         button.onclick = onClick
         return button
     }
-    const showAccount = (user: User | null) => {
+    /** The account line, `problem` after it. After something the player did the line is drawn anew: its first link
+     * takes the focus (the one that was focused is gone). */
+    const showAccount = (user: User | null, problem?: string, refocus = false) => {
         if (user) {
             const hello = element('span', 'main-menu-hello', 'Xin chào, ')
             hello.append(element('strong', undefined, user.displayName))
             account.replaceChildren(hello,
                 link('Lịch sử trận', () => { window.location.search = '?history' }),
-                link('Đăng xuất', async () => { await api.logout().catch(() => {}); showAccount(null) }))
+                link('Đăng xuất', async () => {
+                    // Still signed in when it failed (the cookie is still there): the line says so.
+                    try { await api.logout() }
+                    catch (failure) { showAccount(user, errorText(failure), true); return }
+                    showAccount(null, undefined, true)
+                }))
         }
         else account.replaceChildren(element('span', 'main-menu-hello', 'Khách'),
-            link('Đăng nhập', async () => showAccount(await openAuthDialog('login'))),
-            link('Đăng ký', async () => showAccount(await openAuthDialog('register'))))
+            link('Đăng nhập', async () => showAccount(await openAuthDialog('login'), undefined, true)),
+            link('Đăng ký', async () => showAccount(await openAuthDialog('register'), undefined, true)))
+        if (problem) {
+            const failure = element('span', 'main-menu-error main-menu-account-error', problem)
+            failure.setAttribute('role', 'alert')
+            account.append(failure)
+        }
+        if (refocus) account.querySelector<HTMLElement>('.main-menu-link')?.focus()
     }
     // Without a database the server has no accounts: the line stays hidden.
     account.hidden = true

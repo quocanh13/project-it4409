@@ -40,6 +40,14 @@ const hasSession = async page => (await page.context().cookies()).some(cookie =>
     await page.reload()
     await hello.waitFor({ timeout: 10_000 })
     check('still signed in after reload', await meStatus(page) === 200)
+    // A logout the server did not do (503): still signed in, and the line says so; focus stays on the line.
+    await page.route('**/api/logout', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"NO_DATABASE"}' }))
+    await page.getByRole('button', { name: 'Đăng xuất' }).click()
+    await page.locator('.main-menu-account-error').waitFor({ timeout: 10_000 })
+    check('failed logout: still shown as signed in, with the error', await hello.isVisible() && await hasSession(page) && await meStatus(page) === 200
+        && (await page.locator('.main-menu-account-error').innerText()).length > 0)
+    check('failed logout: focus is on the account line', await page.evaluate(() => document.activeElement?.classList.contains('main-menu-link')))
+    await page.unroute('**/api/logout')
     await page.getByRole('button', { name: 'Đăng xuất' }).click()
     await page.getByRole('button', { name: 'Đăng nhập' }).waitFor()
     check('logged out', await meStatus(page) === 401 && await hello.count() === 0)

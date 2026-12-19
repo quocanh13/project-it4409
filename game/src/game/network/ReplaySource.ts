@@ -1,8 +1,9 @@
 import type { ServerMessage, TurnSource } from './NetClient'
+import { TICK_MS, TICKS_PER_TURN } from './OnlineGame'
 import type { ReplayData } from './replay'
 
-/** Turns a second at x1, as the server plays them. */
-export const TURNS_PER_S = 10
+/** Turns a second at x1, as the server plays them (10): derived from the page's own tick rate. */
+export const TURNS_PER_S = 1000 / (TICK_MS * TICKS_PER_TURN)
 
 /**
  * A recorded match played back by OnlineGame as if from the server: "start" with every turn's commands at

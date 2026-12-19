@@ -9,6 +9,8 @@
     box-shadow: 0 0 0 2px #2b1d16, 0 10px 24px #0008;
     color: #f8eed9; font: 14px/1.4 "Segoe UI", Arial, sans-serif;
 }
+/* A viewer is no player: faction 0's resources and build menu mean nothing to it. */
+.replay-mode .game-hud { display: none; }
 .replay-button {
     display: inline-flex; align-items: center; min-height: 2.3em; padding: .3em .8em;
     border: 1px solid #b08450; border-radius: 5px; background: #60462d; color: #f8eed9;

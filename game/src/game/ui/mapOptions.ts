@@ -1,5 +1,8 @@
 import { getMapNames, getMapSize, MAP_STYLES } from '../configs/maps'
 
+/** The map the menu offers first, and the one a new room starts on. */
+export const DEFAULT_MAP = 'ngaunhien3'
+
 /** "Đất liền 3 · 144×144" for ngaunhien3. */
 export function mapLabel(name: string): string {
     const size = getMapSize(name)

@@ -1,8 +1,8 @@
 import './history.css'
 import { ApiError, api, errorText, type MatchSummary, type Stats } from '../network/api'
 import { openAuthDialog } from './AuthDialog'
-import { element, formatDuration } from './dom'
-import { mapLabel } from './mapOptions'
+import { element, formatDuration, newRoomName } from './dom'
+import { DEFAULT_MAP, mapLabel } from './mapOptions'
 
 const COLOURS = ['blue', 'red', 'yellow', 'purple']
 const PAGE = 20
@@ -95,7 +95,8 @@ export async function showHistory(parent: HTMLElement): Promise<void> {
             if (!list.children.length) {
                 status.textContent = 'Bạn chưa chơi trận online nào. '
                 const create = element('a', 'history-button history-button-primary', 'Tạo phòng')
-                create.href = window.location.pathname
+                // The menu's "Tạo phòng online": a new room on the default map.
+                create.href = `?${new URLSearchParams({ map: DEFAULT_MAP, online: newRoomName() })}`
                 status.append(create)
             }
         }
