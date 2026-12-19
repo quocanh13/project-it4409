@@ -26,7 +26,7 @@ import { abandonUnfinished, recordEnd, recordStart, type MatchEnd } from "./reco
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d }
 const PORT = +arg("port", process.env.PORT ?? "9400")
-const HOST = arg("host", "127.0.0.1")
+const HOST = arg("host", process.env.HOST ?? "127.0.0.1")
 const ROOT = path.resolve(__dirname, "..")
 const MAPS = path.resolve(ROOT, "../game/public/assets/maps")
 /** The built Phaser game (npm run build-nolog in game/). */

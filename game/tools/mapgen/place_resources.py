@@ -20,7 +20,7 @@ from collections import deque
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import common  # noqa: E402  (shared library, read-only)
+import game.tools.mapgen.common as common  # noqa: E402  (shared library, read-only)
 
 DATA = os.path.join(HERE, "data")
 SEED = 4409

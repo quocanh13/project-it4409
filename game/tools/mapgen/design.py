@@ -21,7 +21,7 @@ from collections import deque
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import common as C  # noqa: E402
+import game.tools.mapgen.common as C  # noqa: E402
 
 W, H = 60, 40
 HALF = W // 2  # left half x in [0, 30) is painted, then mirrored

@@ -50,7 +50,7 @@ from collections import deque
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-import common as C  # noqa: E402  (shared contract, read-only)
+import game.tools.mapgen.common as C  # noqa: E402  (shared contract, read-only)
 
 DIRS4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 

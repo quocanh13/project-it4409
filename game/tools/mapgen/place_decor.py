@@ -15,7 +15,7 @@ from collections import deque
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import common  # noqa: E402
+import game.tools.mapgen.common as common  # noqa: E402
 
 DATA_DIR = os.path.join(HERE, "data")
 FIXED_SEED = 20261114

@@ -8,7 +8,7 @@ import os
 import struct
 import zlib
 
-import common
+import game.tools.mapgen.common as common
 
 SOURCES = {"tilemap_patch_teal": "tilemap_color5", "tilemap_patch_green": "tilemap_color2"}
 

@@ -22,9 +22,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import build  # noqa: E402
-import common as C  # noqa: E402
-import terrain_tools as T  # noqa: E402
+import game.tools.mapgen.build as build  # noqa: E402
+import game.tools.mapgen.common as C  # noqa: E402
+import game.tools.mapgen.terrain_tools as T  # noqa: E402
 
 SMALL = 144
 N = SMALL            # side of the map in cells, see set_size()

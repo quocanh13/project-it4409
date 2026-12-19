@@ -20,8 +20,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import common as C  # noqa: E402
-import terrain_tools as T  # noqa: E402
+import game.tools.mapgen.common as C  # noqa: E402
+import game.tools.mapgen.terrain_tools as T  # noqa: E402
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(HERE))
 VALIDATE = os.path.join(HERE, "validate.py")
