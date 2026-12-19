@@ -1,0 +1,139 @@
+/* The main menu (MainMenu.ts): one wood card on an island drawn from the game's sprites (menuScene.ts). */
+.main-menu, .main-menu * { box-sizing: border-box; }
+.main-menu [hidden] { display: none !important; }
+.main-menu :where(h1, p) { margin: 0; }
+
+.main-menu {
+    --menu-text: #f8eed9;
+    --menu-muted: #d5ba91;
+    --menu-line: #d7ad6940;
+    --menu-gold: #e3b354;
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    overflow-y: auto;
+    background: url("/assets/terrain/tileset/water_background_color.png") center / 64px;
+    color: var(--menu-text);
+    /* The card grows with the window, as the scene does (menuScene.ts). */
+    font: clamp(14px, min(1.15vw, 1.85vh), 21px)/1.5 "Segoe UI", Arial, sans-serif;
+}
+
+.main-menu-scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    image-rendering: pixelated;
+}
+
+.main-menu-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .8em;
+    width: min(27em, 100%);
+    padding: 1.6em 1.85em 1.45em;
+    border: 1px solid #b08450;
+    border-radius: 10px;
+    background:
+        linear-gradient(160deg, #3c2719f2, #1d1511f8),
+        url("/assets/ui elements/ui elements/wood table/woodtable_slots.png") center / 160px;
+    box-shadow: 0 0 0 2px #2b1d16, 0 18px 40px #0008;
+}
+
+.main-menu-header {
+    padding-bottom: .9em;
+    margin-bottom: .25em;
+    border-bottom: 1px solid var(--menu-line);
+    text-align: center;
+}
+.main-menu-title {
+    font: 800 2.35em/1.15 "Segoe UI", Arial, sans-serif;
+    text-shadow: 0 2px 0 #0008;
+}
+.main-menu-kicker {
+    margin-top: .4em;
+    color: var(--menu-gold);
+    font-size: .75em;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.main-menu-field { display: grid; gap: .25em; }
+.main-menu-label { color: var(--menu-muted); font-size: .85em; font-weight: 650; }
+
+.main-menu-input {
+    width: 100%;
+    min-height: 2.8em;
+    padding: .4em .7em;
+    border: 1px solid #b0845090;
+    border-radius: 5px;
+    background: #1f1814;
+    color: var(--menu-text);
+    font: inherit;
+}
+.main-menu-input::placeholder { color: #d5ba9199; }
+
+.main-menu-join { display: flex; gap: .5em; }
+.main-menu-join .main-menu-input { flex: 1 1 auto; min-width: 0; }
+
+.main-menu-error {
+    padding: .4em .7em;
+    border-left: 3px solid #ff9c87;
+    background: #ff9c8714;
+    color: #ffc2b5;
+    font-size: .85em;
+}
+
+/* "hoặc" between two lines. */
+.main-menu-or {
+    display: flex;
+    align-items: center;
+    gap: .7em;
+    color: var(--menu-muted);
+    font-size: .85em;
+}
+.main-menu-or::before, .main-menu-or::after { content: ""; flex: 1; border-top: 1px solid var(--menu-line); }
+
+.main-menu-hint { color: var(--menu-muted); font-size: .8em; text-align: center; }
+
+.main-menu-button {
+    min-height: 2.8em;
+    padding: .5em 1.1em;
+    border: 1px solid #b08450;
+    border-radius: 5px;
+    background: #60462d;
+    color: var(--menu-text);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.main-menu-button:hover { background: #74563a; }
+.main-menu-button-primary {
+    min-height: 3em;
+    border-color: #f0c773;
+    background: linear-gradient(#e0a94f, #b0742c);
+    color: #22160e;
+    font-size: 1.1em;
+}
+.main-menu-button-primary:hover { background: linear-gradient(#ebb862, #c0823a); }
+
+.main-menu :focus-visible { outline: 2px solid #f8eed9; outline-offset: 2px; }
+.main-menu-account {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2em .9em;
+    margin: -.4em 0 .2em; color: #d5ba91; font-size: .85em;
+}
+.main-menu-account[hidden] { display: none; }
+.main-menu-account-error { flex-basis: 100%; text-align: left; }
+.main-menu-hello strong { color: #f8eed9; }
+.main-menu-link {
+    padding: .15em .1em; border: 0; background: none; color: #e3b354;
+    font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.main-menu-link:hover { color: #f0c773; }
+.main-menu-link:focus-visible { outline: 2px solid #f8eed9; outline-offset: 2px; }

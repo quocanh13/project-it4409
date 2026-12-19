@@ -28,8 +28,10 @@ import {
     createBuildingInfo,
     createResourceInfo,
     createUnitInfo,
+    setLiveMeter,
     type BuildingTrainingData,
-    type SpawnUnitData
+    type SpawnUnitData,
+    type TrainingAvailability
 } from "./EntityInfo"
 
 const AVATAR_BASE = import.meta.env.BASE_URL + "assets/ui elements/ui elements/human avatars/"
@@ -125,6 +127,10 @@ function toSpawnUnitData(unitType: UnitType): SpawnUnitData {
 export class EntityInfoPanel {
     private container: HTMLElement
     private currentEntity?: Entity
+    private gameState?: GameState
+    /** What the panel shows now, so refresh() touches the DOM only when a value changed. */
+    private shown = { hp: NaN, maxHp: NaN, remaining: NaN, maximum: NaN, availability: "" }
+    private refreshTraining?: (state: TrainingAvailability) => void
     private onEntityDestroy = () => this.hide()
 
     constructor() {
@@ -150,6 +156,7 @@ export class EntityInfoPanel {
 
         this.detachCurrentEntity()
         this.currentEntity = entity
+        this.gameState = gameState
         entity.once("destroy", this.onEntityDestroy)
 
         const content = this.renderEntity(entity, gameState)
@@ -160,6 +167,42 @@ export class EntityInfoPanel {
 
         this.container.replaceChildren(content)
         this.container.hidden = false
+        this.refresh()
+    }
+
+    /** Called every frame: follows HP, the resource left and, for buildings, what can be trained. */
+    refresh(): void {
+        const entity = this.currentEntity
+        if (!entity || this.container.hidden) return
+        if (!entity.active) {
+            this.hide()
+            return
+        }
+        const hp = Math.max(0, entity.getHp())
+        const maxHp = entity.getMaxHp()
+        if (hp !== this.shown.hp || maxHp !== this.shown.maxHp) {
+            this.shown.hp = hp
+            this.shown.maxHp = maxHp
+            setLiveMeter(this.container, "hp", hp, maxHp)
+        }
+        if (entity instanceof Resource) {
+            const remaining = Math.max(0, entity.getRemainResourceQuantity())
+            const maximum = entity.getMaxResourceQuantity()
+            if (remaining !== this.shown.remaining || maximum !== this.shown.maximum) {
+                this.shown.remaining = remaining
+                this.shown.maximum = maximum
+                setLiveMeter(this.container, "resource", remaining, maximum)
+            }
+        }
+        if (entity instanceof Building && this.refreshTraining && this.gameState) {
+            const spawnable = entity.getSpawnableUnitTypes()
+            const state = this.gameState.getTrainingAvailability(spawnable[0])
+            const key = JSON.stringify(state)
+            if (key !== this.shown.availability) {
+                this.shown.availability = key
+                this.refreshTraining(state)
+            }
+        }
     }
 
     hide(): void {
@@ -174,6 +217,9 @@ export class EntityInfoPanel {
     }
 
     private detachCurrentEntity(): void {
+        this.shown = { hp: NaN, maxHp: NaN, remaining: NaN, maximum: NaN, availability: "" }
+        this.refreshTraining = undefined
+        this.gameState = undefined
         if (!this.currentEntity) return
         this.currentEntity.off("destroy", this.onEntityDestroy)
         this.currentEntity = undefined
@@ -213,13 +259,15 @@ export class EntityInfoPanel {
         if (entity instanceof Building) {
             const meta = getBuildingMeta(entity)
             const training = this.buildTrainingData(entity, gameState)
-            return createBuildingInfo({
+            const info = createBuildingInfo({
                 name: meta.name,
                 icon: toAssetUrl(entity.getDefaultSpritesheet().path),
                 health,
                 description: meta.description,
                 training
-            }).element
+            })
+            this.refreshTraining = info.refreshTrainingAvailability
+            return info.element
         }
 
         return undefined

@@ -3,11 +3,14 @@
   "private": true,
   "description": "Game server for lockstep online play: serves the game and relays the players' commands per turn.",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:ws --outfile=dist/server.cjs",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:ws --external:mysql2 --loader:.sql=text --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
-    "dev": "npm run build && npm start"
+    "dev": "npm run build && npm start",
+    "dev:db": "npm run build && node --env-file=.env dist/server.cjs",
+    "test": "npm run build && esbuild test/*.test.ts --bundle --platform=node --format=cjs --outdir=dist-test --external:ws --external:mysql2 --loader:.sql=text && node --test --test-concurrency=1 \"dist-test/*.test.js\""
   },
   "dependencies": {
+    "mysql2": "^3.27.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {

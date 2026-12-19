@@ -1,0 +1,29 @@
+/* The replay's bar (ReplayControls.ts), at the bottom of the screen. */
+.replay-controls, .replay-controls * { box-sizing: border-box; }
+.replay-controls [hidden] { display: none !important; }
+.replay-controls {
+    position: fixed; left: 50%; bottom: 14px; z-index: 1000; transform: translateX(-50%);
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6em;
+    width: min(56em, calc(100vw - 24px)); padding: .6em .9em;
+    border: 1px solid #b08450; border-radius: 8px; background: linear-gradient(160deg, #3c2719f0, #1d1511f5);
+    box-shadow: 0 0 0 2px #2b1d16, 0 10px 24px #0008;
+    color: #f8eed9; font: 14px/1.4 "Segoe UI", Arial, sans-serif;
+}
+/* A viewer is no player: faction 0's resources and build menu mean nothing to it. */
+.replay-mode .game-hud { display: none; }
+.replay-button {
+    display: inline-flex; align-items: center; min-height: 2.3em; padding: .3em .8em;
+    border: 1px solid #b08450; border-radius: 5px; background: #60462d; color: #f8eed9;
+    font: inherit; font-weight: 650; text-decoration: none; cursor: pointer;
+}
+.replay-button:hover { background: #74563a; }
+.replay-speeds { display: flex; gap: .25em; }
+.replay-speed[aria-pressed="true"] { border-color: #f0c773; background: linear-gradient(#e0a94f, #b0742c); color: #22160e; }
+.replay-progress { flex: 1 1 12em; min-width: 8em; accent-color: #e3b354; }
+.replay-time, .replay-actual { color: #d5ba91; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.replay-verdict { flex-basis: 100%; margin: 0; padding: .3em .6em; border-left: 3px solid #ff9c87; background: #ff9c8714; color: #ffc2b5; }
+.replay-verdict[data-exact="true"] { border-color: #a6d38a; background: #a6d38a14; color: #cfeabb; }
+.replay-controls :focus-visible { outline: 2px solid #f8eed9; outline-offset: 2px; }
+/* What the viewer sees at the end, on top of the bar: who won, in no player's colours (the viewer plays for nobody). */
+.replay-end { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: .1em .8em; align-items: baseline; justify-content: center; padding: .3em 0 .5em; border-bottom: 1px solid #d7ad6940; }
+.replay-end strong { color: #e3b354; font-size: 1.15em; }

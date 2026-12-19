@@ -17,14 +17,20 @@ import http from "http"
 import path from "path"
 import zlib from "zlib"
 import WebSocket, { WebSocketServer } from "ws"
+import { createApi, userFromRequest } from "./api"
+import { deleteExpiredSessions, type SessionUser } from "./auth"
+import { openDatabase, type Db } from "./db"
+import { clientIp, sameOrigin } from "./http"
+import { decideOutcome, type Report } from "./outcome"
+import { abandonUnfinished, recordEnd, recordStart, type MatchEnd } from "./records"
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d }
 const PORT = +arg("port", process.env.PORT ?? "9400")
 const HOST = arg("host", "127.0.0.1")
 const ROOT = path.resolve(__dirname, "..")
-const MAPS = path.resolve(ROOT, "../public/assets/maps")
-/** The built Phaser game (npm run build at the repo root). */
-const GAME = path.resolve(ROOT, "../dist")
+const MAPS = path.resolve(ROOT, "../game/public/assets/maps")
+/** The built Phaser game (npm run build-nolog in game/). */
+const GAME = path.resolve(ROOT, "../game/dist")
 const DEFAULT_MAP = "ngaunhien3"
 const TYPES: Record<string, string> = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -49,12 +55,18 @@ const START_WINDOW = 200
 const GO_LEAD_MS = 2 * TURN_MS
 /** How often (ms) the server measures the pings, and how many it keeps per player. */
 const PING_MS = 500, PINGS = 20
-const ROOM_IDLE_MS = 2 * 60 * 1000
+/** How long (ms) an empty room is kept (EMPTY_ROOM_MS overrides it, for the tests). */
+const ROOM_IDLE_MS = Number.isFinite(+(process.env.EMPTY_ROOM_MS ?? "")) && process.env.EMPTY_ROOM_MS ? +process.env.EMPTY_ROOM_MS : 2 * 60 * 1000
+/** How often (ms) the first connection to the database is tried again while it fails. */
+const DB_RETRY_MS = 10000
 /** A page this many turns behind in acknowledging is shown as lagging; this many, and it is let go. */
 const LAG_TURNS = 3, KICK_TURNS = 600
 const MAX_COMMANDS = 20, MAX_UNITS = 200
 const COMMANDS_PER_S = 20, BURST = 40, MAX_MESSAGES_PER_S = 150
 const BAD_LIMIT = 50   // refused messages in 10 s before a client is disconnected
+/** How long (ms) the room's host keeps the role after leaving the lobby: a page that changes the map reloads,
+ * and comes back with its token as the same player. */
+const HOST_GRACE_MS = 5000
 
 // ---- the built game --------------------------------------------------------------------------------
 /** A file of the built game, only from inside GAME and only of the types above. */
@@ -125,14 +137,26 @@ interface Player {
     pings: number[]
     /** Its input delay (turns), and how many checks in a row found it too long. */
     delay: number, lower: number
+    /** In the lobby: it is ready to play (the host starts the match once every other player is). */
+    ready: boolean
+    /** When it came into the room: the earliest one becomes the host when the host leaves. */
+    joined: number
+    /** Who plays: a signed-in user's id and name (see the WebSocket upgrade), or a guest (null). */
+    userId: number | null, name: string
+    /** The game's version on its page (?v=), recorded with the match. */
+    version: string
 }
 interface Room {
     id: string, map: string, layouts: number, layout?: number
     players: Map<number, Player>
     /** Kept for a player who leaves, to come back as the same player. */
     tokens: Map<string, number>
+    /** Signed-in players' places: a user back in the room (another tab, another computer) takes its own. */
+    users: Map<number, number>
     /** The time (ms) between closing a turn and its "go" (see adapt). */
     window: number
+    /** The player who chooses the map and starts the match (0: nobody yet), and when it left (see HOST_GRACE_MS). */
+    host: number, hostLeft?: number
     match?: {
         seed: number, layout: number
         /** Every bundle so far that had commands, for a player who comes in late. */
@@ -145,12 +169,23 @@ interface Room {
         lagging: string
         hashes: Map<number, { hash: string, player: number }>
         desync?: number
+        /** The players when it started and their names; those who left since; the ends they reported. */
+        players: number[], names: Record<number, string>, left: Set<number>, reports: Map<number, Report>
+        /** Its id in the database once written (undefined without a database, or when writing failed). */
+        record?: Promise<number | undefined>
+        version: string
+        /** Its end is decided (or it was abandoned): nothing more is recorded. */
+        ended: boolean
     }
     emptySince: number
 }
 const rooms = new Map<string, Room>()
 const counters = { messages: 0, commands: 0, bundles: 0, refused: {} as Record<string, number>, outKB: 0, inKB: 0, desyncs: 0 }
 const log = (text: string) => console.log(`${new Date().toISOString()} ${text}`)
+/** The database once open (see the end of this file); null without DATABASE_URL or while it is unreachable. */
+let db: Db | null = null
+const api = createApi({ db: () => db, log })
+const GAME_VERSION = /^[0-9A-Za-z._-]{1,40}$/
 
 function send(player: Player, message: object | string) {
     if (player.ws.readyState !== WebSocket.OPEN) return
@@ -163,10 +198,31 @@ function broadcast(room: Room, message: object) {
     for (const player of room.players.values()) send(player, text)
 }
 
+/** Who plays which side, as the pages show it. */
+const names = (room: Room) => Object.fromEntries([...room.players.values()].map(player => [player.slot, player.name]))
+
 function lobby(room: Room) {
     const players = [...room.players.keys()].sort()
-    for (const player of room.players.values()) send(player, { t: "lobby", you: player.slot, room: room.id, map: room.map, players })
+    const ready = [...room.players.values()].filter(player => player.ready).map(player => player.slot).sort()
+    for (const player of room.players.values()) send(player, {
+        t: "lobby", you: player.slot, room: room.id, map: room.map, players, host: room.host, ready, names: names(room),
+        maxPlayers: MAX_PLAYERS, token: player.token
+    })
 }
+
+/** The player who has been in the room longest becomes the host (none when the room is empty). */
+function passHost(room: Room) {
+    const next = [...room.players.values()].sort((a, b) => a.joined - b.joined)[0]
+    room.host = next?.slot ?? 0
+    room.hostLeft = undefined
+    if (next) log(`room ${room.id}: player ${next.slot} is the host`)
+}
+
+/** Why the host may not start the match yet: the players who are not ready. */
+const notReady = (room: Room) => [...room.players.values()].filter(player => player.slot !== room.host && !player.ready)
+    .map(player => player.slot).sort()
+
+let joins = 0
 
 /** The players who play along in turn n: the server waits for them. */
 const playing = (room: Room, n: number) => [...room.players.values()].filter(player => player.from <= n)
@@ -175,10 +231,18 @@ function startMatch(room: Room) {
     if (room.match) return
     const layout = room.layout !== undefined && room.layout < room.layouts ? room.layout : crypto.randomInt(room.layouts)
     // The first turns have no commands: nobody could have sent any yet.
+    const players = [...room.players.values()].sort((a, b) => a.slot - b.slot)
     room.match = {
         seed: crypto.randomInt(2 ** 31), layout, log: [], published: START_DELAY - 1, go: START_DELAY - 1,
-        t0: Date.now(), lagging: "[]", hashes: new Map()
+        t0: Date.now(), lagging: "[]", hashes: new Map(),
+        players: players.map(player => player.slot), names: Object.fromEntries(players.map(player => [player.slot, player.name])),
+        left: new Set(), reports: new Map(), version: (room.players.get(room.host) ?? players[0]).version, ended: false
     }
+    const match = room.match
+    if (db) match.record = recordStart(db, {
+        room: room.id, map: room.map, layout, seed: match.seed, gameVersion: match.version, startedAt: new Date(match.t0),
+        players: players.map(player => ({ slot: player.slot, userId: player.userId, name: player.name }))
+    }).catch(error => { log(`room ${room.id}: match not recorded: ${error.message}`); return undefined })
     for (const player of room.players.values()) {
         player.from = START_DELAY
         sendStart(room, player, true)
@@ -186,12 +250,41 @@ function startMatch(room: Room) {
     log(`room ${room.id}: match started (players ${[...room.players.keys()].join(",")}, layout ${layout})`)
 }
 
+/** Ends the match in the database once every player still in it has reported its end (see outcome.ts). */
+function finish(room: Room) {
+    const match = room.match
+    if (!match || match.ended) return
+    const outcome = decideOutcome({ players: match.players, left: match.left, reports: match.reports, desync: match.desync !== undefined })
+    if (!outcome) return
+    match.ended = true
+    log(`room ${room.id}: match over at turn ${outcome.turns} (${outcome.status})`)
+    // Nothing to save it in: no gzip of the whole replay either.
+    if (!db || !match.record) return
+    const replay = zlib.gzipSync(JSON.stringify({
+        map: room.map, layout: match.layout, seed: match.seed, gameVersion: match.version, players: match.players, names: match.names,
+        turns: match.log.filter(([n]) => n <= outcome.turns), end: outcome.turns, finalHash: outcome.finalHash
+    }))
+    save(room, { status: outcome.status, endedAt: new Date(), turns: outcome.turns, finalHash: outcome.finalHash, results: outcome.results, replay })
+}
+
+/** Writes the end of the match, then tells the pages its id (for "Xem lại"). */
+function save(room: Room, end: MatchEnd) {
+    const match = room.match!
+    const database = db
+    if (!database || !match.record) return
+    match.record.then(async id => {
+        if (id === undefined) return
+        await recordEnd(database, id, end)
+        broadcast(room, { t: "saved", id })
+    }).catch(error => log(`room ${room.id}: match end not recorded: ${error.message}`))
+}
+
 /** `first`: the player is there from the first turn; otherwise it gets the match so far. */
 function sendStart(room: Room, player: Player, first = false) {
     const match = room.match!
     send(player, {
         t: "start", you: player.slot, room: room.id, map: room.map, layout: match.layout, seed: match.seed,
-        players: [...room.players.keys()].sort(), delay: player.delay, token: player.token,
+        players: match.players, names: match.names, delay: player.delay, token: player.token,
         // A player who comes in late gets the match so far; it plays along once it has caught up.
         ...(first ? { go: match.go } : { turns: match.log, go: match.go, published: match.published })
     })
@@ -230,6 +323,11 @@ function advance(room: Room, now = Date.now()) {
 }
 
 function closeRoom(room: Room, reason: string) {
+    // Nobody came back to end it: it ended when the last player left.
+    if (room.match && !room.match.ended) {
+        room.match.ended = true
+        save(room, { status: "abandoned", endedAt: new Date(room.emptySince), turns: null, finalHash: null, results: {}, replay: null })
+    }
     rooms.delete(room.id)
     for (const player of room.players.values()) player.ws.close(1011, reason)
     log(`room ${room.id} closed: ${reason}`)
@@ -254,6 +352,7 @@ function checkCommand(m: any): object | null {
 // ---- HTTP ------------------------------------------------------------------------------------------
 const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x")
+    if (url.pathname.startsWith("/api/")) { api(req, res, url); return }
     if (url.pathname === "/stats") {
         res.writeHead(200, { "content-type": "application/json" })
         res.end(JSON.stringify({
@@ -268,27 +367,63 @@ const server = http.createServer((req, res) => {
         }, null, 1))
         return
     }
-    // The game: / without a query joins the default room on the default map.
-    if (url.pathname === "/" && !url.search) { res.writeHead(302, { location: `/?map=${DEFAULT_MAP}&online=main` }).end(); return }
+    // The game: / without a query is its main menu (see game/src/game/ui/MainMenu.ts).
     if (req.method === "GET" && serveGame(url.pathname, req, res)) return
     res.writeHead(404).end()
 })
 
 // ---- WebSocket -------------------------------------------------------------------------------------
 const perIp = new Map<string, number>()
-const wss = new WebSocketServer({ server, path: "/ws", perMessageDeflate: false, maxPayload: MAX_PAYLOAD })
+const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: MAX_PAYLOAD })
 
-wss.on("connection", (ws, req) => {
+/** Connections of an address being identified: they count toward its limit before they are connections. */
+const identifying = new Map<string, number>()
+
+/** The signed-in user of an upgrade request: a guest (null) without one, without a database, with no answer in
+ * 2 s, or from an address that is at its limit of connections (it is refused later; no database query for it). */
+async function identify(req: http.IncomingMessage): Promise<SessionUser | null> {
+    const database = db
+    if (!database || !req.headers.cookie) return null
+    const ip = clientIp(req)
+    if ((perIp.get(ip) ?? 0) + (identifying.get(ip) ?? 0) >= MAX_CONN_PER_IP) return null
+    identifying.set(ip, (identifying.get(ip) ?? 0) + 1)
+    let timer: NodeJS.Timeout | undefined
+    try {
+        return await Promise.race([
+            userFromRequest(database, req),
+            new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 2000) })
+        ])
+    } catch { return null }
+    finally {
+        clearTimeout(timer)
+        const left = (identifying.get(ip) ?? 1) - 1
+        if (left > 0) identifying.set(ip, left); else identifying.delete(ip)
+    }
+}
+
+// The cookie only counts for this site's own pages (no Origin: not a browser; or one on this host). A page on
+// another site connects as a guest: it could otherwise open a connection with the player's cookie.
+server.on("upgrade", (req, socket, head) => {
+    if (new URL(req.url ?? "/", "http://x").pathname !== "/ws") { socket.destroy(); return }
+    // Node stops listening to the socket's errors once it has emitted "upgrade", and ws only starts in
+    // handleUpgrade: a reset while the database answers would otherwise be an uncaught exception.
+    const onError = () => socket.destroy()
+    socket.on("error", onError)
+    const identified = sameOrigin(req) ? identify(req) : Promise.resolve(null)
+    identified.then(user => {
+        socket.removeListener("error", onError)
+        // The client may have gone while the database was answering.
+        if (socket.destroyed) return
+        wss.handleUpgrade(req, socket, head, ws => wss.emit("connection", ws, req, user))
+    })
+})
+
+wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: SessionUser | null) => {
     const q = new URL(req.url ?? "/", "http://x").searchParams
     const roomId = (q.get("room") ?? "main").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "main"
     ws.on("error", () => {})
 
-    // Behind a proxy on this machine (Caddy, cloudflared) every connection comes from localhost: the player's
-    // address is then the one the proxy forwards. A header from anyone else is not trusted.
-    const peer = req.socket.remoteAddress ?? "?"
-    const local = peer === "127.0.0.1" || peer === "::1" || peer === "::ffff:127.0.0.1"
-    const forwarded = local ? String(req.headers["cf-connecting-ip"] ?? req.headers["x-forwarded-for"] ?? "").split(",").pop()!.trim() : ""
-    const ip = forwarded || peer
+    const ip = clientIp(req)
     if ((perIp.get(ip) ?? 0) >= MAX_CONN_PER_IP) { ws.close(1008, "too many connections"); return }
     let room = rooms.get(roomId)
     if (!room) {
@@ -299,24 +434,46 @@ wss.on("connection", (ws, req) => {
         const layout = q.get("layout")
         room = {
             id: roomId, map, layouts, layout: layout && /^\d{1,3}$/.test(layout) ? +layout : undefined,
-            players: new Map(), tokens: new Map(), emptySince: Date.now(), window: FIXED_DELAY ? FIXED_DELAY * TURN_MS / 2 : START_WINDOW
+            players: new Map(), tokens: new Map(), users: new Map(), emptySince: Date.now(), window: FIXED_DELAY ? FIXED_DELAY * TURN_MS / 2 : START_WINDOW,
+            host: 0
         }
         rooms.set(roomId, room)
         log(`room ${roomId} opened (map ${map})`)
     }
-    // Back with its token: the same player as before, if that one is not here.
     let slot = 0
+    // A signed-in player's own place, even from another tab: the connection there is replaced.
+    const own = user ? room.users.get(user.id) : undefined
+    if (own !== undefined) {
+        const there = room.players.get(own)
+        if (!there) slot = own
+        else if (there.userId === user!.id) {
+            room.players.delete(own)
+            there.ws.close(4001, "replaced")
+            slot = own
+        }
+    }
+    // Back with its token: the same player as before, if that one is not here.
     const token = q.get("token") ?? ""
     const previous = room.tokens.get(token)
-    if (previous && !room.players.has(previous)) slot = previous
-    for (let p = 1; p <= MAX_PLAYERS && !slot; p++) if (!room.players.has(p)) slot = p
+    if (!slot && previous && !room.players.has(previous)) slot = previous
+    // The host's place is kept while it reloads (see HOST_GRACE_MS).
+    const kept = room.hostLeft !== undefined ? room.host : 0
+    for (let p = 1; p <= MAX_PLAYERS && !slot; p++) if (!room.players.has(p) && p !== kept) slot = p
     if (!slot) { ws.close(1013, "room full"); return }
+    const version = q.get("v") ?? ""
     const player: Player = {
         slot, ws, token: previous === slot ? token : crypto.randomBytes(12).toString("hex"),
-        from: Infinity, sent: new Map(), acked: -1, tokens: BURST, last: Date.now(), bad: [], second: 0, count: 0, pings: [], delay: START_DELAY, lower: 0
+        from: Infinity, sent: new Map(), acked: -1, tokens: BURST, last: Date.now(), bad: [], second: 0, count: 0, pings: [], delay: START_DELAY, lower: 0,
+        ready: false, joined: ++joins,
+        userId: user?.id ?? null, name: user?.displayName ?? `Người chơi ${slot}`, version: GAME_VERSION.test(version) ? version : "unknown"
     }
     room.tokens.set(player.token, slot)
     room.players.set(slot, player)
+    if (user) room.users.set(user.id, slot)
+    // A player back in the match is no longer one who left.
+    room.match?.left.delete(slot)
+    if (!room.host) room.host = slot
+    if (room.host === slot) room.hostLeft = undefined
     perIp.set(ip, (perIp.get(ip) ?? 0) + 1)
     log(`join room=${roomId} player=${slot} (${room.players.size}/${MAX_PLAYERS})${room.match ? " late" : ""}`)
     const r = room
@@ -351,7 +508,38 @@ wss.on("connection", (ws, req) => {
                 if (rtt >= 0 && rtt < 60000) { player.pings.push(rtt); if (player.pings.length > PINGS) player.pings.shift() }
                 return
             }
-            case "start": if (!match) startMatch(r); return
+            // The lobby: only the host chooses the map and starts, once every other player is ready (alone, to
+            // practise, it starts at once). What is refused is said to the player, with why.
+            case "ready": {
+                if (match) return
+                player.ready = m.ready === true
+                lobby(r)
+                return
+            }
+            case "map": {
+                if (match) return
+                if (slot !== r.host) { send(player, { t: "refused", reason: "NOT_HOST" }); return }
+                const map = String(m.map ?? "")
+                const layouts = layoutCount(map)
+                if (!layouts) { send(player, { t: "refused", reason: "UNKNOWN_MAP" }); return }
+                if (map === r.map) return
+                r.map = map
+                r.layouts = layouts
+                r.layout = undefined
+                // Another map: everyone looks at it again before being ready.
+                for (const other of r.players.values()) other.ready = false
+                log(`room ${r.id}: map ${map}`)
+                lobby(r)
+                return
+            }
+            case "start": {
+                if (match) return
+                if (slot !== r.host) { send(player, { t: "refused", reason: "NOT_HOST" }); return }
+                const waiting = notReady(r)
+                if (waiting.length) { send(player, { t: "refused", reason: "NOT_READY", players: waiting }); return }
+                startMatch(r)
+                return
+            }
             case "s": {
                 if (!match || !Number.isInteger(m.n) || !Array.isArray(m.c) || m.c.length > MAX_COMMANDS) { refuse("BAD"); return }
                 if (m.n > match.published + MAX_DELAY * 20) return
@@ -386,6 +574,18 @@ wss.on("connection", (ws, req) => {
                 advance(r)
                 return
             }
+            case "over": {
+                const winners = m.winners
+                if (!match || !Number.isInteger(m.n) || typeof m.h !== "string" || m.h.length > 20
+                    || !Array.isArray(winners) || winners.length > MAX_PLAYERS
+                    || !winners.every((w: unknown) => Number.isInteger(w) && (w as number) >= 1 && (w as number) <= MAX_PLAYERS)) { refuse("BAD"); return }
+                // Only the players of the match decide its end, and only at a turn the match has played.
+                if (!match.players.includes(slot)) return
+                if (m.n < 1 || m.n > match.published) return
+                match.reports.set(slot, { n: m.n, winners: [...winners], h: m.h })
+                finish(r)
+                return
+            }
             case "h": {
                 if (!match || !Number.isInteger(m.n) || typeof m.h !== "string" || m.h.length > 20) { refuse("BAD"); return }
                 const known = match.hashes.get(m.n)
@@ -406,9 +606,16 @@ wss.on("connection", (ws, req) => {
         if (r.players.get(slot) !== player) return
         r.players.delete(slot)
         if (!r.players.size) r.emptySince = Date.now()
+        // In the lobby the host may only be reloading (another map): it keeps the role a moment.
+        if (slot === r.host) { if (r.match) passHost(r); else r.hostLeft = Date.now() }
         log(`leave room=${roomId} player=${slot} (${r.players.size}/${MAX_PLAYERS}): ${code} ${why.toString() || ""}`)
         // The others play on without it: its units stay where they are.
-        if (r.match) { broadcast(r, { t: "left", p: slot }); advance(r) }
+        if (r.match) {
+            r.match.left.add(slot)
+            broadcast(r, { t: "left", p: slot })
+            advance(r)
+            finish(r)
+        }
         else lobby(r)
     })
 })
@@ -477,7 +684,13 @@ setInterval(() => {
         }
         if (ticks % (PING_MS / TICK_MS) === 0) for (const player of room.players.values()) send(player, { t: "sp", at: now })
         if (ticks % (2000 / TICK_MS) === 0) adapt(room)
-        if (!match) continue
+        if (!match) {
+            if (room.hostLeft !== undefined && now - room.hostLeft > HOST_GRACE_MS && !room.players.has(room.host)) {
+                passHost(room)
+                lobby(room)
+            }
+            continue
+        }
         advance(room, now)
         if (ticks % (250 / TICK_MS) === 0) checkLag(room)
     }
@@ -489,4 +702,34 @@ setInterval(() => {
     let raw = 0, zip = 0; for (const [f, z] of gzipped) { raw += fs.statSync(f).size; zip += z.data.length }
     log(`gzipped ${gzipped.size} files: ${(raw / 1e6).toFixed(1)} MB -> ${(zip / 1e6).toFixed(1)} MB in ${Date.now() - t} ms`)
 }
-server.listen(PORT, HOST, () => log(`game server on http://${HOST}:${PORT}  (WebSocket /ws, stats /stats, input delay ${FIXED_DELAY ?? "auto"}${ACK ? "" : ", no ack"})`))
+server.listen(PORT, HOST, () => {
+    const address = server.address()
+    const port = typeof address === "object" && address ? address.port : PORT
+    log(`game server on http://${HOST}:${port}  (WebSocket /ws, stats /stats, input delay ${FIXED_DELAY ?? "auto"}${ACK ? "" : ", no ack"})`)
+    // The database: accounts and match records. Without it the server plays on, for guests, recording nothing.
+    if (process.env.DATABASE_URL) connectDatabase(process.env.DATABASE_URL)
+    else log("no database (DATABASE_URL not set): guests only, nothing recorded")
+})
+
+/** Opens the database; while that fails, tries again every DB_RETRY_MS (each kind of failure is logged once, never the URL). */
+function connectDatabase(url: string, failures = new Set<string>()) {
+    openDatabase(url).then(async opened => {
+        let abandoned: number
+        try { abandoned = await abandonUnfinished(opened) }
+        catch (error) { await opened.close().catch(() => {}); throw error }
+        db = opened
+        setInterval(() => deleteExpiredSessions(opened).catch(error => log(`sessions not cleaned: ${error.message}`)), 3600_000).unref()
+        log(`database ready${abandoned ? ` (${abandoned} unfinished matches abandoned)` : ""}`)
+    }).catch(error => {
+        const kind = String(error?.code ?? error?.name ?? "error")
+        if (!failures.has(kind)) {
+            failures.add(kind)
+            let password = ""
+            try { password = decodeURIComponent(new URL(url).password) } catch {}
+            let why = String(error?.message ?? error).split(url).join("<url>")
+            if (password) why = why.split(password).join("***")
+            log(`database unavailable (${kind}: ${why}), trying again every ${DB_RETRY_MS / 1000} s`)
+        }
+        setTimeout(() => connectDatabase(url, failures), DB_RETRY_MS)
+    })
+}

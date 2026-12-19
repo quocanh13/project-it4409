@@ -99,16 +99,35 @@ function shell(kind: string, { name, icon, iconFrameSize }: EntityInfoData): HTM
     return root
 }
 
-function meter(label: string, current: number, max: number, style = ''): HTMLElement {
+/** Which meters of a shown entity follow its live values (see setLiveMeter). */
+export type LiveMeter = 'hp' | 'resource'
+
+function meter(label: string, current: number, max: number, style = '', live?: LiveMeter): HTMLElement {
     const wrapper = node('div', `entity-info-meter ${style}`.trim())
+    if (live) wrapper.dataset.live = live
     const caption = node('div', 'entity-info-meter-caption')
-    caption.append(node('span', undefined, label), node('strong', undefined, `${numeric.format(current)} / ${numeric.format(max)}`))
+    caption.append(node('span', undefined, label), node('strong'))
     const progress = node('progress')
-    progress.max = Math.max(1, max)
-    progress.value = current
     progress.setAttribute('aria-label', label)
     wrapper.append(caption, progress)
+    writeMeter(wrapper, current, max)
     return wrapper
+}
+
+function writeMeter(wrapper: Element, current: number, max: number): void {
+    const value = wrapper.querySelector('.entity-info-meter-caption strong')
+    const progress = wrapper.querySelector('progress')
+    if (value) value.textContent = `${numeric.format(current)} / ${numeric.format(max)}`
+    if (progress) {
+        progress.max = Math.max(1, max)
+        progress.value = current
+    }
+}
+
+/** Updates the live meter of that kind inside root in place, without rebuilding the panel. */
+export function setLiveMeter(root: ParentNode, live: LiveMeter, current: number, max: number): void {
+    const wrapper = root.querySelector(`.entity-info-meter[data-live="${live}"]`)
+    if (wrapper) writeMeter(wrapper, current, max)
 }
 
 function stats(fields: readonly (readonly [label: string, value: string])[]): HTMLDListElement {
@@ -121,7 +140,8 @@ function stats(fields: readonly (readonly [label: string, value: string])[]): HT
     return list
 }
 
-function unitStats(unit: UnitInfoData, capacity?: number): HTMLElement {
+/** live: the meter shows the shown unit's own HP (not a unit type offered for training). */
+function unitStats(unit: UnitInfoData, capacity?: number, live = false): HTMLElement {
     const fields = [
         ['Sát thương', numeric.format(unit.damage)],
         ['Tốc độ', `${numeric.format(unit.speed)} px/s`],
@@ -130,13 +150,13 @@ function unitStats(unit: UnitInfoData, capacity?: number): HTMLElement {
     ] as [string, string][]
     if (capacity !== undefined) fields.push(['Sức chứa cần', numeric.format(capacity)])
     const body = node('div', 'entity-info-body')
-    body.append(meter('HP', unit.health.current, unit.health.max), stats(fields))
+    body.append(meter('HP', unit.health.current, unit.health.max, '', live ? 'hp' : undefined), stats(fields))
     return body
 }
 
 export function createUnitInfo(data: UnitInfoData): HTMLElement {
     const element = shell('Đơn vị', data)
-    element.append(unitStats(data))
+    element.append(unitStats(data, undefined, true))
     return element
 }
 
@@ -144,8 +164,8 @@ export function createResourceInfo(data: ResourceInfoData): HTMLElement {
     const element = shell('Tài nguyên', data)
     const body = node('div', 'entity-info-body')
     body.append(
-        meter('HP', data.health.current, data.health.max),
-        meter(data.resourceName, data.remaining, data.maximum, 'entity-info-resource-meter')
+        meter('HP', data.health.current, data.health.max, '', 'hp'),
+        meter(data.resourceName, data.remaining, data.maximum, 'entity-info-resource-meter', 'resource')
     )
     element.append(body)
     return element
@@ -195,6 +215,7 @@ function createTrainingPane(data: BuildingTrainingData) {
 
     let selected = data.units[0]
     let availability = data.availability
+    let notice: string | undefined
     const unitButtons = data.units.map(unit => {
         const choice = node('button', 'entity-info-choice', unit.name)
         choice.type = 'button'
@@ -208,13 +229,23 @@ function createTrainingPane(data: BuildingTrainingData) {
     })
 
     function updateAvailability(state: TrainingAvailability, message?: string): void {
+        notice = message
+        renderAvailability(state)
+    }
+
+    /** Follows the faction's resources and capacity; keeps the last notice on screen. */
+    function refreshAvailability(state: TrainingAvailability): void {
+        renderAvailability(state)
+    }
+
+    function renderAvailability(state: TrainingAvailability): void {
         availability = state
         capacity.textContent = `Sức chứa đang dùng ${numeric.format(state.capacity.used)} / ${numeric.format(state.capacity.max)}`
         const missing = trainingShortages(selected, state)
         button.disabled = missing.length > 0
         status.classList.toggle('is-blocked', missing.length > 0)
         status.replaceChildren()
-        if (message) status.append(node('p', undefined, message))
+        if (notice) status.append(node('p', undefined, notice))
         if (missing.length) {
             const reasons = node('ul')
             for (const reason of missing) reasons.append(node('li', undefined, reason))
@@ -237,16 +268,17 @@ function createTrainingPane(data: BuildingTrainingData) {
             : `Chưa thể huấn luyện ${selected.name}.`)
     })
     showSelection()
-    return { pane, updateAvailability }
+    return { pane, updateAvailability, refreshAvailability }
 }
 
 export function createBuildingInfo(data: BuildingInfoData): {
     element: HTMLElement,
-    updateTrainingAvailability?: (state: TrainingAvailability) => void
+    updateTrainingAvailability?: (state: TrainingAvailability) => void,
+    refreshTrainingAvailability?: (state: TrainingAvailability) => void
 } {
     const element = shell('Công trình', data)
     const details = node('div', 'entity-info-body')
-    details.append(meter('HP', data.health.current, data.health.max))
+    details.append(meter('HP', data.health.current, data.health.max, '', 'hp'))
     if (data.description) details.append(node('p', 'entity-info-description', data.description))
     if (!data.training?.units.length) {
         element.append(details)
@@ -292,5 +324,9 @@ export function createBuildingInfo(data: BuildingInfoData): {
     })
     selectTab(0)
     element.append(tabList, details, training.pane)
-    return { element, updateTrainingAvailability: training.updateAvailability }
+    return {
+        element,
+        updateTrainingAvailability: training.updateAvailability,
+        refreshTrainingAvailability: training.refreshAvailability
+    }
 }

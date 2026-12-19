@@ -1,0 +1,10 @@
+# Repository-wide ignores; game/ has its own .gitignore as well.
+node_modules/
+dist/
+__pycache__/
+*.pyc
+*.log
+*.pem
+.DS_Store
+.env
+dist-test/

@@ -6,6 +6,8 @@ Wants=network-online.target
 [Service]
 User=it4409
 WorkingDirectory=/opt/it4409/server
+# DATABASE_URL (see deploy.sh, WITH_MYSQL=1). Without the file the server runs without accounts or records.
+EnvironmentFile=-/etc/it4409.env
 # Only on this machine: Caddy in front serves it as https (see deploy/Caddyfile).
 ExecStart=/usr/bin/env node /opt/it4409/server/dist/server.cjs --host 127.0.0.1 --port 8080
 Restart=always

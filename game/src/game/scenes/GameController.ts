@@ -505,6 +505,7 @@ export class GameController{
         if (!gameScene.gameState) return
         this.hud.update(gameScene.gameState)
         this.indicators.update(gameScene.gamePhysics, this.activeSelection(), this.hpBarEntity)
+        this.entityInfoPanel.refresh()
     }
 
     private isUIEvent(pointer: Phaser.Input.Pointer): boolean {

@@ -1,63 +1,195 @@
-import type { MultiplayerSession } from '../net/session'
+import './lobby.css'
+import { element } from './dom'
+import { fillMapSelect, mapLabel } from './mapOptions'
 
-/** Wait for two or more players to confirm before creating the game world. */
-export function waitInLobby(session: MultiplayerSession): Promise<void> {
-    if (session.info.started) return Promise.resolve()
-    return new Promise(resolve => {
-        const root = document.createElement('section')
-        root.dataset.gameUi = ''
-        root.className = 'match-lobby'
-        root.style.cssText = 'position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:#100d0bea;color:#f8eed9;font:14px/1.5 Segoe UI,Arial,sans-serif'
-        const card = document.createElement('div')
-        card.style.cssText = 'width:min(430px,100%);padding:24px;border:1px solid #b08450;border-radius:12px;background:#241a14;box-shadow:0 20px 50px #0009'
-        const title = document.createElement('h1')
-        title.textContent = `Phòng ${session.room}`
-        title.style.cssText = 'margin:0 0 6px;font-size:22px'
-        const subtitle = document.createElement('p')
-        subtitle.textContent = 'Mời ít nhất một người chơi khác. Trận bắt đầu khi tất cả đã sẵn sàng.'
-        const roster = document.createElement('ul')
-        roster.style.cssText = 'padding-left:20px;min-height:45px'
-        const status = document.createElement('p')
-        status.style.cssText = 'color:#d5ba91'
-        const ready = document.createElement('button')
-        ready.type = 'button'
-        ready.textContent = 'Sẵn sàng'
-        const copy = document.createElement('button')
-        copy.type = 'button'
-        copy.textContent = 'Sao chép link mời'
-        for (const button of [ready, copy]) button.style.cssText = 'padding:8px 12px;margin-right:8px;background:#60462d;border:1px solid #b08450;border-radius:5px;color:#fff1d8;cursor:pointer'
-        let isReady = false
-        ready.onclick = () => {
-            isReady = !isReady
-            if (!session.send({ type: 'ready', ready: isReady })) isReady = false
-            ready.textContent = isReady ? 'Hủy sẵn sàng' : 'Sẵn sàng'
+/** What the lobby shows: the room as the server last told it (see LobbyMessage in NetClient). */
+export interface LobbyState {
+    room: string
+    map: string
+    you: number
+    host: number
+    players: number[]
+    ready: number[]
+    names: Record<number, string>
+    maxPlayers: number
+}
+
+/** What the lobby's buttons ask the server for. */
+export interface LobbyActions {
+    ready(ready: boolean): void
+    start(): void
+    map(name: string): void
+}
+
+const AVATARS = import.meta.env.BASE_URL + 'assets/ui elements/ui elements/human avatars/'
+const COLOURS = [
+    { key: 'blue', name: 'Xanh dương' },
+    { key: 'red', name: 'Đỏ' },
+    { key: 'yellow', name: 'Vàng' },
+    { key: 'purple', name: 'Tím' }
+]
+/** How long (ms) a refusal stays on screen. */
+const ERROR_SHOWN_MS = 4000
+
+/**
+ * The online lobby, over the map until the match starts: who is in the room and who is ready, the map, and a
+ * link to invite others. The host chooses the map and starts the match once every other player is ready; the
+ * others say they are ready. The server decides (see server/src/main.ts): this only shows what it says and
+ * asks it.
+ */
+export class MatchLobby {
+    private root = element('section', 'match-lobby')
+    private title = element('h1', 'match-lobby-title')
+    private mapText = element('p', 'match-lobby-map')
+    private slots = element('ol', 'match-lobby-slots')
+    private settings = element('label', 'match-lobby-settings')
+    private mapSelect = element('select', 'match-lobby-select')
+    private inviteInput = element('input', 'match-lobby-invite-link')
+    private copyButton = element('button', 'match-lobby-button match-lobby-button-quiet', 'Sao chép link mời')
+    private note = element('p', 'match-lobby-note')
+    private error = element('p', 'match-lobby-error')
+    private action = element('button', 'match-lobby-button match-lobby-button-primary')
+    private ping = element('p', 'match-lobby-ping')
+    private state?: LobbyState
+    private errorTimer?: number
+    private copiedTimer?: number
+
+    constructor(private actions: LobbyActions) {
+        this.root.dataset.gameUi = 'lobby'
+        this.root.setAttribute('role', 'dialog')
+        this.root.setAttribute('aria-modal', 'true')
+        this.root.setAttribute('aria-labelledby', 'match-lobby-title')
+        this.title.id = 'match-lobby-title'
+
+        const card = element('div', 'match-lobby-card')
+        const header = element('header', 'match-lobby-header')
+        header.append(element('p', 'match-lobby-kicker', 'Phòng chờ'), this.title, this.mapText)
+
+        this.settings.append(element('span', 'match-lobby-label', 'Bản đồ'), this.mapSelect)
+        fillMapSelect(this.mapSelect)
+        this.mapSelect.onchange = () => this.actions.map(this.mapSelect.value)
+
+        const invite = element('div', 'match-lobby-invite')
+        this.inviteInput.readOnly = true
+        this.inviteInput.setAttribute('aria-label', 'Link mời vào phòng')
+        this.inviteInput.onfocus = () => this.inviteInput.select()
+        this.copyButton.type = 'button'
+        this.copyButton.onclick = () => this.copyInvite()
+        invite.append(this.inviteInput, this.copyButton)
+
+        this.note.setAttribute('aria-live', 'polite')
+        this.error.setAttribute('role', 'alert')
+        this.error.hidden = true
+        this.action.type = 'button'
+        this.action.onclick = () => this.act()
+
+        const footer = element('div', 'match-lobby-footer')
+        footer.append(this.ping, this.action)
+        card.append(header, this.slots, this.settings, invite, this.note, this.error, footer)
+        this.root.append(card)
+        document.body.append(this.root)
+    }
+
+    update(state: LobbyState) {
+        this.state = state
+        const isHost = state.you === state.host
+        this.title.textContent = `Phòng ${state.room}`
+        this.mapText.textContent = `Bản đồ: ${mapLabel(state.map)}`
+        this.settings.hidden = !isHost
+        this.mapSelect.value = state.map
+        const url = new URL(window.location.href)
+        url.search = `?map=${encodeURIComponent(state.map)}&online=${encodeURIComponent(state.room)}`
+        this.inviteInput.value = url.toString()
+        this.drawSlots(state)
+
+        const waiting = state.players.filter(player => player !== state.host && !state.ready.includes(player))
+        if (isHost) {
+            this.action.textContent = 'Bắt đầu trận'
+            this.action.disabled = waiting.length > 0
+            this.action.removeAttribute('aria-pressed')
+            this.note.textContent = state.players.length === 1 ? 'Bạn đang ở một mình: gửi link mời, hoặc bắt đầu để chơi thử.'
+                : waiting.length ? `Chờ người chơi ${waiting.join(', ')} sẵn sàng.`
+                    : 'Mọi người đã sẵn sàng.'
         }
-        copy.onclick = async () => {
-            const link = `${location.origin}/join/${encodeURIComponent(session.room)}`
-            await navigator.clipboard.writeText(link)
-            copy.textContent = 'Đã sao chép'
-            window.setTimeout(() => { copy.textContent = 'Sao chép link mời' }, 1500)
+        else {
+            const ready = state.ready.includes(state.you)
+            this.action.textContent = ready ? 'Hủy sẵn sàng' : 'Sẵn sàng'
+            this.action.disabled = false
+            this.action.setAttribute('aria-pressed', String(ready))
+            this.note.textContent = !state.players.includes(state.host) ? 'Chủ phòng đang vào lại...'
+                : `Chủ phòng (${state.names[state.host] ?? `người chơi ${state.host}`}) bắt đầu trận khi mọi người sẵn sàng.`
         }
-        card.append(title, subtitle, roster, status, ready, copy)
-        root.append(card)
-        document.body.append(root)
-        const unsubscribe = session.onChange(() => {
-            const info = session.info
-            if (!info) return
-            roster.replaceChildren(...info.players.map(player => {
-                const item = document.createElement('li')
-                item.textContent = `${player.name}${player.factionId === info.factionId ? ' (bạn)' : ''} · ${player.ready ? 'Sẵn sàng' : 'Đang chờ'}`
-                return item
-            }))
-            status.textContent = session.status === 'online'
-                ? `${info.players.length}/${info.maxPlayers} người · Bản đồ ${info.map}`
-                : 'Đang kết nối lại với server…'
-            ready.disabled = session.status !== 'online'
-            if (info.started) {
-                unsubscribe()
-                root.remove()
-                resolve()
+    }
+
+    /** A refusal from the server, or a lost connection. */
+    showError(text: string) {
+        this.error.textContent = text
+        this.error.hidden = false
+        window.clearTimeout(this.errorTimer)
+        this.errorTimer = window.setTimeout(() => { this.error.hidden = true }, ERROR_SHOWN_MS)
+    }
+
+    setPing(text: string) {
+        this.ping.textContent = text
+    }
+
+    destroy() {
+        window.clearTimeout(this.errorTimer)
+        window.clearTimeout(this.copiedTimer)
+        this.root.remove()
+    }
+
+    private drawSlots(state: LobbyState) {
+        const items: HTMLLIElement[] = []
+        for (let slot = 1; slot <= state.maxPlayers; slot++) {
+            const colour = COLOURS[slot - 1] ?? COLOURS[0]
+            const here = state.players.includes(slot)
+            const isHost = slot === state.host
+            const ready = isHost || state.ready.includes(slot)
+            const item = element('li', 'match-lobby-slot')
+            item.dataset.colour = colour.key
+            item.dataset.state = !here ? 'empty' : ready ? 'ready' : 'waiting'
+            if (slot === state.you) item.dataset.you = ''
+
+            const avatar = element('div', 'match-lobby-avatar')
+            if (here) {
+                const image = element('img')
+                image.src = `${AVATARS}avatars_0${slot}.png`
+                image.alt = ''
+                avatar.append(image)
             }
-        })
-    })
+            const text = element('div', 'match-lobby-slot-text')
+            const name = element('p', 'match-lobby-slot-name', here ? state.names[slot] ?? `Người chơi ${slot}` : 'Chỗ trống')
+            if (slot === state.you) name.append(element('span', 'match-lobby-tag', 'Bạn'))
+            text.append(name, element('p', 'match-lobby-slot-colour', `Phe ${colour.name.toLowerCase()}`))
+            const status = !here ? (isHost ? 'Đang vào lại' : 'Trống') : isHost ? 'Chủ phòng' : ready ? 'Sẵn sàng' : 'Đang chờ'
+            item.append(avatar, text, element('span', 'match-lobby-status', status))
+            items.push(item)
+        }
+        this.slots.replaceChildren(...items)
+    }
+
+    private act() {
+        const state = this.state
+        if (!state) return
+        if (state.you === state.host) this.actions.start()
+        else this.actions.ready(!state.ready.includes(state.you))
+    }
+
+    private async copyInvite() {
+        const link = this.inviteInput.value
+        try {
+            await navigator.clipboard.writeText(link)
+        }
+        catch {
+            // Without the clipboard (a page not on https): the link is selected, to copy by hand.
+            this.inviteInput.focus()
+            this.inviteInput.select()
+            this.showError('Không sao chép được: hãy chép link đã chọn.')
+            return
+        }
+        this.copyButton.textContent = 'Đã sao chép'
+        window.clearTimeout(this.copiedTimer)
+        this.copiedTimer = window.setTimeout(() => { this.copyButton.textContent = 'Sao chép link mời' }, 2000)
+    }
 }

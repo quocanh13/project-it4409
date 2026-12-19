@@ -5,7 +5,13 @@ import { Unit } from "../entities/units/Unit"
 import { Building } from "../entities/buildings/Building"
 import type { UnitType } from "../types/units"
 import type { PlaceableBuildingType } from "../configs/buildable"
-import { Bundle, Command, getOnlineRoom, NetClient, percentile, serverUrl, ServerMessage, StartMessage } from "./NetClient"
+import { MAP_NAMES } from "../configs/maps"
+import { MatchLobby } from "../ui/MatchLobby"
+import { setReplayLink } from "../ui/MatchResult"
+import {
+    Bundle, Command, getOnlineRoom, LobbyMessage, NetClient, percentile, RefusedMessage, serverUrl, ServerMessage, StartMessage,
+    TurnSource
+} from "./NetClient"
 import * as deterministic from "./deterministic"
 
 export { getOnlineRoom }
@@ -30,6 +36,9 @@ export const TICKS_PER_TURN = 6
 /** The match's clock when it starts: every page has it, whatever its own clock says. */
 const START_TIME = 1_000_000
 const HASH_EVERY = 10, HASH_MIN_MS = 250
+/** At most one acknowledgement per this many ms: after the page was frozen (a hidden tab, a slow step), the
+ * bundles that came meanwhile are acknowledged with one message, not one each (a flood for the server). */
+const ACK_MIN_MS = 50
 /** The server says "go" at most 2 turns before a turn's time: a page with more turns ready than this is behind,
  * and plays faster; with more than CATCHING_UP_TURNS it is far behind (it came in late) and plays all it can. */
 const ON_TIME_TURNS = 3, CATCHING_UP_TURNS = 20
@@ -46,6 +55,7 @@ const MAX_UNITS = 200
 const MESSAGE_SHOWN_MS = 4000
 const COLOURS_VI = ["xanh dương", "đỏ", "vàng", "tím"]
 const REASONS: Record<string, string> = {
+    NOT_HOST: "Chỉ chủ phòng làm được việc này", UNKNOWN_MAP: "Server không có bản đồ này",
     CAPACITY: "Hết sức chứa", GOLD: "Thiếu vàng", WOOD: "Thiếu gỗ", MEAT: "Thiếu thịt",
     PLACE: "Không đặt được ở đây", CANT_TRAIN: "Nhà này không huấn luyện được lính đó", CANT_BUILD: "Không xây được loại nhà này"
 }
@@ -58,11 +68,17 @@ export interface MatchHooks {
     showPlayer(player: number): void
     /** What is done every frame and is no part of the match: camera, HUD, effects. */
     frameUpdate(time: number, delta: number): void
+    /** The players still standing once the match is decided, null before (see GameScene.decidedWinners). */
+    decidedWinners(players: readonly number[]): number[] | null
 }
 
 export class OnlineGame {
-    readonly net: NetClient
+    readonly net: TurnSource
+    /** The turns come from a recorded match (see ReplaySource): this page only watches. */
+    private readonly replay: boolean
     private you = 0
+    /** The players of the match (1 to 4), from its start. */
+    private matchPlayers: readonly number[] = []
     private delay = 3
     private started = false
     /** Steps played; the turn is tick / TICKS_PER_TURN. */
@@ -75,6 +91,14 @@ export class OnlineGame {
     private go = -1
     private queue: Command[] = []
     private hashedAt = 0
+    /** This page has reported the end of the match ("over"). */
+    private reported = false
+    /** The match's id in the database once the server saved it. */
+    savedId?: number
+    /** The newest bundle to acknowledge, when the last acknowledgement went, and the one waiting (see ack). */
+    private ackTo = -1
+    private ackedAt = 0
+    private ackTimer?: number
     /** The next turn this page sends its commands for; none while it catches up (it came in late). */
     private nextSend?: number
     /** When each turn's commands were sent, and how long (ms) until the turn had its "go": the time an order
@@ -86,13 +110,15 @@ export class OnlineGame {
     private entities = new Map<number, Entity>()
     private ids = new WeakMap<object, number>()
     private nextId = 1
-    private lobby?: { players: number[] }
+    /** The lobby, until the match starts. */
+    private lobby?: MatchLobby
+    /** The page is opening another map (the room's): it shows nothing more. */
+    private leaving = false
     /** The players the server says are behind (a slow connection or computer): only they are late. */
     private lagging: number[] = []
     private desync?: number
     private message?: { text: string, at: number }
     private overlay: HTMLDivElement
-    private button: HTMLButtonElement
     private refresh: number
     private ticker?: Worker
     private status = "Đang kết nối tới server..."
@@ -100,10 +126,12 @@ export class OnlineGame {
     private bytesAt = performance.now()
     private lastFrame = performance.now()
 
-    constructor(private scene: GameScene, readonly room: string, private mapName: string, private hooks: MatchHooks) {
+    constructor(private scene: GameScene, readonly room: string, private mapName: string, private hooks: MatchHooks, source?: TurnSource) {
         const layout = new URLSearchParams(window.location.search).get("layout")
         const token = sessionStorage.getItem(this.tokenKey) ?? ""
-        this.net = new NetClient(serverUrl({ room, map: mapName, ...(layout ? { layout } : {}), ...(token ? { token } : {}) }))
+        // A replay plays its recorded turns instead of the server's (see ReplaySource).
+        this.replay = source !== undefined
+        this.net = source ?? new NetClient(serverUrl({ room, map: mapName, v: __GAME_VERSION__, ...(layout ? { layout } : {}), ...(token ? { token } : {}) }))
         this.net.onMessage = message => this.receive(message)
         this.net.onClose = reason => this.lost(reason)
 
@@ -114,12 +142,7 @@ export class OnlineGame {
             background: "rgba(20, 24, 33, 0.85)", color: "#e8e8e8", font: "12px/1.5 system-ui, sans-serif",
             borderRadius: "6px", whiteSpace: "pre-line"
         })
-        const text = document.createElement("div")
-        this.button = document.createElement("button")
-        this.button.textContent = "Bắt đầu trận"
-        Object.assign(this.button.style, { marginTop: "6px", padding: "4px 10px", cursor: "pointer", display: "none" })
-        this.button.onclick = () => this.net.send({ t: "start" })
-        this.overlay.append(text, this.button)
+        this.overlay.append(document.createElement("div"))
         document.body.appendChild(this.overlay)
         this.refresh = window.setInterval(() => this.drawOverlay(), 250)
 
@@ -129,6 +152,7 @@ export class OnlineGame {
             window.clearInterval(this.refresh)
             this.ticker?.terminate()
             this.overlay.remove()
+            this.lobby?.destroy()
         })
     }
 
@@ -137,6 +161,21 @@ export class OnlineGame {
     }
 
     /** The player of this page (1 to 4), 0 before the match. */
+    /** The players of the match, empty before it starts. */
+    get players(): readonly number[] {
+        return this.matchPlayers
+    }
+
+    /** This page plays a recorded match (a replay), as a spectator. */
+    get replaying(): boolean {
+        return this.replay
+    }
+
+    /** The turn being played. */
+    get currentTurn(): number {
+        return this.turn
+    }
+
     get factionId() {
         return this.you
     }
@@ -184,18 +223,21 @@ export class OnlineGame {
     // ---------------------------------------------------------------- the server
     private receive(message: ServerMessage) {
         switch (message.t) {
-            case "lobby":
-                this.lobby = { players: message.players as number[] }
-                this.you = message.you as number
-                this.status = `Phòng ${message.room} · bạn là người chơi ${this.you} (${COLOURS_VI[this.you - 1] ?? ""})`
+            case "lobby": return this.showLobby(message as unknown as LobbyMessage)
+            case "refused": {
+                const refused = message as unknown as RefusedMessage
+                const text = refused.reason === "NOT_READY" ? `Người chơi ${refused.players?.join(", ")} chưa sẵn sàng`
+                    : REASONS[refused.reason] ?? refused.reason
+                this.lobby ? this.lobby.showError(text) : this.show(text)
                 return
+            }
             case "start": return this.start(message as unknown as StartMessage)
             case "b": {
                 const n = message.n as number
                 if (message.c) this.bundles.set(n, message.c as Bundle)
                 this.lastBundle = Math.max(this.lastBundle, n)
                 // The server says "go" once every player has the bundle.
-                this.net.send({ t: "a", n })
+                this.ack(n)
                 return
             }
             case "g": {
@@ -219,19 +261,43 @@ export class OnlineGame {
             case "info": this.status = String(message.text); return
             case "joined": return this.show(`Người chơi ${message.p} vào phòng`)
             case "left": return this.show(`Người chơi ${message.p} rời phòng`)
+            case "saved": this.savedId = message.id as number; setReplayLink(this.savedId); return
         }
     }
 
-    private start(message: StartMessage) {
-        if (this.started) return
-        if (message.map !== this.mapName) {
-            // The room plays another map: open that one.
-            window.location.search = `?map=${encodeURIComponent(message.map)}&online=${encodeURIComponent(this.room)}`
-            return
-        }
+    private showLobby(message: LobbyMessage) {
+        if (this.started || this.leaving) return
         sessionStorage.setItem(this.tokenKey, message.token)
         this.you = message.you
+        // The host chose another map: open it (the page comes back as the same player, with its token).
+        if (message.map !== this.mapName && MAP_NAMES.includes(message.map)) return this.openMap(message.map)
+        this.lobby ??= new MatchLobby({
+            ready: ready => this.net.send({ t: "ready", ready }),
+            start: () => this.net.send({ t: "start" }),
+            map: map => this.net.send({ t: "map", map })
+        })
+        this.lobby.update(message)
+        this.status = `Phòng ${message.room} · bạn là người chơi ${this.you} (${COLOURS_VI[this.you - 1] ?? ""})`
+        this.drawOverlay()
+    }
+
+    /** The room plays another map than this page loaded: open that one. */
+    private openMap(map: string) {
+        this.leaving = true
+        this.lobby?.destroy()
+        this.lobby = undefined
+        this.status = "Đang mở bản đồ của phòng..."
+        window.location.search = `?map=${encodeURIComponent(map)}&online=${encodeURIComponent(this.room)}`
+    }
+
+    private start(message: StartMessage) {
+        if (this.started || this.leaving) return
+        if (!this.replay) sessionStorage.setItem(this.tokenKey, message.token)
+        if (message.map !== this.mapName) return this.openMap(message.map)
+        this.you = message.you
+        this.matchPlayers = message.players
         this.delay = message.delay
+        this.lobby?.destroy()
         this.lobby = undefined
         for (const [n, bundle] of message.turns ?? []) this.bundles.set(n, bundle)
         this.go = message.go ?? -1
@@ -253,7 +319,15 @@ export class OnlineGame {
     }
 
     private lost(reason: string) {
+        if (this.leaving) return
+        if (reason === "replaced") {
+            this.status = "Bạn đã vào phòng này ở tab khác."
+            this.lobby?.showError(this.status)
+            this.drawOverlay()
+            return
+        }
         this.status = `Mất kết nối (${reason}). Đang vào lại...`
+        this.lobby?.showError(`Mất kết nối (${reason}). Tải lại trang để vào lại.`)
         this.drawOverlay()
         // Back as the same player: the page plays the match again from the start (see the top).
         if (this.started) window.setTimeout(() => window.location.reload(), 2000)
@@ -287,10 +361,21 @@ export class OnlineGame {
             this.hashedAt = performance.now()
             this.send({ t: "h", n: turn, h: this.digest() })
         }
+        // The end of the match, decided in the simulation at the same turn on every page (see spec §4).
+        if (!this.reported && turn > 0 && turn % HASH_EVERY === 0) {
+            const winners = this.hooks.decidedWinners(this.matchPlayers)
+            if (winners) {
+                this.reported = true
+                this.send({ t: "over", n: turn, winners, h: this.digest() })
+            }
+        }
         // A page that came in late sends once it has caught up, for a turn the server has not closed yet,
         // and from then on for every turn.
         const target = turn + this.delay
         if (this.nextSend === undefined && this.go - turn <= ON_TIME_TURNS) this.nextSend = Math.max(target, this.lastBundle + 2)
+        // The server has closed the turns up to lastBundle: a page that catches up after it was frozen does not
+        // send for each of them (a flood), its queued commands go with the first turn still open.
+        if (this.nextSend !== undefined && this.nextSend <= this.lastBundle) this.nextSend = this.lastBundle + 1
         while (this.nextSend !== undefined && this.nextSend <= target)
         {
             this.sentAt.set(this.nextSend, performance.now())
@@ -302,6 +387,22 @@ export class OnlineGame {
             const reason = this.scene.withFaction(player, () => this.run(player, command))
             if (reason !== "OK" && player === this.you && REASONS[reason]) this.show(REASONS[reason])
         }
+    }
+
+    /** Acknowledges the bundles up to `n` (the server keeps the highest): at once, or with the next message
+     * when one went less than ACK_MIN_MS ago. */
+    private ack(n: number) {
+        this.ackTo = Math.max(this.ackTo, n)
+        if (this.ackTimer !== undefined) return
+        const wait = ACK_MIN_MS - (performance.now() - this.ackedAt)
+        if (wait <= 0) return this.flushAck()
+        this.ackTimer = window.setTimeout(() => this.flushAck(), wait)
+    }
+
+    private flushAck() {
+        this.ackTimer = undefined
+        this.ackedAt = performance.now()
+        this.send({ t: "a", n: this.ackTo })
     }
 
     /** Sends from inside the match: what sending does (a browser extension, a WebSocket library) must not draw
@@ -441,11 +542,11 @@ export class OnlineGame {
         const up = (this.net.bytesOut / 1024 / Math.max(seconds, 0.001)).toFixed(1)
         this.net.bytesIn = 0; this.net.bytesOut = 0; this.bytesAt = now
         const lines = [this.status]
-        if (this.lobby) {
-            lines.push(`Trong phòng: ${this.lobby.players.map(p => `người chơi ${p}`).join(", ")}`)
-            lines.push("Chờ mọi người vào rồi bấm bắt đầu.")
-        }
-        lines.push(`Ping: ${percentile(this.net.ping, 0.5)} ms (95%: ${percentile(this.net.ping, 0.95)} ms)`)
+        const ping = `Ping: ${percentile(this.net.ping, 0.5)} ms (95%: ${percentile(this.net.ping, 0.95)} ms)`
+        lines.push(ping)
+        // In the lobby its own screen says it all.
+        this.overlay.style.display = this.lobby || this.replay ? "none" : "block"
+        this.lobby?.setPing(ping)
         if (this.started) {
             const behind = this.go - this.turn
             lines.push(`Độ trễ lệnh: ${Math.round(this.delay * TICKS_PER_TURN * TICK_MS)} ms · lượt ${this.turn}`)
@@ -463,6 +564,5 @@ export class OnlineGame {
         if (this.desync !== undefined) lines.push(`⚠ Trận đã lệch giữa các máy từ lượt ${this.desync}`)
         if (this.message && now - this.message.at < MESSAGE_SHOWN_MS) lines.push(`⚠ ${this.message.text}`)
         ;(this.overlay.firstChild as HTMLDivElement).textContent = lines.join("\n")
-        this.button.style.display = this.lobby ? "block" : "none"
     }
 }

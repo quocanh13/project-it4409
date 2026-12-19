@@ -157,11 +157,6 @@ export abstract class Unit extends CombatEntity{
         )[0]
     }
     useAbilityOnTarget(target: Entity): boolean {
-        const network = (this.scene as GameScene).network
-        if (network && target.networkControlled && target instanceof CombatEntity) {
-            network.relayHit(target, this)
-            return false
-        }
         return target.takeDamage(this)
     }
 

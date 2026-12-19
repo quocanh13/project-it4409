@@ -28,9 +28,33 @@ Các lệnh khác:
 
 ## Chơi nhiều người
 
-Chạy `npm run build-nolog` rồi `npm run server`, mở `http://localhost:3000/new` để tạo phòng. Gửi link phòng cho người chơi khác. Từ hai người trở lên, mọi người nhấn **Sẵn sàng** để bắt đầu. Khi phát triển, có thể chạy `npm run server:ws` cùng `npm run dev-nolog` và mở game ở `http://localhost:8080`; Vite chuyển `/ws` đến server cổng 3000.
+Server nằm ở thư mục `../server` (cùng cấp với `game/`). Trong `game/`:
 
-Server hiện dùng mô hình mỗi client sở hữu và gửi trạng thái faction của mình. Nó chuyển snapshot, đòn đánh và kết quả trận; đây là bản đồng bộ thử nghiệm, chưa có xác thực tài khoản hoặc mô phỏng chiến đấu tập trung trên server.
+```bash
+npm run build-nolog   # build game vào game/dist
+npm run server        # build và chạy server ở http://127.0.0.1:9400
+```
+
+Mở `http://127.0.0.1:9400/?map=<tên map>&online=<tên phòng>` hoặc vào `/` để mở menu chính: tạo phòng (tên ngẫu nhiên), nhập mã phòng để vào, hoặc chơi offline. Bảng góc trên trái có nút về menu; các nút đổi map trong đó chỉ hiện khi thêm `?debug`. Gửi link cho người chơi khác (nút "Sao chép link mời" trong phòng chờ). Người vào phòng đầu tiên là chủ phòng: chủ phòng chọn bản đồ (trang của mọi người tự mở bản đồ mới, trạng thái sẵn sàng bị xóa) và bấm "Bắt đầu trận" khi mọi người khác đã bấm "Sẵn sàng". Chủ phòng ở một mình vẫn bắt đầu được để chơi thử. Chủ phòng rời phòng quá 5 giây thì người vào sớm nhất còn lại thành chủ phòng. Khi phát triển, chạy `npm run server` cùng `npm run dev-nolog` rồi mở `http://localhost:8080/?online=<tên phòng>`; Vite chuyển `/ws` đến server cổng 9400.
+
+Online dùng **lockstep tất định**: server chỉ giữ nhịp turn (10 turn/giây) và chuyển lệnh của người chơi (`move`, `target`, `train`, `build`). Trang của mỗi người chơi tự chạy cả trận với cùng seed và cùng lệnh, nên mọi trang có cùng kết quả. Các trang gửi digest trạng thái theo chu kỳ để phát hiện lệch (`desync`). Xem `src/game/network/` và `../server/src/main.ts`. Thắng khi mọi castle khác bị phá, thua khi castle của mình bị phá.
+
+Triển khai lên máy Linux: `./deploy/deploy.sh <user@host> [key.pem]` (chạy trong `game/`).
+
+### Database (tài khoản, lịch sử trận, replay)
+
+Server ghi tài khoản, mỗi trận online và replay của nó vào MySQL khi có biến `DATABASE_URL`. Không có biến thì chơi như khách, không lưu gì. Thiết kế: `docs/superpowers/specs/2026-12-19-database-design.md`.
+
+Khi phát triển:
+
+1. `docker compose up -d --wait mysql` ở gốc repo (MySQL 8.4, cổng máy chủ 3307, có sẵn DB `it4409_game` và DB test `it4409_test`).
+2. `cp server/.env.example server/.env`, rồi `cd server && npm run dev:db`.
+3. Test server: `cd server && TEST_DATABASE_URL=mysql://it4409:it4409dev@127.0.0.1:3307/it4409_test npm test`. Không đặt biến thì các test cần DB được bỏ qua.
+4. Test e2e (`game/tests/e2e/*.cjs`): build game, chạy `dev:db`, rồi `PLAYWRIGHT_CORE=<đường dẫn playwright-core> DATABASE_URL=... node game/tests/e2e/replay.cjs`.
+
+Trên VPS: lần đầu chạy `WITH_MYSQL=1 ./deploy/deploy.sh <user@host>`. Lệnh cài MySQL, tạo DB và user, ghi `DATABASE_URL` vào `/etc/it4409.env` (chỉ root đọc được). Các lần sau chạy như cũ. Bảng được tạo/cập nhật tự động khi server khởi động (`server/migrations/`).
+
+Trang: `/?history` (lịch sử trận, cần đăng nhập), `/?replay=<id>` (xem lại một trận).
 
 ## Cấu trúc thư mục
 

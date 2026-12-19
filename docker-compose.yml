@@ -1,0 +1,22 @@
+# MySQL for development and tests (see game/README.md, "Database"). Data stays in the mysql-data volume.
+# Start it with: docker compose up -d --wait mysql
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: rootdev
+      MYSQL_DATABASE: it4409_game
+      MYSQL_USER: it4409
+      MYSQL_PASSWORD: it4409dev
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./server/docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+volumes:
+  mysql-data:

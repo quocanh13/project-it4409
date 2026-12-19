@@ -5,8 +5,8 @@ import { createPanel } from "./panel"
 import type { MapEffects } from "../effects/MapEffects"
 
 /**
- * The panel in the top left corner: a button per kind of map (it reloads the page on a random one), the
- * camera keys, the lock state and the scroll speed.
+ * The panel in the top left corner: back to the main menu, the camera keys, the lock state and the scroll
+ * speed; with ?debug also a button per kind of map (it reloads the page on a random one).
  */
 export function createMapMenu(
     current: string,
@@ -19,6 +19,7 @@ export function createMapMenu(
         window.location.search = `?map=${others[Math.floor(Math.random() * others.length)] ?? names[0]}`
     }
     const menu = createPanel("left:10px;top:10px;padding:6px 10px;max-width:430px;line-height:1.5")
+    const debug = new URLSearchParams(window.location.search).has("debug")
     const row = () => {
         const element = document.createElement("div")
         element.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0"
@@ -36,30 +37,39 @@ export function createMapMenu(
         return element
     }
 
-    // The size the style buttons load: that of the map on screen, until another one is picked.
-    let size: MapSize = current === NO_MAP ? MAP_SIZES[0] : getMapSize(current)
-    const maps = row()
-    maps.append(current === NO_MAP ? "Bãi thử" : `Map ${current}`, " · Cỡ:")
-    const sizes = MAP_SIZES.map(value => {
-        const element = button(maps, "", () => {
-            size = value
-            load(getMapNames(value))
-        })
-        element.textContent = `${value}×${value}`
-        if (current !== NO_MAP && value === size) element.style.fontWeight = "bold"
-        return element
+    const home = row()
+    button(home, "← Menu chính", () => {
+        const online = new URLSearchParams(window.location.search).has("online")
+        if (!online || window.confirm("Rời trận và về menu chính?")) window.location.href = window.location.pathname
     })
-    sizes[0].title = "Map lớn"
-    const choices = row()
-    for (const style of MAP_STYLES) button(choices, style.label, () => load(getMapNames(size, style.prefix)))
-    button(choices, "Bãi thử cũ", () => load([NO_MAP]))
-    if (layout && layout.count > 1) {
-        const resources = row()
-        resources.append(`Bố cục tài nguyên ${layout.index + 1}/${layout.count}`)
-        // The same map with the next layout.
-        button(resources, "Đổi bố cục", () => {
-            window.location.search = `?map=${current}&layout=${(layout.index + 1) % layout.count}`
+
+    // The map buttons are for testing: online they would leave the match.
+    if (debug) {
+        // The size the style buttons load: that of the map on screen, until another one is picked.
+        let size: MapSize = current === NO_MAP ? MAP_SIZES[0] : getMapSize(current)
+        const maps = row()
+        maps.append(current === NO_MAP ? "Bãi thử" : `Map ${current}`, " · Cỡ:")
+        const sizes = MAP_SIZES.map(value => {
+            const element = button(maps, "", () => {
+                size = value
+                load(getMapNames(value))
+            })
+            element.textContent = `${value}×${value}`
+            if (current !== NO_MAP && value === size) element.style.fontWeight = "bold"
+            return element
         })
+        sizes[0].title = "Map lớn"
+        const choices = row()
+        for (const style of MAP_STYLES) button(choices, style.label, () => load(getMapNames(size, style.prefix)))
+        button(choices, "Bãi thử cũ", () => load([NO_MAP]))
+        if (layout && layout.count > 1) {
+            const resources = row()
+            resources.append(`Bố cục tài nguyên ${layout.index + 1}/${layout.count}`)
+            // The same map with the next layout.
+            button(resources, "Đổi bố cục", () => {
+                window.location.search = `?map=${current}&layout=${(layout.index + 1) % layout.count}`
+            })
+        }
     }
 
     let showLock = (_locked: boolean) => {}
