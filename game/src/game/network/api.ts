@@ -17,6 +17,16 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: object): Pro
     return data as T
 }
 
+export type PlayerResult = 'win' | 'lose' | 'left'
+export interface MatchSummary {
+    id: number, map: string, startedAt: string, durationS: number | null
+    status: 'playing' | 'finished' | 'abandoned' | 'desync'
+    you: { slot: number, result: PlayerResult | null }
+    players: { slot: number, name: string, result: PlayerResult | null }[]
+    replay: boolean
+}
+export interface Stats { matches: number, wins: number, losses: number, left: number }
+
 export const api = {
     /** The signed-in user, or null; throws ApiError 503 when the server has no database (no accounts). */
     async me(): Promise<User | null> {
@@ -29,7 +39,10 @@ export const api = {
     register: (username: string, password: string, displayName?: string) =>
         call<{ user: User }>('POST', '/api/register', { username, password, ...(displayName ? { displayName } : {}) }).then(r => r.user),
     login: (username: string, password: string) => call<{ user: User }>('POST', '/api/login', { username, password }).then(r => r.user),
-    logout: () => call<void>('POST', '/api/logout', {})
+    logout: () => call<void>('POST', '/api/logout', {}),
+    stats: () => call<Stats>('GET', '/api/me/stats'),
+    matches: (before?: number) =>
+        call<{ matches: MatchSummary[] }>('GET', `/api/matches?mine=1${before ? `&before=${before}` : ''}`).then(r => r.matches)
 }
 
 const MESSAGES: Record<string, string> = {
