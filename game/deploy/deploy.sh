@@ -75,10 +75,14 @@ if [ "$WITH_MYSQL" = 1 ]; then
     sudo systemctl enable --now mysql >/dev/null
     if ! sudo grep -q '^DATABASE_URL=' /etc/it4409.env 2>/dev/null; then
         PASS=$(openssl rand -hex 16)
-        sudo mysql -e "CREATE DATABASE IF NOT EXISTS it4409_game CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-            CREATE USER IF NOT EXISTS 'it4409'@'127.0.0.1' IDENTIFIED BY '$PASS';
-            ALTER USER 'it4409'@'127.0.0.1' IDENTIFIED BY '$PASS';
-            GRANT ALL PRIVILEGES ON it4409_game.* TO 'it4409'@'127.0.0.1';"
+        # The SQL goes in on stdin (not as an argument of mysql, which other users of this server could read in the
+        # process list); $PASS is expanded here, on the server, by this unquoted heredoc.
+        sudo mysql <<SQL
+CREATE DATABASE IF NOT EXISTS it4409_game CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER IF NOT EXISTS 'it4409'@'127.0.0.1' IDENTIFIED BY '$PASS';
+ALTER USER 'it4409'@'127.0.0.1' IDENTIFIED BY '$PASS';
+GRANT ALL PRIVILEGES ON it4409_game.* TO 'it4409'@'127.0.0.1';
+SQL
         # Made root-only before the password goes in, so it is never readable by others.
         sudo touch /etc/it4409.env
         sudo chmod 600 /etc/it4409.env
