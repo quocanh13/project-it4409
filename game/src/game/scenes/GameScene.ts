@@ -258,8 +258,10 @@ export class GameScene extends Scene {
         this.checkMatchResult()
     }
 
-    /** On a map: the player loses when its castle falls and wins when no other castle stands. Online every
-     * page plays the same match (see OnlineGame), so every page reaches the same result without a message. */
+    /** On a map: the player loses when its castle falls and wins when no opponent's castle stands. Online the
+     * opponents are the other players of the match, not the empty bases of the map; offline, and online
+     * alone in a room, every other faction is. Online every page plays the same match (see OnlineGame), so
+     * every page reaches the same result without a message. */
     private checkMatchResult() {
         if (this.resultShown || !this.cameraController) return
         const own = this.gameState
@@ -269,8 +271,11 @@ export class GameScene extends Scene {
             showMatchResult(false)
             return
         }
+        const players = (this.online?.players ?? []).filter(player => player !== own.factionId)
+        const isOpponent = (factionId: number) =>
+            factionId !== own.factionId && (players.length === 0 || players.includes(factionId))
         const opponentCastles = this.gamePhysics.factions
-            .filter(faction => faction && faction.factionId !== own.factionId)
+            .filter(faction => faction && isOpponent(faction.factionId))
             .flatMap(faction => faction!.buildings.getChildren())
             .filter(building => building instanceof Castle && building.active)
         if (opponentCastles.length === 0) {

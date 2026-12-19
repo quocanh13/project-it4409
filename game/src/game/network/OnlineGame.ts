@@ -66,6 +66,8 @@ export interface MatchHooks {
 export class OnlineGame {
     readonly net: NetClient
     private you = 0
+    /** The players of the match (1 to 4), from its start. */
+    private matchPlayers: readonly number[] = []
     private delay = 3
     private started = false
     /** Steps played; the turn is tick / TICKS_PER_TURN. */
@@ -144,6 +146,11 @@ export class OnlineGame {
     }
 
     /** The player of this page (1 to 4), 0 before the match. */
+    /** The players of the match, empty before it starts. */
+    get players(): readonly number[] {
+        return this.matchPlayers
+    }
+
     get factionId() {
         return this.you
     }
@@ -238,6 +245,7 @@ export class OnlineGame {
         }
         sessionStorage.setItem(this.tokenKey, message.token)
         this.you = message.you
+        this.matchPlayers = message.players
         this.delay = message.delay
         this.lobby = undefined
         for (const [n, bundle] of message.turns ?? []) this.bundles.set(n, bundle)
