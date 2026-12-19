@@ -2,17 +2,13 @@ import './main-menu.css'
 import { MAP_NAMES } from '../configs/maps'
 import { fillMapSelect } from './mapOptions'
 import { drawMenuScene } from './menuScene'
+import { api, type User } from '../network/api'
+import { openAuthDialog } from './AuthDialog'
+import { element } from './dom'
 
 const DEFAULT_MAP = 'ngaunhien3'
 /** The map chosen last time, kept for the next visit. */
 const MAP_KEY = 'menu-map'
-
-const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) => {
-    const node = document.createElement(tag)
-    if (className) node.className = className
-    if (text !== undefined) node.textContent = text
-    return node
-}
 
 /** A room name nobody is likely to have: 6 letters and digits. */
 function newRoomName(): string {
@@ -34,6 +30,30 @@ export function showMainMenu(parent: HTMLElement) {
 
     const card = element('section', 'main-menu-card')
     card.setAttribute('aria-labelledby', 'main-menu-title')
+    const account = element('div', 'main-menu-account')
+    account.setAttribute('aria-live', 'polite')
+    const link = (text: string, onClick: () => void) => {
+        const button = element('button', 'main-menu-link', text)
+        button.type = 'button'
+        button.onclick = onClick
+        return button
+    }
+    const showAccount = (user: User | null) => {
+        if (user) {
+            const hello = element('span', 'main-menu-hello', 'Xin chào, ')
+            hello.append(element('strong', undefined, user.displayName))
+            account.replaceChildren(hello,
+                link('Lịch sử trận', () => { window.location.search = '?history' }),
+                link('Đăng xuất', async () => { await api.logout().catch(() => {}); showAccount(null) }))
+        }
+        else account.replaceChildren(element('span', 'main-menu-hello', 'Khách'),
+            link('Đăng nhập', async () => showAccount(await openAuthDialog('login'))),
+            link('Đăng ký', async () => showAccount(await openAuthDialog('register'))))
+    }
+    // Without a database the server has no accounts: the line stays hidden.
+    account.hidden = true
+    api.me().then(user => { showAccount(user); account.hidden = false }).catch(() => {})
+
     const title = element('h1', 'main-menu-title', 'Trận địa trung cổ')
     title.id = 'main-menu-title'
     const header = element('header', 'main-menu-header')
@@ -87,7 +107,7 @@ export function showMainMenu(parent: HTMLElement) {
     practice.type = 'button'
     practice.onclick = () => open({ map: mapSelect.value })
 
-    card.append(header, mapField, create, join, error, element('p', 'main-menu-or', 'hoặc'), practice,
+    card.append(account, header, mapField, create, join, error, element('p', 'main-menu-or', 'hoặc'), practice,
         element('p', 'main-menu-hint', 'Tạo phòng rồi gửi link mời trong phòng chờ. Chơi offline: một mình trên bản đồ đã chọn.'))
     root.append(scene, card)
     parent.append(root)

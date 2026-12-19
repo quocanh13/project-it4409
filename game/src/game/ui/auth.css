@@ -1,0 +1,42 @@
+/* The login / register dialog (AuthDialog.ts): the wood panel of the menu. */
+.auth-dialog, .auth-dialog * { box-sizing: border-box; }
+.auth-dialog [hidden] { display: none !important; }
+.auth-dialog {
+    width: min(26em, calc(100vw - 32px));
+    padding: 1.5em 1.75em;
+    border: 1px solid #b08450;
+    border-radius: 10px;
+    background: linear-gradient(160deg, #3c2719, #1d1511);
+    box-shadow: 0 0 0 2px #2b1d16, 0 18px 40px #000a;
+    color: #f8eed9;
+    font: clamp(14px, min(1.15vw, 1.85vh), 20px)/1.5 "Segoe UI", Arial, sans-serif;
+}
+.auth-dialog::backdrop { background: #100d0bb3; }
+.auth-title { margin: 0 0 .6em; font-size: 1.5em; text-align: center; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; margin-bottom: 1em; }
+.auth-tab {
+    min-height: 2.4em; border: 1px solid #b0845090; border-radius: 5px; background: transparent;
+    color: #d5ba91; font: inherit; font-weight: 650; cursor: pointer;
+}
+.auth-tab[aria-selected="true"] { background: #60462d; color: #f8eed9; border-color: #b08450; }
+.auth-form { display: flex; flex-direction: column; gap: .75em; }
+.auth-field { display: grid; gap: .35em; }
+.auth-label-wrap { display: grid; gap: .25em; }
+.auth-label { color: #d5ba91; font-size: .85em; font-weight: 650; }
+.auth-input {
+    min-height: 2.8em; padding: .4em .7em; border: 1px solid #b0845090; border-radius: 5px;
+    background: #1f1814; color: #f8eed9; font: inherit;
+}
+.auth-input::placeholder { color: #d5ba9199; }
+.auth-input[aria-invalid="true"] { border-color: #ff9c87; }
+.auth-error { margin: 0; padding: .4em .7em; border-left: 3px solid #ff9c87; background: #ff9c8714; color: #ffc2b5; font-size: .85em; }
+.auth-actions { display: flex; justify-content: flex-end; gap: .6em; margin-top: .25em; }
+.auth-button {
+    min-height: 2.8em; padding: .5em 1.1em; border: 1px solid #b08450; border-radius: 5px;
+    background: #60462d; color: #f8eed9; font: inherit; font-weight: 650; cursor: pointer;
+}
+.auth-button:hover:not(:disabled) { background: #74563a; }
+.auth-button-primary { border-color: #f0c773; background: linear-gradient(#e0a94f, #b0742c); color: #22160e; }
+.auth-button-primary:hover:not(:disabled) { background: linear-gradient(#ebb862, #c0823a); }
+.auth-button:disabled { opacity: .55; cursor: wait; }
+.auth-dialog :focus-visible { outline: 2px solid #f8eed9; outline-offset: 2px; }

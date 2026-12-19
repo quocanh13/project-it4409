@@ -26,6 +26,8 @@ export type Bundle = [number, Command][]
  * starts the match). */
 export interface LobbyMessage {
     t: "lobby", you: number, room: string, map: string, players: number[], host: number, ready: number[]
+    /** The names of the players in the room, by slot: the account's name, or a guest's "Người chơi N". */
+    names: Record<number, string>
     maxPlayers: number
     /** Kept by the page to come back as the same player (after it reloads for another map). */
     token: string

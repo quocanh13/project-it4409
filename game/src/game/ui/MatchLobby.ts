@@ -1,4 +1,5 @@
 import './lobby.css'
+import { element } from './dom'
 import { fillMapSelect, mapLabel } from './mapOptions'
 
 /** What the lobby shows: the room as the server last told it (see LobbyMessage in NetClient). */
@@ -9,6 +10,7 @@ export interface LobbyState {
     host: number
     players: number[]
     ready: number[]
+    names: Record<number, string>
     maxPlayers: number
 }
 
@@ -28,13 +30,6 @@ const COLOURS = [
 ]
 /** How long (ms) a refusal stays on screen. */
 const ERROR_SHOWN_MS = 4000
-
-const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) => {
-    const node = document.createElement(tag)
-    if (className) node.className = className
-    if (text !== undefined) node.textContent = text
-    return node
-}
 
 /**
  * The online lobby, over the map until the match starts: who is in the room and who is ready, the map, and a
@@ -122,7 +117,7 @@ export class MatchLobby {
             this.action.disabled = false
             this.action.setAttribute('aria-pressed', String(ready))
             this.note.textContent = !state.players.includes(state.host) ? 'Chủ phòng đang vào lại...'
-                : `Chủ phòng (người chơi ${state.host}) bắt đầu trận khi mọi người sẵn sàng.`
+                : `Chủ phòng (${state.names[state.host] ?? `người chơi ${state.host}`}) bắt đầu trận khi mọi người sẵn sàng.`
         }
     }
 
@@ -164,7 +159,7 @@ export class MatchLobby {
                 avatar.append(image)
             }
             const text = element('div', 'match-lobby-slot-text')
-            const name = element('p', 'match-lobby-slot-name', here ? `Người chơi ${slot}` : 'Chỗ trống')
+            const name = element('p', 'match-lobby-slot-name', here ? state.names[slot] ?? `Người chơi ${slot}` : 'Chỗ trống')
             if (slot === state.you) name.append(element('span', 'match-lobby-tag', 'Bạn'))
             text.append(name, element('p', 'match-lobby-slot-colour', `Phe ${colour.name.toLowerCase()}`))
             const status = !here ? (isHost ? 'Đang vào lại' : 'Trống') : isHost ? 'Chủ phòng' : ready ? 'Sẵn sàng' : 'Đang chờ'

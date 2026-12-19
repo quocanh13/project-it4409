@@ -124,3 +124,15 @@
 .main-menu-button-primary:hover { background: linear-gradient(#ebb862, #c0823a); }
 
 .main-menu :focus-visible { outline: 2px solid #f8eed9; outline-offset: 2px; }
+.main-menu-account {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2em .9em;
+    margin: -.4em 0 .2em; color: #d5ba91; font-size: .85em;
+}
+.main-menu-account[hidden] { display: none; }
+.main-menu-hello strong { color: #f8eed9; }
+.main-menu-link {
+    padding: .15em .1em; border: 0; background: none; color: #e3b354;
+    font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.main-menu-link:hover { color: #f0c773; }
+.main-menu-link:focus-visible { outline: 2px solid #f8eed9; outline-offset: 2px; }
