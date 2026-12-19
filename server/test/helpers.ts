@@ -21,7 +21,7 @@ export async function testDb(): Promise<Db> {
 
 /** The built server (npm test builds it first) on a free port, with `env` (DATABASE_URL...). The child is killed
  * by `stop()` (call it in after()), when the server does not start in time, and when this process exits. */
-export function startServer(env: Record<string, string>): Promise<{ host: string, stop(): void }> {
+export function startServer(env: Record<string, string>): Promise<{ host: string, stop(): void, onExit(listener: (code: number | null) => void): void }> {
     const child = spawn(process.execPath, [path.join(__dirname, "../dist/server.cjs"), "--port", "0"], {
         env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"]
     })
@@ -35,7 +35,7 @@ export function startServer(env: Record<string, string>): Promise<{ host: string
             const address = /game server on http:\/\/([\d.]+:\d+)/.exec(out)
             if (address && /database ready|no database/.test(out)) {
                 clearTimeout(timer)
-                resolve({ host: address[1], stop })
+                resolve({ host: address[1], stop, onExit: listener => { child.on("exit", listener) } })
             }
         }
         child.stdout.on("data", read)

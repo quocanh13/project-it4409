@@ -93,7 +93,10 @@ export function createApi(deps: ApiDeps) {
             sendJson(res, 204, undefined, { "set-cookie": clearSessionCookie(isSecure(req)) })
         } },
         { method: "GET", path: /^\/api\/me$/, run: async (req, res, db) => {
-            sendJson(res, 200, { user: publicUser(await signedInUser(req, db)) })
+            const user = await signedInUser(req, db)
+            // A session extended by this visit: so is the cookie, or the browser drops it 30 days after the login.
+            const token = readCookie(req.headers.cookie, "sid")
+            sendJson(res, 200, { user: publicUser(user) }, user.refreshed && token ? { "set-cookie": sessionCookie(token, isSecure(req)) } : {})
         } },
         { method: "GET", path: /^\/api\/me\/stats$/, run: async (req, res, db) => {
             sendJson(res, 200, await userStats(db, (await signedInUser(req, db)).id))

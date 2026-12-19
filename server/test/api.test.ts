@@ -164,3 +164,14 @@ test("a player's stats, matches and a match's replay", needsDb, async () => {
     assert.deepEqual(await replay.json(), { end: 10 })
     assert.equal((await fetch(base + "/api/matches/999999/replay")).status, 404)
 })
+
+test("a session extended by a visit gets a fresh cookie, one used the same day does not", needsDb, async () => {
+    const res = await post(base + "/api/register", { username: "sliding_1", password: "matkhau123" })
+    const cookie = cookieOf(res)
+    assert.equal((await fetch(base + "/api/me", { headers: { cookie } })).headers.get("set-cookie"), null)
+    await db!.execute("UPDATE sessions SET last_used_at = NOW(3) - INTERVAL 2 DAY")
+    const again = await fetch(base + "/api/me", { headers: { cookie } })
+    assert.equal(again.status, 200)
+    assert.match(again.headers.get("set-cookie")!, new RegExp(`^${cookie.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000$`))
+    assert.equal((await fetch(base + "/api/me", { headers: { cookie } })).headers.get("set-cookie"), null)
+})

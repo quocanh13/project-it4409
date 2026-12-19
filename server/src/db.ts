@@ -3,7 +3,8 @@
 import mysql from "mysql2/promise"
 import m001 from "../migrations/001_init.sql"
 
-/** Every migration, in order: [version, SQL]. A new one is added at the end, never changed once deployed. */
+/** Every migration, in order: [version, SQL]. A new one is added at the end, never changed once deployed. MySQL DDL
+ * commits as it goes, so a migration that fails halfway is not undone: its CREATE TABLEs are IF NOT EXISTS, and the next start finishes it. */
 export const MIGRATIONS: [number, string][] = [[1, m001]]
 
 export interface Db {
@@ -40,10 +41,15 @@ function connectionOptions(url: string): mysql.ConnectionOptions {
     return { uri: url, timezone: "Z", ...(local ? { allowPublicKeyRetrieval: true } : {}) }
 }
 
+/** Run on every connection: NOW(3) and the DEFAULT CURRENT_TIMESTAMP(3) columns follow the session's time zone,
+ * and every date is stored in UTC. */
+const UTC = "SET time_zone = '+00:00'"
+
 /** Applies the migrations not applied yet, each recorded in schema_migrations. */
 export async function migrate(url: string): Promise<void> {
     const connection = await mysql.createConnection({ ...connectionOptions(url), multipleStatements: true })
     try {
+        await connection.query(UTC)
         await connection.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
             version INT PRIMARY KEY, applied_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3))`)
         const [rows] = await connection.query("SELECT version FROM schema_migrations")
@@ -60,6 +66,8 @@ export async function migrate(url: string): Promise<void> {
 export async function openDatabase(url: string): Promise<Db> {
     await migrate(url)
     const pool = mysql.createPool({ ...connectionOptions(url), connectionLimit: 5 })
+    // Queued on the new connection before anything else uses it.
+    pool.on("connection", connection => { connection.query(UTC) })
     return {
         ...runner(pool),
         async transaction<T>(run: (tx: Db) => Promise<T>): Promise<T> {

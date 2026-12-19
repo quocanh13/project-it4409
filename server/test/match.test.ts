@@ -129,3 +129,19 @@ test("a match everybody left is abandoned, ended when the last player left", nee
     assert.ok(endedAt >= before - 50 && endedAt <= after + 500, `ended_at ${endedAt - before} ms after the players began to leave`)
     assert.equal((await db.query<any>("SELECT COUNT(*) AS n FROM match_replays WHERE match_id = ?", [match.id]))[0].n, 0)
 })
+
+test("a page that comes back after a player left gets the match's own players, not the room's", needsDb, async () => {
+    const { a, b, room } = await startedMatch()
+    const first = a.messages.find(m => m.t === "start")
+    assert.deepEqual(first.players, [1, 2])
+    b.close()
+    await a.next(m => m.t === "left")
+    a.close()
+    await a.closed
+    const again = connect(server.host, { room, map: "ngaunhien3", v: "test1", token: first.token })
+    const start = await again.next(m => m.t === "start")
+    assert.equal(start.you, 1)
+    assert.deepEqual(start.players, [1, 2])
+    assert.deepEqual(start.names, first.names)
+    again.close()
+})

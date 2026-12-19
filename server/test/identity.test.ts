@@ -1,10 +1,11 @@
 import { after, before, test } from "node:test"
 import assert from "node:assert/strict"
+import net from "net"
 import WebSocket from "ws"
 import type { Db } from "../src/db"
 import { connect, needsDb, startServer, TEST_URL, testDb } from "./helpers"
 
-let db: Db, server: { host: string, stop(): void }
+let db: Db, server: { host: string, stop(): void, onExit(listener: (code: number | null) => void): void }
 before(async () => {
     if (!TEST_URL) return
     db = await testDb()
@@ -68,4 +69,23 @@ test("an upgrade on another path is refused", needsDb, async () => {
     ws.on("open", () => { opened = true })
     await new Promise(resolve => ws.on("close", resolve))
     assert.equal(opened, false)
+})
+
+test("a client that resets the connection while its session is looked up does not crash the server", needsDb, async () => {
+    // The upgrade handler waits for the database; the socket must still have an error listener then.
+    let exited: number | null | undefined
+    server.onExit(code => { exited = code })
+    for (let i = 0; i < 30; i++) {
+        const socket = net.connect(+server.host.split(":")[1], "127.0.0.1")
+        await new Promise<void>(resolve => socket.on("connect", resolve))
+        socket.on("error", () => {})
+        socket.write([
+            "GET /ws?room=reset&map=ngaunhien3 HTTP/1.1", `Host: ${server.host}`, "Connection: Upgrade", "Upgrade: websocket",
+            "Sec-WebSocket-Version: 13", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==", "Cookie: sid=x", "", ""
+        ].join("\r\n"))
+        socket.resetAndDestroy()
+    }
+    await new Promise(resolve => setTimeout(resolve, 500))
+    assert.equal(exited, undefined, "the server process exited")
+    assert.equal((await fetch(`http://${server.host}/api/me`)).status, 401)
 })

@@ -30,3 +30,28 @@ test("text keeps its Vietnamese letters, and a transaction rolls back on error",
     }
     finally { await db.close() }
 })
+
+test("every connection works in UTC", needsDb, async () => {
+    const db = await testDb()
+    try {
+        const [row] = await db.query<{ tz: string }>("SELECT @@session.time_zone AS tz")
+        assert.equal(row.tz, "+00:00")
+        const { insertId } = await db.execute("INSERT INTO users (username, display_name, password_hash) VALUES ('utc', 'Utc', 'x')")
+        const [user] = await db.query<{ created_at: Date }>("SELECT created_at FROM users WHERE id = ?", [insertId])
+        assert.ok(Math.abs(user.created_at.getTime() - Date.now()) < 10_000)
+    }
+    finally { await db.close() }
+})
+
+test("a migration that failed halfway (tables made, not recorded) is finished by the next start", needsDb, async () => {
+    const db = await testDb()
+    try {
+        await db.execute("DROP TABLE match_replays")
+        await db.execute("DELETE FROM schema_migrations")
+        await migrate(TEST_URL!)
+        const tables = (await db.query<Record<string, string>>("SHOW TABLES")).map(row => Object.values(row)[0])
+        assert.ok(tables.includes("match_replays"))
+        assert.deepEqual((await db.query<{ version: number }>("SELECT version FROM schema_migrations")).map(row => row.version), [1])
+    }
+    finally { await db.close() }
+})

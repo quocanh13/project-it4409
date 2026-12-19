@@ -43,7 +43,8 @@ export function checkDisplayName(value: unknown): string | null {
 
 // ---- sessions
 const SESSION_DAYS = 30
-export interface SessionUser { id: number, username: string, displayName: string }
+/** `refreshed`: the session was extended (see sessionUser); its cookie should be too. */
+export interface SessionUser { id: number, username: string, displayName: string, refreshed?: true }
 
 const tokenHash = (token: string) => crypto.createHash("sha256").update(token).digest()
 
@@ -54,7 +55,8 @@ export async function createSession(db: Db, userId: number): Promise<string> {
     return token
 }
 
-/** The user of a session that has not expired. Used more than a day after its last use, it lasts 30 days more. */
+/** The user of a session that has not expired. Used more than a day after its last use, it lasts 30 days more
+ * (`refreshed`: the browser's cookie must be extended as well). */
 export async function sessionUser(db: Db, token: string): Promise<SessionUser | null> {
     const hash = tokenHash(token)
     const [row] = await db.query<{ id: number, username: string, display_name: string, stale: number }>(
@@ -62,9 +64,11 @@ export async function sessionUser(db: Db, token: string): Promise<SessionUser | 
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ? AND s.expires_at > NOW(3)`, [hash])
     if (!row) return null
-    if (row.stale) await db.execute(
+    const user: SessionUser = { id: Number(row.id), username: row.username, displayName: row.display_name }
+    if (!row.stale) return user
+    await db.execute(
         `UPDATE sessions SET last_used_at = NOW(3), expires_at = NOW(3) + INTERVAL ${SESSION_DAYS} DAY WHERE token_hash = ?`, [hash])
-    return { id: Number(row.id), username: row.username, displayName: row.display_name }
+    return { ...user, refreshed: true }
 }
 
 export async function deleteSession(db: Db, token: string): Promise<void> {

@@ -258,6 +258,8 @@ function finish(room: Room) {
     if (!outcome) return
     match.ended = true
     log(`room ${room.id}: match over at turn ${outcome.turns} (${outcome.status})`)
+    // Nothing to save it in: no gzip of the whole replay either.
+    if (!db || !match.record) return
     const replay = zlib.gzipSync(JSON.stringify({
         map: room.map, layout: match.layout, seed: match.seed, gameVersion: match.version, players: match.players, names: match.names,
         turns: match.log.filter(([n]) => n <= outcome.turns), end: outcome.turns, finalHash: outcome.finalHash
@@ -282,7 +284,7 @@ function sendStart(room: Room, player: Player, first = false) {
     const match = room.match!
     send(player, {
         t: "start", you: player.slot, room: room.id, map: room.map, layout: match.layout, seed: match.seed,
-        players: [...room.players.keys()].sort(), names: match.names, delay: player.delay, token: player.token,
+        players: match.players, names: match.names, delay: player.delay, token: player.token,
         // A player who comes in late gets the match so far; it plays along once it has caught up.
         ...(first ? { go: match.go } : { turns: match.log, go: match.go, published: match.published })
     })
@@ -374,11 +376,17 @@ const server = http.createServer((req, res) => {
 const perIp = new Map<string, number>()
 const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: MAX_PAYLOAD })
 
-/** The signed-in user of an upgrade request: a guest (null) without one, without a database, or with no answer
- * in 2 s. */
+/** Connections of an address being identified: they count toward its limit before they are connections. */
+const identifying = new Map<string, number>()
+
+/** The signed-in user of an upgrade request: a guest (null) without one, without a database, with no answer in
+ * 2 s, or from an address that is at its limit of connections (it is refused later; no database query for it). */
 async function identify(req: http.IncomingMessage): Promise<SessionUser | null> {
     const database = db
     if (!database || !req.headers.cookie) return null
+    const ip = clientIp(req)
+    if ((perIp.get(ip) ?? 0) + (identifying.get(ip) ?? 0) >= MAX_CONN_PER_IP) return null
+    identifying.set(ip, (identifying.get(ip) ?? 0) + 1)
     let timer: NodeJS.Timeout | undefined
     try {
         return await Promise.race([
@@ -386,15 +394,24 @@ async function identify(req: http.IncomingMessage): Promise<SessionUser | null> 
             new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 2000) })
         ])
     } catch { return null }
-    finally { clearTimeout(timer) }
+    finally {
+        clearTimeout(timer)
+        const left = (identifying.get(ip) ?? 1) - 1
+        if (left > 0) identifying.set(ip, left); else identifying.delete(ip)
+    }
 }
 
 // The cookie only counts for this site's own pages (no Origin: not a browser; or one on this host). A page on
 // another site connects as a guest: it could otherwise open a connection with the player's cookie.
 server.on("upgrade", (req, socket, head) => {
     if (new URL(req.url ?? "/", "http://x").pathname !== "/ws") { socket.destroy(); return }
+    // Node stops listening to the socket's errors once it has emitted "upgrade", and ws only starts in
+    // handleUpgrade: a reset while the database answers would otherwise be an uncaught exception.
+    const onError = () => socket.destroy()
+    socket.on("error", onError)
     const identified = sameOrigin(req) ? identify(req) : Promise.resolve(null)
     identified.then(user => {
+        socket.removeListener("error", onError)
         // The client may have gone while the database was answering.
         if (socket.destroyed) return
         wss.handleUpgrade(req, socket, head, ws => wss.emit("connection", ws, req, user))

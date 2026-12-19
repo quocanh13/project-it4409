@@ -35,3 +35,14 @@ test("a match that split before ends as desync even when the reports agree", () 
 test("everyone left: nothing to decide here (the room closing abandons the match)", () => {
     assert.equal(decide([1, 2], [], [1, 2]), null)
 })
+
+test("a player who reported the agreed end and then left keeps win or lose", () => {
+    // The loser closed its tab at the defeat screen; the winner's report came later.
+    assert.deepEqual(decide([1, 2], [[1, report(50, [1], "a")], [2, report(50, [1], "a")]], [2])?.results, { 1: "win", 2: "lose" })
+    // A leaver's report that differs from the stayers' does not count: it is just left.
+    assert.deepEqual(decide([1, 2], [[1, report(50, [1], "a")], [2, report(50, [2], "a")]], [2])?.results, { 1: "win", 2: "left" })
+})
+
+test("a player who left before reporting is still left, whoever remains", () => {
+    assert.deepEqual(decide([1, 2, 3], [[1, report(50, [1], "a")], [2, report(50, [1], "a")]], [3])?.results, { 1: "win", 2: "lose", 3: "left" })
+})

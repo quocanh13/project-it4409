@@ -10,7 +10,7 @@ export interface Outcome {
     status: "finished" | "desync"
     turns: number
     finalHash: string
-    /** Per player: left when it left before the end; win or lose; null when the reports differ. */
+    /** Per player: left when it left before the end (unless it had reported the agreed end); win or lose; null when the reports differ. */
     results: Record<number, PlayerResult | null>
 }
 
@@ -26,7 +26,10 @@ export function decideOutcome(args: {
     const first = args.reports.get(staying[0])!
     const agreed = !args.desync && staying.every(player => key(args.reports.get(player)!) === key(first))
     const results: Record<number, PlayerResult | null> = {}
+    // A player who left after reporting what the others agreed on (a loser closing its tab at the defeat
+    // screen) keeps its result; one who left without, or reported something else, just left.
+    const reportedAgreed = (player: number) => agreed && args.reports.has(player) && key(args.reports.get(player)!) === key(first)
     for (const player of args.players)
-        results[player] = args.left.has(player) ? "left" : !agreed ? null : first.winners.includes(player) ? "win" : "lose"
+        results[player] = args.left.has(player) && !reportedAgreed(player) ? "left" : !agreed ? null : first.winners.includes(player) ? "win" : "lose"
     return { status: agreed ? "finished" : "desync", turns: first.n, finalHash: first.h, results }
 }

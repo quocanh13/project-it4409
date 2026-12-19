@@ -1,4 +1,4 @@
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   username      VARCHAR(20)  NOT NULL,
   display_name  VARCHAR(24)  NOT NULL,
@@ -7,7 +7,7 @@ CREATE TABLE users (
   UNIQUE KEY uq_users_username (username)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE sessions (
+CREATE TABLE IF NOT EXISTS sessions (
   token_hash    BINARY(32)      PRIMARY KEY,
   user_id       BIGINT UNSIGNED NOT NULL,
   created_at    DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -18,7 +18,7 @@ CREATE TABLE sessions (
   CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE matches (
+CREATE TABLE IF NOT EXISTS matches (
   id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   room          VARCHAR(24)  NOT NULL,
   map           VARCHAR(40)  NOT NULL,
@@ -33,7 +33,7 @@ CREATE TABLE matches (
   KEY ix_matches_started (started_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE match_players (
+CREATE TABLE IF NOT EXISTS match_players (
   match_id      BIGINT UNSIGNED  NOT NULL,
   slot          TINYINT UNSIGNED NOT NULL,
   user_id       BIGINT UNSIGNED  NULL,
@@ -45,7 +45,7 @@ CREATE TABLE match_players (
   CONSTRAINT fk_mp_user  FOREIGN KEY (user_id)  REFERENCES users (id)   ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-CREATE TABLE match_replays (
+CREATE TABLE IF NOT EXISTS match_replays (
   match_id        BIGINT UNSIGNED PRIMARY KEY,
   format_version  SMALLINT   NOT NULL,
   data            MEDIUMBLOB NOT NULL,
