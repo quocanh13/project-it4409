@@ -17,10 +17,10 @@ import http from "http"
 import path from "path"
 import zlib from "zlib"
 import WebSocket, { WebSocketServer } from "ws"
-import { createApi } from "./api"
-import { deleteExpiredSessions } from "./auth"
+import { createApi, userFromRequest } from "./api"
+import { deleteExpiredSessions, type SessionUser } from "./auth"
 import { openDatabase, type Db } from "./db"
-import { clientIp } from "./http"
+import { clientIp, sameOrigin } from "./http"
 import { decideOutcome, type Report } from "./outcome"
 import { abandonUnfinished, recordEnd, recordStart, type MatchEnd } from "./records"
 
@@ -151,6 +151,8 @@ interface Room {
     players: Map<number, Player>
     /** Kept for a player who leaves, to come back as the same player. */
     tokens: Map<string, number>
+    /** Signed-in players' places: a user back in the room (another tab, another computer) takes its own. */
+    users: Map<number, number>
     /** The time (ms) between closing a turn and its "go" (see adapt). */
     window: number
     /** The player who chooses the map and starts the match (0: nobody yet), and when it left (see HOST_GRACE_MS). */
@@ -196,11 +198,14 @@ function broadcast(room: Room, message: object) {
     for (const player of room.players.values()) send(player, text)
 }
 
+/** Who plays which side, as the pages show it. */
+const names = (room: Room) => Object.fromEntries([...room.players.values()].map(player => [player.slot, player.name]))
+
 function lobby(room: Room) {
     const players = [...room.players.keys()].sort()
     const ready = [...room.players.values()].filter(player => player.ready).map(player => player.slot).sort()
     for (const player of room.players.values()) send(player, {
-        t: "lobby", you: player.slot, room: room.id, map: room.map, players, host: room.host, ready,
+        t: "lobby", you: player.slot, room: room.id, map: room.map, players, host: room.host, ready, names: names(room),
         maxPlayers: MAX_PLAYERS, token: player.token
     })
 }
@@ -277,7 +282,7 @@ function sendStart(room: Room, player: Player, first = false) {
     const match = room.match!
     send(player, {
         t: "start", you: player.slot, room: room.id, map: room.map, layout: match.layout, seed: match.seed,
-        players: [...room.players.keys()].sort(), delay: player.delay, token: player.token,
+        players: [...room.players.keys()].sort(), names: match.names, delay: player.delay, token: player.token,
         // A player who comes in late gets the match so far; it plays along once it has caught up.
         ...(first ? { go: match.go } : { turns: match.log, go: match.go, published: match.published })
     })
@@ -367,9 +372,36 @@ const server = http.createServer((req, res) => {
 
 // ---- WebSocket -------------------------------------------------------------------------------------
 const perIp = new Map<string, number>()
-const wss = new WebSocketServer({ server, path: "/ws", perMessageDeflate: false, maxPayload: MAX_PAYLOAD })
+const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: MAX_PAYLOAD })
 
-wss.on("connection", (ws, req) => {
+/** The signed-in user of an upgrade request: a guest (null) without one, without a database, or with no answer
+ * in 2 s. */
+async function identify(req: http.IncomingMessage): Promise<SessionUser | null> {
+    const database = db
+    if (!database || !req.headers.cookie) return null
+    let timer: NodeJS.Timeout | undefined
+    try {
+        return await Promise.race([
+            userFromRequest(database, req),
+            new Promise<null>(resolve => { timer = setTimeout(() => resolve(null), 2000) })
+        ])
+    } catch { return null }
+    finally { clearTimeout(timer) }
+}
+
+// The cookie only counts for this site's own pages (no Origin: not a browser; or one on this host). A page on
+// another site connects as a guest: it could otherwise open a connection with the player's cookie.
+server.on("upgrade", (req, socket, head) => {
+    if (new URL(req.url ?? "/", "http://x").pathname !== "/ws") { socket.destroy(); return }
+    const identified = sameOrigin(req) ? identify(req) : Promise.resolve(null)
+    identified.then(user => {
+        // The client may have gone while the database was answering.
+        if (socket.destroyed) return
+        wss.handleUpgrade(req, socket, head, ws => wss.emit("connection", ws, req, user))
+    })
+})
+
+wss.on("connection", (ws: WebSocket, req: http.IncomingMessage, user: SessionUser | null) => {
     const q = new URL(req.url ?? "/", "http://x").searchParams
     const roomId = (q.get("room") ?? "main").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "main"
     ws.on("error", () => {})
@@ -385,17 +417,28 @@ wss.on("connection", (ws, req) => {
         const layout = q.get("layout")
         room = {
             id: roomId, map, layouts, layout: layout && /^\d{1,3}$/.test(layout) ? +layout : undefined,
-            players: new Map(), tokens: new Map(), emptySince: Date.now(), window: FIXED_DELAY ? FIXED_DELAY * TURN_MS / 2 : START_WINDOW,
+            players: new Map(), tokens: new Map(), users: new Map(), emptySince: Date.now(), window: FIXED_DELAY ? FIXED_DELAY * TURN_MS / 2 : START_WINDOW,
             host: 0
         }
         rooms.set(roomId, room)
         log(`room ${roomId} opened (map ${map})`)
     }
-    // Back with its token: the same player as before, if that one is not here.
     let slot = 0
+    // A signed-in player's own place, even from another tab: the connection there is replaced.
+    const own = user ? room.users.get(user.id) : undefined
+    if (own !== undefined) {
+        const there = room.players.get(own)
+        if (!there) slot = own
+        else if (there.userId === user!.id) {
+            room.players.delete(own)
+            there.ws.close(4001, "replaced")
+            slot = own
+        }
+    }
+    // Back with its token: the same player as before, if that one is not here.
     const token = q.get("token") ?? ""
     const previous = room.tokens.get(token)
-    if (previous && !room.players.has(previous)) slot = previous
+    if (!slot && previous && !room.players.has(previous)) slot = previous
     // The host's place is kept while it reloads (see HOST_GRACE_MS).
     const kept = room.hostLeft !== undefined ? room.host : 0
     for (let p = 1; p <= MAX_PLAYERS && !slot; p++) if (!room.players.has(p) && p !== kept) slot = p
@@ -405,10 +448,11 @@ wss.on("connection", (ws, req) => {
         slot, ws, token: previous === slot ? token : crypto.randomBytes(12).toString("hex"),
         from: Infinity, sent: new Map(), acked: -1, tokens: BURST, last: Date.now(), bad: [], second: 0, count: 0, pings: [], delay: START_DELAY, lower: 0,
         ready: false, joined: ++joins,
-        userId: null, name: `Người chơi ${slot}`, version: GAME_VERSION.test(version) ? version : "unknown"
+        userId: user?.id ?? null, name: user?.displayName ?? `Người chơi ${slot}`, version: GAME_VERSION.test(version) ? version : "unknown"
     }
     room.tokens.set(player.token, slot)
     room.players.set(slot, player)
+    if (user) room.users.set(user.id, slot)
     // A player back in the match is no longer one who left.
     room.match?.left.delete(slot)
     if (!room.host) room.host = slot

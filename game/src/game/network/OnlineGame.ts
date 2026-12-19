@@ -309,6 +309,12 @@ export class OnlineGame {
 
     private lost(reason: string) {
         if (this.leaving) return
+        if (reason === "replaced") {
+            this.status = "Bạn đã vào phòng này ở tab khác."
+            this.lobby?.showError(this.status)
+            this.drawOverlay()
+            return
+        }
         this.status = `Mất kết nối (${reason}). Đang vào lại...`
         this.lobby?.showError(`Mất kết nối (${reason}). Tải lại trang để vào lại.`)
         this.drawOverlay()
