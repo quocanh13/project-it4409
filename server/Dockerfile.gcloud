@@ -1,0 +1,16 @@
+# Server only. Build context is server/ (see cloudbuild.yaml: _CONTEXT=./server):
+#   docker build -f server/Dockerfile.gcloud -t it4409-game server
+FROM node:20-slim
+
+WORKDIR /app/server
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY src ./src
+COPY migrations ./migrations
+RUN npm run build && npm prune --omit=dev
+
+# Cloud Run routes traffic to 0.0.0.0 on $PORT (it sets PORT, default 8080).
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
+EXPOSE 8080
+USER node
+CMD ["node", "dist/server.cjs"]
