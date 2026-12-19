@@ -17,6 +17,8 @@ import http from "http"
 import path from "path"
 import zlib from "zlib"
 import WebSocket, { WebSocketServer } from "ws"
+import { createApi } from "./api"
+import { deleteExpiredSessions } from "./auth"
 import { openDatabase, type Db } from "./db"
 import { clientIp } from "./http"
 import { decideOutcome, type Report } from "./outcome"
@@ -180,6 +182,7 @@ const counters = { messages: 0, commands: 0, bundles: 0, refused: {} as Record<s
 const log = (text: string) => console.log(`${new Date().toISOString()} ${text}`)
 /** The database once open (see the end of this file); null without DATABASE_URL or while it is unreachable. */
 let db: Db | null = null
+const api = createApi({ db: () => db, log })
 const GAME_VERSION = /^[0-9A-Za-z._-]{1,40}$/
 
 function send(player: Player, message: object | string) {
@@ -342,6 +345,7 @@ function checkCommand(m: any): object | null {
 // ---- HTTP ------------------------------------------------------------------------------------------
 const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x")
+    if (url.pathname.startsWith("/api/")) { api(req, res, url); return }
     if (url.pathname === "/stats") {
         res.writeHead(200, { "content-type": "application/json" })
         res.end(JSON.stringify({
@@ -653,6 +657,7 @@ function connectDatabase(url: string, failures = new Set<string>()) {
         try { abandoned = await abandonUnfinished(opened) }
         catch (error) { await opened.close().catch(() => {}); throw error }
         db = opened
+        setInterval(() => deleteExpiredSessions(opened).catch(error => log(`sessions not cleaned: ${error.message}`)), 3600_000).unref()
         log(`database ready${abandoned ? ` (${abandoned} unfinished matches abandoned)` : ""}`)
     }).catch(error => {
         const kind = String(error?.code ?? error?.name ?? "error")
