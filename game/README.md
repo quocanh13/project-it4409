@@ -41,6 +41,21 @@ Online dùng **lockstep tất định**: server chỉ giữ nhịp turn (10 turn
 
 Triển khai lên máy Linux: `./deploy/deploy.sh <user@host> [key.pem]` (chạy trong `game/`).
 
+### Database (tài khoản, lịch sử trận, replay)
+
+Server ghi tài khoản, mỗi trận online và replay của nó vào MySQL khi có biến `DATABASE_URL`. Không có biến thì chơi như khách, không lưu gì. Thiết kế: `docs/superpowers/specs/2026-12-19-database-design.md`.
+
+Khi phát triển:
+
+1. `docker compose up -d --wait mysql` ở gốc repo (MySQL 8.4, cổng máy chủ 3307, có sẵn DB `it4409_game` và DB test `it4409_test`).
+2. `cp server/.env.example server/.env`, rồi `cd server && npm run dev:db`.
+3. Test server: `cd server && TEST_DATABASE_URL=mysql://it4409:it4409dev@127.0.0.1:3307/it4409_test npm test`. Không đặt biến thì các test cần DB được bỏ qua.
+4. Test e2e (`game/tests/e2e/*.cjs`): build game, chạy `dev:db`, rồi `PLAYWRIGHT_CORE=<đường dẫn playwright-core> DATABASE_URL=... node game/tests/e2e/replay.cjs`.
+
+Trên VPS: lần đầu chạy `WITH_MYSQL=1 ./deploy/deploy.sh <user@host>`. Lệnh cài MySQL, tạo DB và user, ghi `DATABASE_URL` vào `/etc/it4409.env` (chỉ root đọc được). Các lần sau chạy như cũ. Bảng được tạo/cập nhật tự động khi server khởi động (`server/migrations/`).
+
+Trang: `/?history` (lịch sử trận, cần đăng nhập), `/?replay=<id>` (xem lại một trận).
+
 ## Cấu trúc thư mục
 
 ```text
