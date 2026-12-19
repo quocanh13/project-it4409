@@ -15,7 +15,7 @@ import struct
 import sys
 import zlib
 
-import common
+import game.tools.mapgen.common as common
 
 T = common.TILE
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"

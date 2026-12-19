@@ -25,8 +25,8 @@ from collections import Counter, deque
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import common as C  # noqa: E402  (shared contract, read-only)
-import terrain_tools as T  # noqa: E402  (helper library, read-only)
+import game.tools.mapgen.common as C  # noqa: E402  (shared contract, read-only)
+import game.tools.mapgen.terrain_tools as T  # noqa: E402  (helper library, read-only)
 
 OWN_DATA_DECOR = os.path.join(HERE, "data", "decor.json")  # belongs to the finished highlands map
 DIRS4 = ((1, 0), (-1, 0), (0, 1), (0, -1))

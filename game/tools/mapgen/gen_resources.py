@@ -37,8 +37,8 @@ from collections import Counter, defaultdict, deque
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-import common as C  # noqa: E402  (shared contract, read-only)
-import terrain_tools as T  # noqa: E402  (helper library, read-only)
+import game.tools.mapgen.common as C  # noqa: E402  (shared contract, read-only)
+import game.tools.mapgen.terrain_tools as T  # noqa: E402  (helper library, read-only)
 
 DIRS4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 DIRS8 = tuple((dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx, dy) != (0, 0))

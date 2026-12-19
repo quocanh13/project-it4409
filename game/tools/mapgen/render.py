@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import common  # noqa: E402  read-only shared contract; only used for PROJECT_ROOT
+import game.tools.mapgen.common as common  # noqa: E402  read-only shared contract; only used for PROJECT_ROOT
 
 FLIP_H = 0x80000000
 FLIP_V = 0x40000000
