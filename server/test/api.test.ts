@@ -2,8 +2,10 @@ import { after, before, test } from "node:test"
 import assert from "node:assert/strict"
 import http from "http"
 import type { AddressInfo } from "net"
+import zlib from "zlib"
 import { createApi, type ApiDeps } from "../src/api"
 import type { Db } from "../src/db"
+import { recordEnd, recordStart } from "../src/records"
 import { needsDb, TEST_URL, testDb } from "./helpers"
 
 let db: Db | null = null
@@ -134,4 +136,31 @@ test("a database that cannot be reached is NO_DATABASE (503); any other failure 
     const res = await fetch(url + "/api/me", { headers: { cookie: "sid=abc" } })
     assert.deepEqual([res.status, await res.json()], [500, { error: "INTERNAL" }])
     assert.deepEqual(logged, ["api GET /api/me: syntax"])
+})
+
+test("a player's stats, matches and a match's replay", needsDb, async () => {
+    const registered = await post(base + "/api/register", { username: "hist_7", password: "matkhau123" })
+    const cookie = cookieOf(registered)
+    const { user } = await registered.json()
+    const id = await recordStart(db!, { room: "r", map: "ngaunhien3", layout: 0, seed: 1, gameVersion: "v", startedAt: new Date(),
+        players: [{ slot: 1, userId: user.id, name: "hist_7" }, { slot: 2, userId: null, name: "Người chơi 2" }] })
+    await recordEnd(db!, id, { status: "finished", endedAt: new Date(), turns: 10, finalHash: "h", results: { 1: "win", 2: "lose" },
+        replay: zlib.gzipSync(JSON.stringify({ end: 10 })) })
+    const mine = { headers: { cookie } }
+    assert.deepEqual(await (await fetch(base + "/api/me/stats", mine)).json(), { matches: 1, wins: 1, losses: 0, left: 0 })
+    assert.equal((await fetch(base + "/api/me/stats")).status, 401)
+    const list = await (await fetch(base + "/api/matches?mine=1", mine)).json()
+    assert.equal(list.matches.length, 1)
+    assert.equal(list.matches[0].you.result, "win")
+    assert.equal((await (await fetch(base + `/api/matches?mine=1&before=${id}`, mine)).json()).matches.length, 0)
+    assert.equal((await fetch(base + "/api/matches?mine=1")).status, 401)
+    assert.equal((await fetch(base + "/api/matches", mine)).status, 400)
+    assert.equal((await fetch(base + "/api/matches?mine=1&before=abc", mine)).status, 400)
+    // fetch undoes the gzip itself.
+    const replay = await fetch(base + `/api/matches/${id}/replay`)
+    assert.equal(replay.status, 200)
+    assert.equal(replay.headers.get("cache-control"), "public, max-age=31536000, immutable")
+    assert.equal(replay.headers.get("content-encoding"), "gzip")
+    assert.deepEqual(await replay.json(), { end: 10 })
+    assert.equal((await fetch(base + "/api/matches/999999/replay")).status, 404)
 })

@@ -7,6 +7,7 @@ import {
 } from "./auth"
 import type { Db } from "./db"
 import { clientIp, HttpError, isSecure, readJson, requireJson, sameOrigin, sendJson } from "./http"
+import { getReplay, listMatches, userStats } from "./records"
 
 export interface ApiDeps {
     db: () => Db | null
@@ -93,6 +94,26 @@ export function createApi(deps: ApiDeps) {
         } },
         { method: "GET", path: /^\/api\/me$/, run: async (req, res, db) => {
             sendJson(res, 200, { user: publicUser(await signedInUser(req, db)) })
+        } },
+        { method: "GET", path: /^\/api\/me\/stats$/, run: async (req, res, db) => {
+            sendJson(res, 200, await userStats(db, (await signedInUser(req, db)).id))
+        } },
+        { method: "GET", path: /^\/api\/matches$/, run: async (req, res, db, url) => {
+            // Only one's own matches are listed.
+            if (url.searchParams.get("mine") !== "1") throw new HttpError(400, "BAD_REQUEST")
+            const before = url.searchParams.get("before")
+            if (before !== null && !/^\d{1,15}$/.test(before)) throw new HttpError(400, "BAD_REQUEST")
+            const user = await signedInUser(req, db)
+            sendJson(res, 200, { matches: await listMatches(db, user.id, before === null ? undefined : Number(before)) })
+        } },
+        { method: "GET", path: /^\/api\/matches\/(\d{1,15})\/replay$/, run: async (_req, res, db, _url, [id]) => {
+            const data = await getReplay(db, Number(id))
+            if (!data) throw new HttpError(404, "NOT_FOUND")
+            // Stored gzipped: sent as it is. A replay never changes.
+            res.writeHead(200, {
+                "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "content-length": data.length,
+                "cache-control": "public, max-age=31536000, immutable"
+            }).end(data)
         } }
     ]
 
