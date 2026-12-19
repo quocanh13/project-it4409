@@ -177,7 +177,7 @@ Dữ liệu replay (`format_version = 1`), trước khi nén:
 - Cấu hình bằng biến môi trường: `DATABASE_URL=mysql://user:pass@127.0.0.1:3306/it4409_game`. Trên VPS đặt trong file `.env` cạnh server (không commit); `deploy.sh` không ghi đè file này.
 - User MySQL của game chỉ có quyền trên schema `it4409_game`.
 - Không log mật khẩu, token, cookie.
-- Dev: `docker-compose.yml` ở gốc repo chạy MySQL 8.4 (cổng 3306, volume riêng). `mysql2` để `--external` như `ws`; VPS cài bằng `npm ci --omit=dev` trong `server/`.
+- Dev: `docker-compose.yml` ở gốc repo chạy MySQL 8.4 (cổng 3307 trên máy, để không đụng MySQL cài sẵn trên 3306; volume riêng). `mysql2` để `--external` như `ws`; VPS cài bằng `npm ci --omit=dev` trong `server/`.
 
 ## 7. API
 
