@@ -77,6 +77,9 @@ import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
 import { Boat } from '../entities/Boat';
 import { BoatLoader } from '../loaders/boat';
 import { getOnlineRoom, OnlineGame } from '../network/OnlineGame';
+import { getReplay, getReplayStart } from '../network/replay';
+import { ReplaySource } from '../network/ReplaySource';
+import { ReplayControls } from '../ui/ReplayControls';
 import { Entity } from '../entities/Entity';
 import { getFactionBuildingColor } from '../placement/BuildingFactory';
 import type { BuildingColor } from '../types/buildings';
@@ -200,7 +203,8 @@ export class GameScene extends Scene {
             : { widthInPixels: FIELD_SIZE, heightInPixels: FIELD_SIZE }
         const loaded = config ? MapLoader.create(this, config, world) : undefined
         this.gameMap = logic ? new GameMap(this, logic, logic.tile * SCALE) : GameMap.flat(this, FIELD_SIZE, FIELD_SIZE)
-        const room = logic && config ? getOnlineRoom() : null
+        // A replay is played as an online match whose turns come from the recording.
+        const room = logic && config ? getOnlineRoom() ?? (getReplay() ? 'replay' : null) : null
         if(logic && loaded) this.effects = new MapEffects(this, logic, logic.tile * SCALE, loaded.clouds, loaded.scenery)
 
         this.physics.world.setBounds(0, 0, world.widthInPixels, world.heightInPixels)
@@ -263,7 +267,8 @@ export class GameScene extends Scene {
      * alone in a room, every other faction is. Online every page plays the same match (see OnlineGame), so
      * every page reaches the same result without a message. */
     private checkMatchResult() {
-        if (this.resultShown || !this.cameraController) return
+        // A replay's viewer is faction 0 (its castle is player 1's): no victory or defeat, ReplayControls names the winners.
+        if (this.resultShown || !this.cameraController || this.online?.replaying) return
         const own = this.gameState
         if (!own?.castle) return
         if (!own.castle.active) {
@@ -408,6 +413,8 @@ export class GameScene extends Scene {
             .map(spawn => ({ x: (spawn.x + 0.5) * size, y: (spawn.y + 0.5) * size }))
         this.setupCamera(world, logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases)
         this.keepFactionInClock()
+        const replay = getReplay()
+        const source = replay ? new ReplaySource(replay, getReplayStart()) : undefined
         const online = new OnlineGame(this, room, mapName, {
             createMatch: (layout, time) => this.createMapEntities(logic, world, { layout, time }),
             showPlayer: player => {
@@ -416,8 +423,9 @@ export class GameScene extends Scene {
             },
             frameUpdate: (time, delta) => this.frameUpdate(time, delta),
             decidedWinners: players => this.decidedWinners(players)
-        })
+        }, source)
         this.online = online
+        if (source) new ReplayControls(source, () => online.currentTurn)
         this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, (object: Phaser.GameObjects.GameObject) => {
             if (!(object instanceof Entity)) return
             online.register(object)

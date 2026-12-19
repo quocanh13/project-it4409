@@ -53,7 +53,18 @@ export interface ServerMessage {
 
 const KEEP = 100
 
-export class NetClient {
+/** Where a match's turns come from: the server (NetClient), or a recorded match (ReplaySource). */
+export interface TurnSource {
+    readonly ping: number[]
+    bytesIn: number
+    bytesOut: number
+    onMessage?: (message: ServerMessage) => void
+    onClose?: (reason: string) => void
+    send(message: object): void
+    close(): void
+}
+
+export class NetClient implements TurnSource {
     private ws: WebSocket
     private pinger: number
     readonly ping: number[] = []

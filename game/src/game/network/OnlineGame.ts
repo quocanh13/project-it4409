@@ -7,8 +7,10 @@ import type { UnitType } from "../types/units"
 import type { PlaceableBuildingType } from "../configs/buildable"
 import { MAP_NAMES } from "../configs/maps"
 import { MatchLobby } from "../ui/MatchLobby"
+import { setReplayLink } from "../ui/MatchResult"
 import {
-    Bundle, Command, getOnlineRoom, LobbyMessage, NetClient, percentile, RefusedMessage, serverUrl, ServerMessage, StartMessage
+    Bundle, Command, getOnlineRoom, LobbyMessage, NetClient, percentile, RefusedMessage, serverUrl, ServerMessage, StartMessage,
+    TurnSource
 } from "./NetClient"
 import * as deterministic from "./deterministic"
 
@@ -71,7 +73,9 @@ export interface MatchHooks {
 }
 
 export class OnlineGame {
-    readonly net: NetClient
+    readonly net: TurnSource
+    /** The turns come from a recorded match (see ReplaySource): this page only watches. */
+    private readonly replay: boolean
     private you = 0
     /** The players of the match (1 to 4), from its start. */
     private matchPlayers: readonly number[] = []
@@ -122,10 +126,12 @@ export class OnlineGame {
     private bytesAt = performance.now()
     private lastFrame = performance.now()
 
-    constructor(private scene: GameScene, readonly room: string, private mapName: string, private hooks: MatchHooks) {
+    constructor(private scene: GameScene, readonly room: string, private mapName: string, private hooks: MatchHooks, source?: TurnSource) {
         const layout = new URLSearchParams(window.location.search).get("layout")
         const token = sessionStorage.getItem(this.tokenKey) ?? ""
-        this.net = new NetClient(serverUrl({ room, map: mapName, v: __GAME_VERSION__, ...(layout ? { layout } : {}), ...(token ? { token } : {}) }))
+        // A replay plays its recorded turns instead of the server's (see ReplaySource).
+        this.replay = source !== undefined
+        this.net = source ?? new NetClient(serverUrl({ room, map: mapName, v: __GAME_VERSION__, ...(layout ? { layout } : {}), ...(token ? { token } : {}) }))
         this.net.onMessage = message => this.receive(message)
         this.net.onClose = reason => this.lost(reason)
 
@@ -158,6 +164,11 @@ export class OnlineGame {
     /** The players of the match, empty before it starts. */
     get players(): readonly number[] {
         return this.matchPlayers
+    }
+
+    /** This page plays a recorded match (a replay), as a spectator. */
+    get replaying(): boolean {
+        return this.replay
     }
 
     /** The turn being played. */
@@ -250,7 +261,7 @@ export class OnlineGame {
             case "info": this.status = String(message.text); return
             case "joined": return this.show(`Người chơi ${message.p} vào phòng`)
             case "left": return this.show(`Người chơi ${message.p} rời phòng`)
-            case "saved": this.savedId = message.id as number; return
+            case "saved": this.savedId = message.id as number; setReplayLink(this.savedId); return
         }
     }
 
@@ -281,7 +292,7 @@ export class OnlineGame {
 
     private start(message: StartMessage) {
         if (this.started || this.leaving) return
-        sessionStorage.setItem(this.tokenKey, message.token)
+        if (!this.replay) sessionStorage.setItem(this.tokenKey, message.token)
         if (message.map !== this.mapName) return this.openMap(message.map)
         this.you = message.you
         this.matchPlayers = message.players
@@ -534,7 +545,7 @@ export class OnlineGame {
         const ping = `Ping: ${percentile(this.net.ping, 0.5)} ms (95%: ${percentile(this.net.ping, 0.95)} ms)`
         lines.push(ping)
         // In the lobby its own screen says it all.
-        this.overlay.style.display = this.lobby ? "none" : "block"
+        this.overlay.style.display = this.lobby || this.replay ? "none" : "block"
         this.lobby?.setPing(ping)
         if (this.started) {
             const behind = this.go - this.turn

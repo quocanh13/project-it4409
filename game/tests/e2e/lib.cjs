@@ -30,18 +30,18 @@ async function startSoloMatch(page, room) {
     await page.waitForFunction(() => window.__gameScene?.online?.started, null, { timeout: 60_000 })
 }
 
-/** At turn `turn` (a multiple of 10), inside the simulation, the castles of every faction but 1 fall: the
- * match then ends there. A replay of the match is given the same, so it ends the same way. */
-async function destroyOtherCastlesAt(page, turn) {
-    await page.evaluate(turn => {
+/** At turn `turn` (a multiple of 10), inside the simulation, the castles of every faction but `keep` (1 unless
+ * said) fall: the match then ends there. A replay of the match is given the same, so it ends the same way. */
+async function destroyOtherCastlesAt(page, turn, keep = 1) {
+    await page.evaluate(([turn, keep]) => {
         const online = window.__gameScene.online
         const begin = online.beginTurn.bind(online)
         online.beginTurn = n => {
             if (n === turn) for (const entity of [...online.entities.values()])
-                if (entity.active && entity.factionId !== 1 && String(entity.texture?.key).endsWith('-castle')) entity.destroy()
+                if (entity.active && entity.factionId !== keep && String(entity.texture?.key).endsWith('-castle')) entity.destroy()
             return begin(n)
         }
-    }, turn)
+    }, [turn, keep])
 }
 
 /** Reads the database the server writes to (with server/'s mysql2). */
