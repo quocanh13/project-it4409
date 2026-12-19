@@ -1,7 +1,7 @@
-/* The main menu (MainMenu.ts): the wood panel of the lobby, over water with two castles. */
+/* The main menu (MainMenu.ts): one wood card on an island drawn from the game's sprites (menuScene.ts). */
 .main-menu, .main-menu * { box-sizing: border-box; }
 .main-menu [hidden] { display: none !important; }
-.main-menu :where(h1, h2, p) { margin: 0; }
+.main-menu :where(h1, p) { margin: 0; }
 
 .main-menu {
     --menu-text: #f8eed9;
@@ -14,62 +14,62 @@
     place-items: center;
     padding: 16px;
     overflow-y: auto;
-    background:
-        radial-gradient(ellipse at center, #0f2a2c66, #0b1416e6 80%),
-        url("/assets/terrain/tileset/water_background_color.png") center / 64px;
+    background: url("/assets/terrain/tileset/water_background_color.png") center / 64px;
     color: var(--menu-text);
-    font: 0.9375rem/1.5 "Segoe UI", Arial, sans-serif;
+    /* The card grows with the window, as the scene does (menuScene.ts). */
+    font: clamp(14px, min(1.15vw, 1.85vh), 21px)/1.5 "Segoe UI", Arial, sans-serif;
 }
 
-.main-menu-scene { position: fixed; inset: 0; pointer-events: none; }
-.main-menu-castle {
-    position: absolute;
-    bottom: 6vh;
-    width: clamp(160px, 24vw, 320px);
+.main-menu-scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
     image-rendering: pixelated;
-    filter: drop-shadow(0 12px 18px #000a);
-    opacity: .9;
 }
-.main-menu-castle-left { left: 4vw; }
-.main-menu-castle-right { right: 4vw; }
 
 .main-menu-card {
     position: relative;
-    width: min(560px, 100%);
-    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: .8em;
+    width: min(27em, 100%);
+    padding: 1.6em 1.85em 1.45em;
     border: 1px solid #b08450;
     border-radius: 10px;
     background:
         linear-gradient(160deg, #3c2719f2, #1d1511f8),
         url("/assets/ui elements/ui elements/wood table/woodtable_slots.png") center / 160px;
-    box-shadow: 0 0 0 2px #2b1d16, 0 20px 50px #000a;
+    box-shadow: 0 0 0 2px #2b1d16, 0 18px 40px #0008;
 }
 
 .main-menu-header {
-    padding-bottom: 18px;
-    margin-bottom: 18px;
+    padding-bottom: .9em;
+    margin-bottom: .25em;
     border-bottom: 1px solid var(--menu-line);
     text-align: center;
 }
-.main-menu-kicker {
-    color: var(--menu-gold);
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-}
 .main-menu-title {
-    font: 800 clamp(1.8rem, 6vw, 2.6rem)/1.15 "Segoe UI", Arial, sans-serif;
+    font: 800 2.35em/1.15 "Segoe UI", Arial, sans-serif;
     text-shadow: 0 2px 0 #0008;
 }
+.main-menu-kicker {
+    margin-top: .4em;
+    color: var(--menu-gold);
+    font-size: .75em;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
 
-.main-menu-field { display: grid; gap: 4px; }
-.main-menu-label { color: var(--menu-muted); font-size: .8125rem; font-weight: 650; }
+.main-menu-field { display: grid; gap: .25em; }
+.main-menu-label { color: var(--menu-muted); font-size: .85em; font-weight: 650; }
 
 .main-menu-input {
     width: 100%;
-    min-height: 42px;
-    padding: 6px 10px;
+    min-height: 2.8em;
+    padding: .4em .7em;
     border: 1px solid #b0845090;
     border-radius: 5px;
     background: #1f1814;
@@ -78,39 +78,32 @@
 }
 .main-menu-input::placeholder { color: #d5ba9199; }
 
-.main-menu-groups {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 12px;
-    margin-top: 18px;
-}
-.main-menu-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px;
-    border: 1px solid var(--menu-line);
-    border-radius: 6px;
-    background: #1f1814b3;
-}
-.main-menu-group-title { font-size: 1.0625rem; font-weight: 700; }
-.main-menu-hint { color: var(--menu-muted); font-size: .8125rem; }
-.main-menu-group > .main-menu-button:last-child { margin-top: auto; }
-
-.main-menu-join { display: flex; gap: 8px; }
+.main-menu-join { display: flex; gap: .5em; }
 .main-menu-join .main-menu-input { flex: 1 1 auto; min-width: 0; }
 
 .main-menu-error {
-    padding: 6px 10px;
+    padding: .4em .7em;
     border-left: 3px solid #ff9c87;
     background: #ff9c8714;
     color: #ffc2b5;
-    font-size: .8125rem;
+    font-size: .85em;
 }
 
+/* "hoặc" between two lines. */
+.main-menu-or {
+    display: flex;
+    align-items: center;
+    gap: .7em;
+    color: var(--menu-muted);
+    font-size: .85em;
+}
+.main-menu-or::before, .main-menu-or::after { content: ""; flex: 1; border-top: 1px solid var(--menu-line); }
+
+.main-menu-hint { color: var(--menu-muted); font-size: .8em; text-align: center; }
+
 .main-menu-button {
-    min-height: 42px;
-    padding: 8px 16px;
+    min-height: 2.8em;
+    padding: .5em 1.1em;
     border: 1px solid #b08450;
     border-radius: 5px;
     background: #60462d;
@@ -122,15 +115,12 @@
 }
 .main-menu-button:hover { background: #74563a; }
 .main-menu-button-primary {
+    min-height: 3em;
     border-color: #f0c773;
     background: linear-gradient(#e0a94f, #b0742c);
     color: #22160e;
+    font-size: 1.1em;
 }
 .main-menu-button-primary:hover { background: linear-gradient(#ebb862, #c0823a); }
 
 .main-menu :focus-visible { outline: 2px solid #f8eed9; outline-offset: 2px; }
-
-@media (max-width: 640px) {
-    .main-menu-castle { opacity: .35; }
-    .main-menu-card { padding: 18px; }
-}
