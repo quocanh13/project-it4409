@@ -90,9 +90,10 @@ export function readCookie(header: string | undefined, name: string): string | n
     return null
 }
 
-export const sessionCookie = (token: string, secure: boolean) =>
-    `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure ? "; Secure" : ""}`
-export const clearSessionCookie = (secure: boolean) => `sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`
+export const sessionCookie = (token: string, secure: boolean, sameSite: "Lax" | "None" = "Lax") =>
+    `sid=${token}; HttpOnly; SameSite=${sameSite}; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure || sameSite === "None" ? "; Secure" : ""}`
+export const clearSessionCookie = (secure: boolean, sameSite: "Lax" | "None" = "Lax") =>
+    `sid=; HttpOnly; SameSite=${sameSite}; Path=/; Max-Age=0${secure || sameSite === "None" ? "; Secure" : ""}`
 
 // ---- limits
 /** At most `limit` attempts per key in a sliding window of `windowMs`. Kept in memory: one server process. */

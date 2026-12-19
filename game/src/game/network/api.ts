@@ -5,9 +5,11 @@ export class ApiError extends Error {
     constructor(readonly status: number, readonly code: string) { super(code) }
 }
 
+import { apiUrl } from './server'
+
 async function call<T>(method: 'GET' | 'POST', path: string, body?: object): Promise<T> {
-    const response = await fetch(path, {
-        method, credentials: 'same-origin',
+    const response = await fetch(apiUrl(path), {
+        method, credentials: 'include',
         headers: body ? { 'content-type': 'application/json' } : undefined,
         body: body ? JSON.stringify(body) : undefined
     })

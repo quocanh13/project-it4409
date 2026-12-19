@@ -7,6 +7,12 @@ export class HttpError extends Error {
 
 const isLocal = (peer: string) => peer === "127.0.0.1" || peer === "::1" || peer === "::ffff:127.0.0.1"
 
+/** Extra page origins allowed to use the API and the WebSocket with the session cookie: WEB_ORIGIN, a
+ * comma-separated list (e.g. https://game.onrender.com). Empty: only this host's own pages. */
+const ALLOWED_ORIGINS = new Set((process.env.WEB_ORIGIN ?? "").split(",").map(value => {
+    try { return new URL(value.trim()).origin } catch { return "" }
+}).filter(Boolean))
+
 /** The player's address. Behind a proxy on this machine (Caddy, cloudflared) every connection comes from
  * localhost: the address is then the one the proxy forwards. A forwarded address from anyone else is not
  * trusted. */
@@ -21,11 +27,33 @@ export function isSecure(req: http.IncomingMessage): boolean {
     return isLocal(req.socket?.remoteAddress ?? "") && req.headers["x-forwarded-proto"] === "https"
 }
 
-/** No Origin (not a browser), or one on this host: a page on another site cannot act with the player's cookie. */
+/** No Origin (not a browser), one on this host, or one listed in WEB_ORIGIN: a page on another site cannot
+ * act with the player's cookie. */
 export function sameOrigin(req: http.IncomingMessage): boolean {
     const origin = req.headers.origin
     if (!origin) return true
-    try { return new URL(origin).host === req.headers.host }
+    try {
+        const url = new URL(origin)
+        return url.host === req.headers.host || ALLOWED_ORIGINS.has(url.origin)
+    } catch { return false }
+}
+
+/** CORS headers for a page from a WEB_ORIGIN site calling the API on this server with its cookie. */
+export function corsHeaders(req: http.IncomingMessage): http.OutgoingHttpHeaders {
+    const origin = req.headers.origin
+    if (!origin) return {}
+    try {
+        if (!ALLOWED_ORIGINS.has(new URL(origin).origin)) return {}
+    } catch { return {} }
+    return { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", vary: "Origin" }
+}
+
+/** The page is on another site (a different host, e.g. Render frontend with the server on Cloud Run): the
+ * cookie must be SameSite=None; Secure to go with cross-origin requests. Ports of one host are same-site. */
+export function crossSite(req: http.IncomingMessage): boolean {
+    const origin = req.headers.origin
+    if (!origin) return false
+    try { return new URL(origin).hostname !== new URL(`http://${req.headers.host ?? "localhost"}`).hostname }
     catch { return false }
 }
 
