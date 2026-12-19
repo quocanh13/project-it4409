@@ -18,6 +18,7 @@ import path from "path"
 import zlib from "zlib"
 import WebSocket, { WebSocketServer } from "ws"
 import { openDatabase, type Db } from "./db"
+import { clientIp } from "./http"
 import { decideOutcome, type Report } from "./outcome"
 import { abandonUnfinished, recordEnd, recordStart, type MatchEnd } from "./records"
 
@@ -369,12 +370,7 @@ wss.on("connection", (ws, req) => {
     const roomId = (q.get("room") ?? "main").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "main"
     ws.on("error", () => {})
 
-    // Behind a proxy on this machine (Caddy, cloudflared) every connection comes from localhost: the player's
-    // address is then the one the proxy forwards. A header from anyone else is not trusted.
-    const peer = req.socket.remoteAddress ?? "?"
-    const local = peer === "127.0.0.1" || peer === "::1" || peer === "::ffff:127.0.0.1"
-    const forwarded = local ? String(req.headers["cf-connecting-ip"] ?? req.headers["x-forwarded-for"] ?? "").split(",").pop()!.trim() : ""
-    const ip = forwarded || peer
+    const ip = clientIp(req)
     if ((perIp.get(ip) ?? 0) >= MAX_CONN_PER_IP) { ws.close(1008, "too many connections"); return }
     let room = rooms.get(roomId)
     if (!room) {
