@@ -22,8 +22,16 @@ export type Command =
 /** The commands of a turn: [player, command], in the order they are played. */
 export type Bundle = [number, Command][]
 
-/** Before the match: who is in the room. */
-export interface LobbyMessage { t: "lobby", you: number, room: string, map: string, players: number[] }
+/** Before the match: who is in the room, who of them is ready, and who the host is (it chooses the map and
+ * starts the match). */
+export interface LobbyMessage {
+    t: "lobby", you: number, room: string, map: string, players: number[], host: number, ready: number[]
+    maxPlayers: number
+    /** Kept by the page to come back as the same player (after it reloads for another map). */
+    token: string
+}
+/** What the server did not do for this player, and why: NOT_HOST, UNKNOWN_MAP, or NOT_READY (with who). */
+export interface RefusedMessage { t: "refused", reason: string, players?: number[] }
 /** The match starts (or is already on, for a player who comes in late or back). */
 export interface StartMessage {
     t: "start", you: number, room: string, map: string, layout: number, seed: number, players: number[]
@@ -37,7 +45,7 @@ export interface StartMessage {
     token: string
 }
 export interface ServerMessage {
-    t: "lobby" | "start" | "b" | "g" | "w" | "desync" | "info" | "pong" | "left" | "joined" | "sp" | "delay"
+    t: "lobby" | "refused" | "start" | "b" | "g" | "w" | "desync" | "info" | "pong" | "left" | "joined" | "sp" | "delay"
     [key: string]: unknown
 }
 

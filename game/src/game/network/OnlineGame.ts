@@ -5,7 +5,11 @@ import { Unit } from "../entities/units/Unit"
 import { Building } from "../entities/buildings/Building"
 import type { UnitType } from "../types/units"
 import type { PlaceableBuildingType } from "../configs/buildable"
-import { Bundle, Command, getOnlineRoom, NetClient, percentile, serverUrl, ServerMessage, StartMessage } from "./NetClient"
+import { MAP_NAMES } from "../configs/maps"
+import { MatchLobby } from "../ui/MatchLobby"
+import {
+    Bundle, Command, getOnlineRoom, LobbyMessage, NetClient, percentile, RefusedMessage, serverUrl, ServerMessage, StartMessage
+} from "./NetClient"
 import * as deterministic from "./deterministic"
 
 export { getOnlineRoom }
@@ -49,6 +53,7 @@ const MAX_UNITS = 200
 const MESSAGE_SHOWN_MS = 4000
 const COLOURS_VI = ["xanh dương", "đỏ", "vàng", "tím"]
 const REASONS: Record<string, string> = {
+    NOT_HOST: "Chỉ chủ phòng làm được việc này", UNKNOWN_MAP: "Server không có bản đồ này",
     CAPACITY: "Hết sức chứa", GOLD: "Thiếu vàng", WOOD: "Thiếu gỗ", MEAT: "Thiếu thịt",
     PLACE: "Không đặt được ở đây", CANT_TRAIN: "Nhà này không huấn luyện được lính đó", CANT_BUILD: "Không xây được loại nhà này"
 }
@@ -95,13 +100,15 @@ export class OnlineGame {
     private entities = new Map<number, Entity>()
     private ids = new WeakMap<object, number>()
     private nextId = 1
-    private lobby?: { players: number[] }
+    /** The lobby, until the match starts. */
+    private lobby?: MatchLobby
+    /** The page is opening another map (the room's): it shows nothing more. */
+    private leaving = false
     /** The players the server says are behind (a slow connection or computer): only they are late. */
     private lagging: number[] = []
     private desync?: number
     private message?: { text: string, at: number }
     private overlay: HTMLDivElement
-    private button: HTMLButtonElement
     private refresh: number
     private ticker?: Worker
     private status = "Đang kết nối tới server..."
@@ -123,12 +130,7 @@ export class OnlineGame {
             background: "rgba(20, 24, 33, 0.85)", color: "#e8e8e8", font: "12px/1.5 system-ui, sans-serif",
             borderRadius: "6px", whiteSpace: "pre-line"
         })
-        const text = document.createElement("div")
-        this.button = document.createElement("button")
-        this.button.textContent = "Bắt đầu trận"
-        Object.assign(this.button.style, { marginTop: "6px", padding: "4px 10px", cursor: "pointer", display: "none" })
-        this.button.onclick = () => this.net.send({ t: "start" })
-        this.overlay.append(text, this.button)
+        this.overlay.append(document.createElement("div"))
         document.body.appendChild(this.overlay)
         this.refresh = window.setInterval(() => this.drawOverlay(), 250)
 
@@ -138,6 +140,7 @@ export class OnlineGame {
             window.clearInterval(this.refresh)
             this.ticker?.terminate()
             this.overlay.remove()
+            this.lobby?.destroy()
         })
     }
 
@@ -198,11 +201,14 @@ export class OnlineGame {
     // ---------------------------------------------------------------- the server
     private receive(message: ServerMessage) {
         switch (message.t) {
-            case "lobby":
-                this.lobby = { players: message.players as number[] }
-                this.you = message.you as number
-                this.status = `Phòng ${message.room} · bạn là người chơi ${this.you} (${COLOURS_VI[this.you - 1] ?? ""})`
+            case "lobby": return this.showLobby(message as unknown as LobbyMessage)
+            case "refused": {
+                const refused = message as unknown as RefusedMessage
+                const text = refused.reason === "NOT_READY" ? `Người chơi ${refused.players?.join(", ")} chưa sẵn sàng`
+                    : REASONS[refused.reason] ?? refused.reason
+                this.lobby ? this.lobby.showError(text) : this.show(text)
                 return
+            }
             case "start": return this.start(message as unknown as StartMessage)
             case "b": {
                 const n = message.n as number
@@ -236,17 +242,39 @@ export class OnlineGame {
         }
     }
 
-    private start(message: StartMessage) {
-        if (this.started) return
-        if (message.map !== this.mapName) {
-            // The room plays another map: open that one.
-            window.location.search = `?map=${encodeURIComponent(message.map)}&online=${encodeURIComponent(this.room)}`
-            return
-        }
+    private showLobby(message: LobbyMessage) {
+        if (this.started || this.leaving) return
         sessionStorage.setItem(this.tokenKey, message.token)
+        this.you = message.you
+        // The host chose another map: open it (the page comes back as the same player, with its token).
+        if (message.map !== this.mapName && MAP_NAMES.includes(message.map)) return this.openMap(message.map)
+        this.lobby ??= new MatchLobby({
+            ready: ready => this.net.send({ t: "ready", ready }),
+            start: () => this.net.send({ t: "start" }),
+            map: map => this.net.send({ t: "map", map })
+        })
+        this.lobby.update(message)
+        this.status = `Phòng ${message.room} · bạn là người chơi ${this.you} (${COLOURS_VI[this.you - 1] ?? ""})`
+        this.drawOverlay()
+    }
+
+    /** The room plays another map than this page loaded: open that one. */
+    private openMap(map: string) {
+        this.leaving = true
+        this.lobby?.destroy()
+        this.lobby = undefined
+        this.status = "Đang mở bản đồ của phòng..."
+        window.location.search = `?map=${encodeURIComponent(map)}&online=${encodeURIComponent(this.room)}`
+    }
+
+    private start(message: StartMessage) {
+        if (this.started || this.leaving) return
+        sessionStorage.setItem(this.tokenKey, message.token)
+        if (message.map !== this.mapName) return this.openMap(message.map)
         this.you = message.you
         this.matchPlayers = message.players
         this.delay = message.delay
+        this.lobby?.destroy()
         this.lobby = undefined
         for (const [n, bundle] of message.turns ?? []) this.bundles.set(n, bundle)
         this.go = message.go ?? -1
@@ -268,7 +296,9 @@ export class OnlineGame {
     }
 
     private lost(reason: string) {
+        if (this.leaving) return
         this.status = `Mất kết nối (${reason}). Đang vào lại...`
+        this.lobby?.showError(`Mất kết nối (${reason}). Tải lại trang để vào lại.`)
         this.drawOverlay()
         // Back as the same player: the page plays the match again from the start (see the top).
         if (this.started) window.setTimeout(() => window.location.reload(), 2000)
@@ -475,11 +505,11 @@ export class OnlineGame {
         const up = (this.net.bytesOut / 1024 / Math.max(seconds, 0.001)).toFixed(1)
         this.net.bytesIn = 0; this.net.bytesOut = 0; this.bytesAt = now
         const lines = [this.status]
-        if (this.lobby) {
-            lines.push(`Trong phòng: ${this.lobby.players.map(p => `người chơi ${p}`).join(", ")}`)
-            lines.push("Chờ mọi người vào rồi bấm bắt đầu.")
-        }
-        lines.push(`Ping: ${percentile(this.net.ping, 0.5)} ms (95%: ${percentile(this.net.ping, 0.95)} ms)`)
+        const ping = `Ping: ${percentile(this.net.ping, 0.5)} ms (95%: ${percentile(this.net.ping, 0.95)} ms)`
+        lines.push(ping)
+        // In the lobby its own screen says it all.
+        this.overlay.style.display = this.lobby ? "none" : "block"
+        this.lobby?.setPing(ping)
         if (this.started) {
             const behind = this.go - this.turn
             lines.push(`Độ trễ lệnh: ${Math.round(this.delay * TICKS_PER_TURN * TICK_MS)} ms · lượt ${this.turn}`)
@@ -497,6 +527,5 @@ export class OnlineGame {
         if (this.desync !== undefined) lines.push(`⚠ Trận đã lệch giữa các máy từ lượt ${this.desync}`)
         if (this.message && now - this.message.at < MESSAGE_SHOWN_MS) lines.push(`⚠ ${this.message.text}`)
         ;(this.overlay.firstChild as HTMLDivElement).textContent = lines.join("\n")
-        this.button.style.display = this.lobby ? "block" : "none"
     }
 }

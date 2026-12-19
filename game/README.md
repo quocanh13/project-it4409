@@ -35,7 +35,7 @@ npm run build-nolog   # build game vào game/dist
 npm run server        # build và chạy server ở http://127.0.0.1:9400
 ```
 
-Mở `http://127.0.0.1:9400/?map=<tên map>&online=<tên phòng>` (vào `/` sẽ tự chuyển tới phòng `main`). Gửi link cho người chơi khác, mọi người nhấn nút trên màn hình chờ để bắt đầu. Khi phát triển, chạy `npm run server` cùng `npm run dev-nolog` rồi mở `http://localhost:8080/?online=<tên phòng>`; Vite chuyển `/ws` đến server cổng 9400.
+Mở `http://127.0.0.1:9400/?map=<tên map>&online=<tên phòng>` (vào `/` sẽ tự chuyển tới phòng `main`). Gửi link cho người chơi khác (nút "Sao chép link mời" trong phòng chờ). Người vào phòng đầu tiên là chủ phòng: chủ phòng chọn bản đồ (trang của mọi người tự mở bản đồ mới, trạng thái sẵn sàng bị xóa) và bấm "Bắt đầu trận" khi mọi người khác đã bấm "Sẵn sàng". Chủ phòng ở một mình vẫn bắt đầu được để chơi thử. Chủ phòng rời phòng quá 5 giây thì người vào sớm nhất còn lại thành chủ phòng. Khi phát triển, chạy `npm run server` cùng `npm run dev-nolog` rồi mở `http://localhost:8080/?online=<tên phòng>`; Vite chuyển `/ws` đến server cổng 9400.
 
 Online dùng **lockstep tất định**: server chỉ giữ nhịp turn (10 turn/giây) và chuyển lệnh của người chơi (`move`, `target`, `train`, `build`). Trang của mỗi người chơi tự chạy cả trận với cùng seed và cùng lệnh, nên mọi trang có cùng kết quả. Các trang gửi digest trạng thái theo chu kỳ để phát hiện lệch (`desync`). Xem `src/game/network/` và `../server/src/main.ts`. Thắng khi mọi castle khác bị phá, thua khi castle của mình bị phá.
 

@@ -55,6 +55,9 @@ const LAG_TURNS = 3, KICK_TURNS = 600
 const MAX_COMMANDS = 20, MAX_UNITS = 200
 const COMMANDS_PER_S = 20, BURST = 40, MAX_MESSAGES_PER_S = 150
 const BAD_LIMIT = 50   // refused messages in 10 s before a client is disconnected
+/** How long (ms) the room's host keeps the role after leaving the lobby: a page that changes the map reloads,
+ * and comes back with its token as the same player. */
+const HOST_GRACE_MS = 5000
 
 // ---- the built game --------------------------------------------------------------------------------
 /** A file of the built game, only from inside GAME and only of the types above. */
@@ -125,6 +128,10 @@ interface Player {
     pings: number[]
     /** Its input delay (turns), and how many checks in a row found it too long. */
     delay: number, lower: number
+    /** In the lobby: it is ready to play (the host starts the match once every other player is). */
+    ready: boolean
+    /** When it came into the room: the earliest one becomes the host when the host leaves. */
+    joined: number
 }
 interface Room {
     id: string, map: string, layouts: number, layout?: number
@@ -133,6 +140,8 @@ interface Room {
     tokens: Map<string, number>
     /** The time (ms) between closing a turn and its "go" (see adapt). */
     window: number
+    /** The player who chooses the map and starts the match (0: nobody yet), and when it left (see HOST_GRACE_MS). */
+    host: number, hostLeft?: number
     match?: {
         seed: number, layout: number
         /** Every bundle so far that had commands, for a player who comes in late. */
@@ -165,8 +174,26 @@ function broadcast(room: Room, message: object) {
 
 function lobby(room: Room) {
     const players = [...room.players.keys()].sort()
-    for (const player of room.players.values()) send(player, { t: "lobby", you: player.slot, room: room.id, map: room.map, players })
+    const ready = [...room.players.values()].filter(player => player.ready).map(player => player.slot).sort()
+    for (const player of room.players.values()) send(player, {
+        t: "lobby", you: player.slot, room: room.id, map: room.map, players, host: room.host, ready,
+        maxPlayers: MAX_PLAYERS, token: player.token
+    })
 }
+
+/** The player who has been in the room longest becomes the host (none when the room is empty). */
+function passHost(room: Room) {
+    const next = [...room.players.values()].sort((a, b) => a.joined - b.joined)[0]
+    room.host = next?.slot ?? 0
+    room.hostLeft = undefined
+    if (next) log(`room ${room.id}: player ${next.slot} is the host`)
+}
+
+/** Why the host may not start the match yet: the players who are not ready. */
+const notReady = (room: Room) => [...room.players.values()].filter(player => player.slot !== room.host && !player.ready)
+    .map(player => player.slot).sort()
+
+let joins = 0
 
 /** The players who play along in turn n: the server waits for them. */
 const playing = (room: Room, n: number) => [...room.players.values()].filter(player => player.from <= n)
@@ -299,7 +326,8 @@ wss.on("connection", (ws, req) => {
         const layout = q.get("layout")
         room = {
             id: roomId, map, layouts, layout: layout && /^\d{1,3}$/.test(layout) ? +layout : undefined,
-            players: new Map(), tokens: new Map(), emptySince: Date.now(), window: FIXED_DELAY ? FIXED_DELAY * TURN_MS / 2 : START_WINDOW
+            players: new Map(), tokens: new Map(), emptySince: Date.now(), window: FIXED_DELAY ? FIXED_DELAY * TURN_MS / 2 : START_WINDOW,
+            host: 0
         }
         rooms.set(roomId, room)
         log(`room ${roomId} opened (map ${map})`)
@@ -309,14 +337,19 @@ wss.on("connection", (ws, req) => {
     const token = q.get("token") ?? ""
     const previous = room.tokens.get(token)
     if (previous && !room.players.has(previous)) slot = previous
-    for (let p = 1; p <= MAX_PLAYERS && !slot; p++) if (!room.players.has(p)) slot = p
+    // The host's place is kept while it reloads (see HOST_GRACE_MS).
+    const kept = room.hostLeft !== undefined ? room.host : 0
+    for (let p = 1; p <= MAX_PLAYERS && !slot; p++) if (!room.players.has(p) && p !== kept) slot = p
     if (!slot) { ws.close(1013, "room full"); return }
     const player: Player = {
         slot, ws, token: previous === slot ? token : crypto.randomBytes(12).toString("hex"),
-        from: Infinity, sent: new Map(), acked: -1, tokens: BURST, last: Date.now(), bad: [], second: 0, count: 0, pings: [], delay: START_DELAY, lower: 0
+        from: Infinity, sent: new Map(), acked: -1, tokens: BURST, last: Date.now(), bad: [], second: 0, count: 0, pings: [], delay: START_DELAY, lower: 0,
+        ready: false, joined: ++joins
     }
     room.tokens.set(player.token, slot)
     room.players.set(slot, player)
+    if (!room.host) room.host = slot
+    if (room.host === slot) room.hostLeft = undefined
     perIp.set(ip, (perIp.get(ip) ?? 0) + 1)
     log(`join room=${roomId} player=${slot} (${room.players.size}/${MAX_PLAYERS})${room.match ? " late" : ""}`)
     const r = room
@@ -351,7 +384,38 @@ wss.on("connection", (ws, req) => {
                 if (rtt >= 0 && rtt < 60000) { player.pings.push(rtt); if (player.pings.length > PINGS) player.pings.shift() }
                 return
             }
-            case "start": if (!match) startMatch(r); return
+            // The lobby: only the host chooses the map and starts, once every other player is ready (alone, to
+            // practise, it starts at once). What is refused is said to the player, with why.
+            case "ready": {
+                if (match) return
+                player.ready = m.ready === true
+                lobby(r)
+                return
+            }
+            case "map": {
+                if (match) return
+                if (slot !== r.host) { send(player, { t: "refused", reason: "NOT_HOST" }); return }
+                const map = String(m.map ?? "")
+                const layouts = layoutCount(map)
+                if (!layouts) { send(player, { t: "refused", reason: "UNKNOWN_MAP" }); return }
+                if (map === r.map) return
+                r.map = map
+                r.layouts = layouts
+                r.layout = undefined
+                // Another map: everyone looks at it again before being ready.
+                for (const other of r.players.values()) other.ready = false
+                log(`room ${r.id}: map ${map}`)
+                lobby(r)
+                return
+            }
+            case "start": {
+                if (match) return
+                if (slot !== r.host) { send(player, { t: "refused", reason: "NOT_HOST" }); return }
+                const waiting = notReady(r)
+                if (waiting.length) { send(player, { t: "refused", reason: "NOT_READY", players: waiting }); return }
+                startMatch(r)
+                return
+            }
             case "s": {
                 if (!match || !Number.isInteger(m.n) || !Array.isArray(m.c) || m.c.length > MAX_COMMANDS) { refuse("BAD"); return }
                 if (m.n > match.published + MAX_DELAY * 20) return
@@ -406,6 +470,8 @@ wss.on("connection", (ws, req) => {
         if (r.players.get(slot) !== player) return
         r.players.delete(slot)
         if (!r.players.size) r.emptySince = Date.now()
+        // In the lobby the host may only be reloading (another map): it keeps the role a moment.
+        if (slot === r.host) { if (r.match) passHost(r); else r.hostLeft = Date.now() }
         log(`leave room=${roomId} player=${slot} (${r.players.size}/${MAX_PLAYERS}): ${code} ${why.toString() || ""}`)
         // The others play on without it: its units stay where they are.
         if (r.match) { broadcast(r, { t: "left", p: slot }); advance(r) }
@@ -477,7 +543,13 @@ setInterval(() => {
         }
         if (ticks % (PING_MS / TICK_MS) === 0) for (const player of room.players.values()) send(player, { t: "sp", at: now })
         if (ticks % (2000 / TICK_MS) === 0) adapt(room)
-        if (!match) continue
+        if (!match) {
+            if (room.hostLeft !== undefined && now - room.hostLeft > HOST_GRACE_MS && !room.players.has(room.host)) {
+                passHost(room)
+                lobby(room)
+            }
+            continue
+        }
         advance(room, now)
         if (ticks % (250 / TICK_MS) === 0) checkLag(room)
     }
