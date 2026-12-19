@@ -14,7 +14,7 @@ export function showMatchResult(victory: boolean): void {
     replay.style.cssText = 'padding:9px 16px;background:#60462d;border:1px solid #b08450;border-radius:5px;color:#fff1d8;cursor:pointer'
     replay.onclick = () => {
         const url = new URL(location.href)
-        url.searchParams.delete('room')
+        url.searchParams.delete('online')
         location.href = url.toString()
     }
     card.append(title, replay)

@@ -8,7 +8,6 @@ import { calculateAlphaByTime } from '../../../utils/physic';
 import { BOMB_FISH_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { RangedUnit } from '../RangedUnit';
-import { MovementLayer } from '../../../terrains/GameMap';
 
 export class BombFish extends RangedUnit {
     protected hp = BOMB_FISH_PROPERTIES.MAX_HP
@@ -27,9 +26,6 @@ export class BombFish extends RangedUnit {
         this.init()
     }
 
-    getMovementLayer(): MovementLayer {
-        return "water"
-    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return BOMB_FISH_SPRITESHEETS.IDLE
     }

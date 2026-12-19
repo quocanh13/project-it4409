@@ -13,7 +13,10 @@ set -euo pipefail
 TARGET=${1:?"usage: deploy.sh <user@host> [key.pem]"}
 KEY=${2:-}
 APP=/opt/it4409
+# ROOT is game/, REPO the repository: the server is REPO/server. The copy on the host keeps that layout
+# (APP/game/dist, APP/game/public/assets/maps, APP/server/dist), where server.cjs looks for the game.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+REPO=$(cd "$ROOT/.." && pwd)
 SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
 [ -n "$KEY" ] && SSH_OPTS+=(-i "$KEY")
 HOST=${TARGET#*@}
@@ -23,16 +26,16 @@ DOMAIN=${DOMAIN:-${IP//./-}.sslip.io}
 echo "== build game + server"
 cd "$ROOT"
 npm run build-nolog
-(cd server && npm install --no-audit --no-fund && npm run build)
+(cd "$REPO/server" && npm install --no-audit --no-fund && npm run build)
 
 echo "== copy to $TARGET:$APP"
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-mkdir -p "$STAGE/server/dist" "$STAGE/public/assets"
-cp -R dist "$STAGE/dist"
-cp -R public/assets/maps "$STAGE/public/assets/maps"
-cp server/dist/server.cjs "$STAGE/server/dist/"
-cp server/package.json server/package-lock.json "$STAGE/server/" 2>/dev/null || cp server/package.json "$STAGE/server/"
+mkdir -p "$STAGE/server/dist" "$STAGE/game/public/assets"
+cp -R dist "$STAGE/game/dist"
+cp -R public/assets/maps "$STAGE/game/public/assets/maps"
+cp "$REPO/server/dist/server.cjs" "$STAGE/server/dist/"
+cp "$REPO/server/package.json" "$REPO/server/package-lock.json" "$STAGE/server/" 2>/dev/null || cp "$REPO/server/package.json" "$STAGE/server/"
 cp deploy/it4409.service deploy/Caddyfile "$STAGE/"
 chmod -R u=rwX,go=rX "$STAGE"
 COPYFILE_DISABLE=1 tar --no-xattrs -C "$STAGE" -czf "$STAGE.tgz" .
@@ -53,7 +56,8 @@ if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split("."
 fi
 id it4409 >/dev/null 2>&1 || sudo useradd --system --no-create-home --shell /usr/sbin/nologin it4409
 sudo mkdir -p "$APP"
-sudo rm -rf "$APP/dist" "$APP/public" "$APP/server/dist"
+# $APP/dist and $APP/public: the layout of deploys before the move to game/.
+sudo rm -rf "$APP/dist" "$APP/public" "$APP/game" "$APP/server/dist"
 sudo tar --no-same-owner -C "$APP" -xzf /tmp/it4409.tgz
 sudo chmod -R u=rwX,go=rX "$APP"
 rm -f /tmp/it4409.tgz

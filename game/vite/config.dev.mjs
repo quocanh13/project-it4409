@@ -25,8 +25,9 @@ export default defineConfig({
     },
     server: {
         port: 8080,
+        // Online play (?online=<room>) talks to the game server (../server, port 9400) through the dev server.
         proxy: {
-            '/ws': { target: 'ws://localhost:3000', ws: true }
+            '/ws': { target: 'ws://127.0.0.1:9400', ws: true }
         }
     },
     plugins: [

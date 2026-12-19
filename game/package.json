@@ -18,8 +18,7 @@
     "build": "node log.js build & vite build --config vite/config.prod.mjs",
     "dev-nolog": "vite --config vite/config.dev.mjs",
     "build-nolog": "vite build --config vite/config.prod.mjs",
-    "server": "node server/index.mjs",
-    "server:ws": "node server/index.mjs --ws-only"
+    "server": "npm --prefix ../server run dev"
   },
   "devDependencies": {
     "typescript": "~5.7.2",

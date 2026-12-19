@@ -22,9 +22,9 @@ const arg = (k: string, d: string) => { const i = process.argv.indexOf("--" + k)
 const PORT = +arg("port", process.env.PORT ?? "9400")
 const HOST = arg("host", "127.0.0.1")
 const ROOT = path.resolve(__dirname, "..")
-const MAPS = path.resolve(ROOT, "../public/assets/maps")
-/** The built Phaser game (npm run build at the repo root). */
-const GAME = path.resolve(ROOT, "../dist")
+const MAPS = path.resolve(ROOT, "../game/public/assets/maps")
+/** The built Phaser game (npm run build-nolog in game/). */
+const GAME = path.resolve(ROOT, "../game/dist")
 const DEFAULT_MAP = "ngaunhien3"
 const TYPES: Record<string, string> = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",

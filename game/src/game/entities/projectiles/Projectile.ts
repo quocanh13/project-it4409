@@ -5,7 +5,6 @@ import { Unit } from "../units/Unit"
 import { Entity } from "../Entity"
 import { FlyingState, IdleState, ProjectileState } from "./states/ProjectTilestate"
 import { DEPTH } from "../../configs/game"
-import { CombatEntity } from '../CombatEntity'
 
 export abstract class Projectile extends Phaser.Physics.Arcade.Sprite{
     protected projectileState: ProjectileState
@@ -53,10 +52,7 @@ export abstract class Projectile extends Phaser.Physics.Arcade.Sprite{
     }
 
     protected damageTarget(target: Entity): void {
-        const network = (this.scene as GameScene).network
-        if (network && target.networkControlled && target instanceof CombatEntity)
-            network.relayHit(target, this.shooter)
-        else target.takeDamage(this.shooter)
+        target.takeDamage(this.shooter)
     }
 
     changeState(projectileState: ProjectileState){

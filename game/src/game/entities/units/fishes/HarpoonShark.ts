@@ -8,7 +8,6 @@ import { calculateAlphaByTime } from '../../../utils/physic';
 import { HARPOON_SHARK_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { RangedUnit } from '../RangedUnit';
-import { MovementLayer } from '../../../terrains/GameMap';
 
 export class HarpoonShark extends RangedUnit {
     protected hp = HARPOON_SHARK_PROPERTIES.MAX_HP
@@ -27,9 +26,6 @@ export class HarpoonShark extends RangedUnit {
         this.init()
     }
 
-    getMovementLayer(): MovementLayer {
-        return "water"
-    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return HARPOON_SHARK_SPRITESHEETS.IDLE
     }

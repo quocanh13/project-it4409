@@ -17,6 +17,7 @@ import { Unit } from '../entities/units/Unit';
 import { MapEffects } from '../effects/MapEffects';
 import { TreeFade } from '../effects/TreeFade';
 import { BuildingFade } from '../effects/BuildingFade';
+import { showMatchResult } from '../ui/MatchResult';
 import { UnitLoader } from '../loaders/unit';
 import { TerrainLoader } from '../loaders/terrain';
 import { BuildingLoader } from '../loaders/building';
@@ -49,6 +50,7 @@ import { Minotaur } from '../entities/units/elves/Minotaur';
 import { Gnoll } from '../entities/units/elves/Gnoll';
 import { Gnome } from '../entities/units/elves/Gnome';
 import { BombFish } from '../entities/units/fishes/BombFish';
+import { Harpoon } from '../entities/projectiles/Harpoon';
 import { HarpoonShark } from '../entities/units/fishes/HarpoonShark';
 import { Bear } from '../entities/units/animals/Bear';
 import { Lizard } from '../entities/units/animals/Lizard';
@@ -68,10 +70,12 @@ import { FishHut } from '../entities/buildings/FishHut';
 import { GroundPirateTower } from '../entities/buildings/GroundPirateTower';
 import { WaterPirateTower } from '../entities/buildings/WaterPirateTower';
 import { PaddleShark } from '../entities/units/fishes/PaddleShark';
+import { Bat } from '../entities/units/enemies/Bat';
+import { Bee } from '../entities/units/enemies/Bee';
+import { Imp } from '../entities/units/enemies/Imp';
+import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
+import { Boat } from '../entities/Boat';
 import { BoatLoader } from '../loaders/boat';
-import { getMultiplayerSession } from '../net/session';
-import { NetworkSync } from '../net/NetworkSync';
-import { showMatchResult } from '../ui/MatchResult';
 import { getOnlineRoom, OnlineGame } from '../network/OnlineGame';
 import { Entity } from '../entities/Entity';
 import { getFactionBuildingColor } from '../placement/BuildingFactory';
@@ -97,16 +101,16 @@ export class GameScene extends Scene {
     private activeFaction = 0
     private boundToFaction = new WeakSet<Entity>()
     gameController: GameController
-    network?: NetworkSync
-    private defeatSent = false
-    private resultShown = false
     /** The terrain and its obstacles: paths, heights, where things can be placed. */
     gameMap: GameMap
     /** Foam, clouds, dust and splashes, on a map. */
     private effects?: MapEffects
     /** Trees turn see-through when a unit is behind them, on a map. */
     private treeFade?: TreeFade
+    /** Buildings turn see-through when a unit is behind them. */
     private buildingFade?: BuildingFade
+    /** The win or loss screen was shown (see checkMatchResult). */
+    private resultShown = false
     /** Which resource layout of the map is played, and how many it has (see getLayoutIndex). */
     layout = { index: 0, count: 1 }
     /** Camera controls and the minimap, on a map. */
@@ -215,16 +219,6 @@ export class GameScene extends Scene {
         else this.createTestField()
         this.buildingFade = new BuildingFade(this)
         ;(window as unknown as { __gameScene: GameScene }).__gameScene = this
-        const session = getMultiplayerSession()
-        if (session) {
-            this.network = new NetworkSync(this, session)
-            const unsubscribe = session.onMessage(message => {
-                if (message.type !== 'result') return
-                this.resultShown = true
-                showMatchResult(message.winnerFaction === this.gameState.factionId)
-            })
-            this.events.once('shutdown', unsubscribe)
-        }
         // Test buildings near the own castle, offline only (online every player has them).
         if(this.online) return
         this.createTestBuildings(this.gameState.castle, 1)
@@ -257,36 +251,51 @@ export class GameScene extends Scene {
         this.sortUnitsByFeet()
         this.treeFade?.update(delta)
         this.buildingFade?.update(delta)
-        this.effects?.update(time, delta)
         this.effects?.update(_time, delta)
         this.cameraController?.update(delta)
         this.minimap?.update(this.time.now)
         this.gameController.update()
-        this.network?.update(time)
         this.checkMatchResult()
     }
 
+    /** On a map: the player loses when its castle falls and wins when no other castle stands. Online every
+     * page plays the same match (see OnlineGame), so every page reaches the same result without a message. */
     private checkMatchResult() {
-        if (this.resultShown || !this.gameState) return
-        if (!this.gameState.castle.active) {
-            if (!this.defeatSent) {
-                this.defeatSent = true
-                const session = getMultiplayerSession()
-                if (session) session.send({ type: 'defeat' })
-                else {
-                    this.resultShown = true
-                    showMatchResult(false)
-                }
-            }
+        if (this.resultShown || !this.cameraController) return
+        const own = this.gameState
+        if (!own?.castle) return
+        if (!own.castle.active) {
+            this.resultShown = true
+            showMatchResult(false)
             return
         }
-        if (getMultiplayerSession() || !this.cameraController) return
-        const opponents = this.gamePhysics.factions.filter(faction =>
-            faction && faction.factionId !== this.gameState.factionId
-        ).flatMap(faction => faction.buildings.getChildren()).filter(entity => entity instanceof Castle && entity.active)
-        if (opponents.length === 0) {
+        const opponentCastles = this.gamePhysics.factions
+            .filter(faction => faction && faction.factionId !== own.factionId)
+            .flatMap(faction => faction!.buildings.getChildren())
+            .filter(building => building instanceof Castle && building.active)
+        if (opponentCastles.length === 0) {
             this.resultShown = true
             showMatchResult(true)
+        }
+    }
+
+    /** On a map, units and resources share the depths from DEPTH.UNIT up to the buildings: the one whose
+     * feet stand further down is drawn in front. Resources do not move, they get theirs when created. */
+    private feetDepth(footY: number) {
+        const p = Math.min(Math.max(footY / this.physics.world.bounds.height, 0), 1)
+        return DEPTH.UNIT + (DEPTH.BULDING - DEPTH.UNIT - 1) * p
+    }
+
+    /** Flying units stay above everything, and a unit on a building keeps the depth that building gave it. */
+    private sortUnitsByFeet() {
+        if(!this.cameraController) return
+        for(const faction of this.gamePhysics.factions){
+            for(const object of faction?.units.getChildren() ?? []){
+                const unit = object as Unit
+                if(unit instanceof FlyingUnit || (unit instanceof RangedUnit && unit.getRangedBuilding())) continue
+                const depth = this.feetDepth(unit.y + unit.getHeight() / 2)
+                if(unit.depth !== depth) unit.setDepth(depth)
+            }
         }
     }
 
@@ -339,21 +348,12 @@ export class GameScene extends Scene {
         const colours = ["BLUE", "RED", "YELLOW", "PURPLE"] as const
         const size = logic.tile * SCALE
         const centre = (x: number, y: number) => ({ x: (x + 0.5) * size, y: (y + 0.5) * size })
-        const session = getMultiplayerSession()
-        const activePlayers = session ? new Set(session.info.matchFactions) : undefined
-        const spawns = [...logic.spawns]
-            .filter(spawn => !activePlayers || activePlayers.has(spawn.player))
-            .sort((a, b) => a.player - b.player)
         const spawns = [...logic.spawns].sort((a, b) => a.player - b.player)
         if(hosted) this.factionStates = []
         const castles = spawns.map(spawn => {
             const point = centre(spawn.x, spawn.y)
             return new Castle(this, point.x, point.y, 0, spawn.player, colours[spawn.player - 1])
         })
-        const factionId = session?.info.factionId ?? 1
-        const ownIndex = spawns.findIndex(spawn => spawn.player === factionId)
-        this.gameState = new GameState(this, factionId, castles[ownIndex] ?? castles[0])
-        spawns.forEach(spawn => {
         if(hosted){
             this.factionStates![0] = new GameState(this, 0, castles[0])
             spawns.forEach((spawn, i) => this.factionStates![spawn.player] = new GameState(this, spawn.player, castles[i]))
@@ -380,14 +380,11 @@ export class GameScene extends Scene {
             const point = centre(x, y)
             new FISH[kind](this, point.x, point.y, 0, player)
         }
-        this.gameMap.syncObstacles(0, true)
-        // Start on the local player's base.
         this.gameMap.syncObstacles(online?.time ?? 0, true)
         if(online) return
         // Start on the base of player 1, a little below the castle.
         const bases = castles.map(castle => ({ x: castle.x, y: castle.y }))
-        const ownBase = bases[ownIndex] ?? bases[0]
-        this.setupCamera(world, logic, { x: ownBase.x, y: ownBase.y + 3 * size }, bases)
+        this.setupCamera(world, logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases)
     }
 
     /** Online: the map and the camera at once; the entities when the match starts (see OnlineGame). Every

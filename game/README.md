@@ -28,9 +28,18 @@ Các lệnh khác:
 
 ## Chơi nhiều người
 
-Chạy `npm run build-nolog` rồi `npm run server`, mở `http://localhost:3000/new` để tạo phòng. Gửi link phòng cho người chơi khác. Từ hai người trở lên, mọi người nhấn **Sẵn sàng** để bắt đầu. Khi phát triển, có thể chạy `npm run server:ws` cùng `npm run dev-nolog` và mở game ở `http://localhost:8080`; Vite chuyển `/ws` đến server cổng 3000.
+Server nằm ở thư mục `../server` (cùng cấp với `game/`). Trong `game/`:
 
-Server hiện dùng mô hình mỗi client sở hữu và gửi trạng thái faction của mình. Nó chuyển snapshot, đòn đánh và kết quả trận; đây là bản đồng bộ thử nghiệm, chưa có xác thực tài khoản hoặc mô phỏng chiến đấu tập trung trên server.
+```bash
+npm run build-nolog   # build game vào game/dist
+npm run server        # build và chạy server ở http://127.0.0.1:9400
+```
+
+Mở `http://127.0.0.1:9400/?map=<tên map>&online=<tên phòng>` (vào `/` sẽ tự chuyển tới phòng `main`). Gửi link cho người chơi khác, mọi người nhấn nút trên màn hình chờ để bắt đầu. Khi phát triển, chạy `npm run server` cùng `npm run dev-nolog` rồi mở `http://localhost:8080/?online=<tên phòng>`; Vite chuyển `/ws` đến server cổng 9400.
+
+Online dùng **lockstep tất định**: server chỉ giữ nhịp turn (10 turn/giây) và chuyển lệnh của người chơi (`move`, `target`, `train`, `build`). Trang của mỗi người chơi tự chạy cả trận với cùng seed và cùng lệnh, nên mọi trang có cùng kết quả. Các trang gửi digest trạng thái theo chu kỳ để phát hiện lệch (`desync`). Xem `src/game/network/` và `../server/src/main.ts`. Thắng khi mọi castle khác bị phá, thua khi castle của mình bị phá.
+
+Triển khai lên máy Linux: `./deploy/deploy.sh <user@host> [key.pem]` (chạy trong `game/`).
 
 ## Cấu trúc thư mục
 
