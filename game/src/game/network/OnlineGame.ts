@@ -30,6 +30,9 @@ export const TICKS_PER_TURN = 6
 /** The match's clock when it starts: every page has it, whatever its own clock says. */
 const START_TIME = 1_000_000
 const HASH_EVERY = 10, HASH_MIN_MS = 250
+/** At most one acknowledgement per this many ms: after the page was frozen (a hidden tab, a slow step), the
+ * bundles that came meanwhile are acknowledged with one message, not one each (a flood for the server). */
+const ACK_MIN_MS = 50
 /** The server says "go" at most 2 turns before a turn's time: a page with more turns ready than this is behind,
  * and plays faster; with more than CATCHING_UP_TURNS it is far behind (it came in late) and plays all it can. */
 const ON_TIME_TURNS = 3, CATCHING_UP_TURNS = 20
@@ -75,6 +78,10 @@ export class OnlineGame {
     private go = -1
     private queue: Command[] = []
     private hashedAt = 0
+    /** The newest bundle to acknowledge, when the last acknowledgement went, and the one waiting (see ack). */
+    private ackTo = -1
+    private ackedAt = 0
+    private ackTimer?: number
     /** The next turn this page sends its commands for; none while it catches up (it came in late). */
     private nextSend?: number
     /** When each turn's commands were sent, and how long (ms) until the turn had its "go": the time an order
@@ -195,7 +202,7 @@ export class OnlineGame {
                 if (message.c) this.bundles.set(n, message.c as Bundle)
                 this.lastBundle = Math.max(this.lastBundle, n)
                 // The server says "go" once every player has the bundle.
-                this.net.send({ t: "a", n })
+                this.ack(n)
                 return
             }
             case "g": {
@@ -291,6 +298,9 @@ export class OnlineGame {
         // and from then on for every turn.
         const target = turn + this.delay
         if (this.nextSend === undefined && this.go - turn <= ON_TIME_TURNS) this.nextSend = Math.max(target, this.lastBundle + 2)
+        // The server has closed the turns up to lastBundle: a page that catches up after it was frozen does not
+        // send for each of them (a flood), its queued commands go with the first turn still open.
+        if (this.nextSend !== undefined && this.nextSend <= this.lastBundle) this.nextSend = this.lastBundle + 1
         while (this.nextSend !== undefined && this.nextSend <= target)
         {
             this.sentAt.set(this.nextSend, performance.now())
@@ -302,6 +312,22 @@ export class OnlineGame {
             const reason = this.scene.withFaction(player, () => this.run(player, command))
             if (reason !== "OK" && player === this.you && REASONS[reason]) this.show(REASONS[reason])
         }
+    }
+
+    /** Acknowledges the bundles up to `n` (the server keeps the highest): at once, or with the next message
+     * when one went less than ACK_MIN_MS ago. */
+    private ack(n: number) {
+        this.ackTo = Math.max(this.ackTo, n)
+        if (this.ackTimer !== undefined) return
+        const wait = ACK_MIN_MS - (performance.now() - this.ackedAt)
+        if (wait <= 0) return this.flushAck()
+        this.ackTimer = window.setTimeout(() => this.flushAck(), wait)
+    }
+
+    private flushAck() {
+        this.ackTimer = undefined
+        this.ackedAt = performance.now()
+        this.send({ t: "a", n: this.ackTo })
     }
 
     /** Sends from inside the match: what sending does (a browser extension, a WebSocket library) must not draw
