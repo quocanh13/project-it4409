@@ -35,35 +35,41 @@ export function requireJson(req: http.IncomingMessage) {
     if (type !== "application/json") throw new HttpError(400, "BAD_REQUEST")
 }
 
+/** How much of a too long body is read and dropped before the answer is sent anyway. */
+const DRAIN = 1024 * 1024
+
 /** The request's body: a JSON object of at most `limit` bytes, sent as application/json. A longer one is 413
- * TOO_LARGE: the answer must carry `Connection: close` (the rest of the body is read and dropped, not stored,
- * until the connection closes after it). Anything else wrong with it is 400 BAD_REQUEST. */
+ * TOO_LARGE, and the answer must carry `Connection: close`. It is sent once the client has finished sending (what
+ * it sent past the limit is dropped, not stored): closing the connection while the client is still writing would
+ * reset it and the answer would be lost. A client that goes on past `DRAIN` bytes gets the answer at once.
+ * Anything else wrong with the body is 400 BAD_REQUEST. */
 export function readJson(req: http.IncomingMessage, limit = 4096): Promise<Record<string, unknown>> {
     return new Promise((resolve, reject) => {
-        const fail = (error: HttpError) => { done = true; reject(error) }
         let done = false
+        const fail = (status: number, code: string) => { if (!done) { done = true; reject(new HttpError(status, code)) } }
         try { requireJson(req) }
-        catch (error) { return reject(error) }
-        if (Number(req.headers["content-length"]) > limit) { req.resume(); return fail(new HttpError(413, "TOO_LARGE")) }
+        catch (error) { done = true; return reject(error) }
         const chunks: Buffer[] = []
-        let size = 0
+        let size = Math.max(0, Number(req.headers["content-length"]) || 0)
+        let tooLarge = size > limit
+        if (size > limit + DRAIN) { req.resume(); return fail(413, "TOO_LARGE") }
+        size = 0
         req.on("data", (chunk: Buffer) => {
-            if (done) return
             size += chunk.length
-            if (size > limit) { chunks.length = 0; req.resume(); return fail(new HttpError(413, "TOO_LARGE")) }
-            chunks.push(chunk)
+            if (size > limit) { tooLarge = true; chunks.length = 0 }
+            if (size > limit + DRAIN) return fail(413, "TOO_LARGE")
+            if (!tooLarge) chunks.push(chunk)
         })
         req.on("end", () => {
-            if (done) return
-            done = true
+            if (tooLarge) return fail(413, "TOO_LARGE")
             try {
                 const value = JSON.parse(Buffer.concat(chunks).toString("utf8"))
-                if (value && typeof value === "object" && !Array.isArray(value)) resolve(value)
-                else reject(new HttpError(400, "BAD_REQUEST"))
+                if (value && typeof value === "object" && !Array.isArray(value)) { done = true; resolve(value) }
+                else fail(400, "BAD_REQUEST")
             }
-            catch { reject(new HttpError(400, "BAD_REQUEST")) }
+            catch { fail(400, "BAD_REQUEST") }
         })
-        req.on("error", () => { if (!done) fail(new HttpError(400, "BAD_REQUEST")) })
+        req.on("error", () => fail(400, "BAD_REQUEST"))
     })
 }
 

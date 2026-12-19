@@ -47,10 +47,10 @@ test("another content type, malformed JSON and non-objects are 400 BAD_REQUEST",
 })
 
 test("an oversize body is answered 413 TOO_LARGE, delivered, with Connection: close", async () => {
-    // Declared by Content-Length: refused before it is read.
+    // Declared by Content-Length.
     const declared = await request(["x".repeat(5000)], json, true)
     assert.deepEqual([declared.status, JSON.parse(declared.body), declared.headers.connection], [413, { error: "TOO_LARGE" }, "close"])
-    // Chunked, no length: refused as soon as it passes the limit, though the client keeps sending.
+    // Chunked, no length, 1 MiB: dropped as it comes, answered when the client has finished.
     const chunked = await request(Array.from({ length: 64 }, () => Buffer.alloc(16 * 1024, 97)), json)
     assert.deepEqual([chunked.status, JSON.parse(chunked.body), chunked.headers.connection], [413, { error: "TOO_LARGE" }, "close"])
     // Exactly at the limit is fine.
