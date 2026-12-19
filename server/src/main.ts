@@ -295,8 +295,7 @@ const server = http.createServer((req, res) => {
         }, null, 1))
         return
     }
-    // The game: / without a query joins the default room on the default map.
-    if (url.pathname === "/" && !url.search) { res.writeHead(302, { location: `/?map=${DEFAULT_MAP}&online=main` }).end(); return }
+    // The game: / without a query is its main menu (see game/src/game/ui/MainMenu.ts).
     if (req.method === "GET" && serveGame(url.pathname, req, res)) return
     res.writeHead(404).end()
 })

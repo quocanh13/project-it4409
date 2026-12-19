@@ -1,5 +1,5 @@
 import './lobby.css'
-import { getMapNames, getMapSize, MAP_STYLES } from '../configs/maps'
+import { fillMapSelect, mapLabel } from './mapOptions'
 
 /** What the lobby shows: the room as the server last told it (see LobbyMessage in NetClient). */
 export interface LobbyState {
@@ -28,15 +28,6 @@ const COLOURS = [
 ]
 /** How long (ms) a refusal stays on screen. */
 const ERROR_SHOWN_MS = 4000
-
-/** "Đất liền 3 · 144×144" for ngaunhien3. */
-export function mapLabel(name: string): string {
-    const size = getMapSize(name)
-    const style = MAP_STYLES.find(entry => name.startsWith(entry.prefix))
-    if (!style) return name
-    const number = name.slice(style.prefix.length).replace(/_\d+$/, '')
-    return `${style.label} ${number} · ${size}×${size}`
-}
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) => {
     const node = document.createElement(tag)
@@ -80,16 +71,7 @@ export class MatchLobby {
         header.append(element('p', 'match-lobby-kicker', 'Phòng chờ'), this.title, this.mapText)
 
         this.settings.append(element('span', 'match-lobby-label', 'Bản đồ'), this.mapSelect)
-        for (const size of [400, 144] as const) {
-            const group = element('optgroup')
-            group.label = size === 400 ? `Bản đồ lớn ${size}×${size}` : `Bản đồ nhỏ ${size}×${size}`
-            for (const name of getMapNames(size)) {
-                const option = element('option', undefined, mapLabel(name))
-                option.value = name
-                group.append(option)
-            }
-            this.mapSelect.append(group)
-        }
+        fillMapSelect(this.mapSelect)
         this.mapSelect.onchange = () => this.actions.map(this.mapSelect.value)
 
         const invite = element('div', 'match-lobby-invite')
