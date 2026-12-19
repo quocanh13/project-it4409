@@ -45,7 +45,7 @@ export interface StartMessage {
     token: string
 }
 export interface ServerMessage {
-    t: "lobby" | "refused" | "start" | "b" | "g" | "w" | "desync" | "info" | "pong" | "left" | "joined" | "sp" | "delay"
+    t: "lobby" | "refused" | "start" | "b" | "g" | "w" | "desync" | "info" | "pong" | "left" | "joined" | "sp" | "delay" | "saved"
     [key: string]: unknown
 }
 

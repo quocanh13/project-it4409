@@ -271,17 +271,25 @@ export class GameScene extends Scene {
             showMatchResult(false)
             return
         }
-        const players = (this.online?.players ?? []).filter(player => player !== own.factionId)
-        const isOpponent = (factionId: number) =>
-            factionId !== own.factionId && (players.length === 0 || players.includes(factionId))
-        const opponentCastles = this.gamePhysics.factions
-            .filter(faction => faction && isOpponent(faction.factionId))
-            .flatMap(faction => faction!.buildings.getChildren())
-            .filter(building => building instanceof Castle && building.active)
-        if (opponentCastles.length === 0) {
+        // The one win rule is decidedWinners (also what the match is recorded with, see OnlineGame).
+        if (this.decidedWinners(this.online?.players ?? [])?.includes(own.factionId)) {
             this.resultShown = true
             showMatchResult(true)
         }
+    }
+
+    /** Who still stands once the match is decided: of the players (online, those of the match; alone in a
+     * room, every faction that has a castle), those whose castle stands, once at most one does; null while
+     * two or more do. Read in the simulation (see OnlineGame.beginTurn), so every page decides at the same
+     * turn. */
+    decidedWinners(players: readonly number[]): number[] | null {
+        const stands = (factionId: number) => this.gamePhysics.factions
+            .find(faction => faction?.factionId === factionId)?.buildings.getChildren()
+            .some(building => building instanceof Castle && building.active) ?? false
+        const contenders = players.length > 1 ? [...players]
+            : this.gamePhysics.factions.filter(Boolean).map(faction => faction!.factionId).filter(stands)
+        const standing = contenders.filter(stands)
+        return standing.length <= 1 ? standing : null
     }
 
     /** On a map, units and resources share the depths from DEPTH.UNIT up to the buildings: the one whose
@@ -406,7 +414,8 @@ export class GameScene extends Scene {
                 const base = bases[player - 1]
                 if (base) this.cameras.main.centerOn(base.x, base.y + 3 * size)
             },
-            frameUpdate: (time, delta) => this.frameUpdate(time, delta)
+            frameUpdate: (time, delta) => this.frameUpdate(time, delta),
+            decidedWinners: players => this.decidedWinners(players)
         })
         this.online = online
         this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, (object: Phaser.GameObjects.GameObject) => {

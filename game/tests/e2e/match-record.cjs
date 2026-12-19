@@ -1,0 +1,20 @@
+// A solo online match that ends is recorded as finished, won by player 1, with the game's version.
+const { launch, newPage, check, done, startSoloMatch, destroyOtherCastlesAt, query } = require('./lib.cjs')
+
+;(async () => {
+    const browser = await launch()
+    const page = await newPage(browser)
+    await startSoloMatch(page, 'rec' + Date.now().toString(36))
+    const turn = await page.evaluate(() => Math.ceil((window.__gameScene.online.currentTurn + 30) / 10) * 10)
+    await destroyOtherCastlesAt(page, turn)
+    await page.waitForFunction(() => window.__gameScene.online.savedId !== undefined, null, { timeout: 120_000 })
+    const id = await page.evaluate(() => window.__gameScene.online.savedId)
+    const [match] = await query('SELECT status, turns, game_version FROM matches WHERE id = ?', [id])
+    check('match finished at the turn the castles fell', match?.status === 'finished' && match.turns === turn, JSON.stringify(match))
+    check('game version recorded', /^[0-9a-f]{7,}$|^dev$/.test(match?.game_version ?? ''), match?.game_version)
+    const players = await query('SELECT slot, result FROM match_players WHERE match_id = ?', [id])
+    check('player 1 won', players.length === 1 && players[0].result === 'win', JSON.stringify(players))
+    check('result screen shown', (await page.locator('.match-result h1').innerText()) === 'Chiến thắng!')
+    await browser.close()
+    done()
+})().catch(error => { console.error(error); process.exit(1) })

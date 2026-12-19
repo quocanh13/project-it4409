@@ -66,6 +66,8 @@ export interface MatchHooks {
     showPlayer(player: number): void
     /** What is done every frame and is no part of the match: camera, HUD, effects. */
     frameUpdate(time: number, delta: number): void
+    /** The players still standing once the match is decided, null before (see GameScene.decidedWinners). */
+    decidedWinners(players: readonly number[]): number[] | null
 }
 
 export class OnlineGame {
@@ -85,6 +87,10 @@ export class OnlineGame {
     private go = -1
     private queue: Command[] = []
     private hashedAt = 0
+    /** This page has reported the end of the match ("over"). */
+    private reported = false
+    /** The match's id in the database once the server saved it. */
+    savedId?: number
     /** The newest bundle to acknowledge, when the last acknowledgement went, and the one waiting (see ack). */
     private ackTo = -1
     private ackedAt = 0
@@ -119,7 +125,7 @@ export class OnlineGame {
     constructor(private scene: GameScene, readonly room: string, private mapName: string, private hooks: MatchHooks) {
         const layout = new URLSearchParams(window.location.search).get("layout")
         const token = sessionStorage.getItem(this.tokenKey) ?? ""
-        this.net = new NetClient(serverUrl({ room, map: mapName, ...(layout ? { layout } : {}), ...(token ? { token } : {}) }))
+        this.net = new NetClient(serverUrl({ room, map: mapName, v: __GAME_VERSION__, ...(layout ? { layout } : {}), ...(token ? { token } : {}) }))
         this.net.onMessage = message => this.receive(message)
         this.net.onClose = reason => this.lost(reason)
 
@@ -152,6 +158,11 @@ export class OnlineGame {
     /** The players of the match, empty before it starts. */
     get players(): readonly number[] {
         return this.matchPlayers
+    }
+
+    /** The turn being played. */
+    get currentTurn(): number {
+        return this.turn
     }
 
     get factionId() {
@@ -239,6 +250,7 @@ export class OnlineGame {
             case "info": this.status = String(message.text); return
             case "joined": return this.show(`Người chơi ${message.p} vào phòng`)
             case "left": return this.show(`Người chơi ${message.p} rời phòng`)
+            case "saved": this.savedId = message.id as number; return
         }
     }
 
@@ -331,6 +343,14 @@ export class OnlineGame {
         if (turn % HASH_EVERY === 0 && performance.now() - this.hashedAt > HASH_MIN_MS) {
             this.hashedAt = performance.now()
             this.send({ t: "h", n: turn, h: this.digest() })
+        }
+        // The end of the match, decided in the simulation at the same turn on every page (see spec §4).
+        if (!this.reported && turn > 0 && turn % HASH_EVERY === 0) {
+            const winners = this.hooks.decidedWinners(this.matchPlayers)
+            if (winners) {
+                this.reported = true
+                this.send({ t: "over", n: turn, winners, h: this.digest() })
+            }
         }
         // A page that came in late sends once it has caught up, for a turn the server has not closed yet,
         // and from then on for every turn.

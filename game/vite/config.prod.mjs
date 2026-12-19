@@ -1,4 +1,11 @@
 import { defineConfig } from 'vite';
+import { execSync } from 'child_process';
+
+/** The commit the game is built from: a replay is exact only on the same code (see ReplayControls). */
+const gameVersion = () => {
+    try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() }
+    catch { return 'dev' }
+};
 
 const phasermsg = () => {
     return {
@@ -18,6 +25,7 @@ const phasermsg = () => {
 
 export default defineConfig({
     base: './',
+    define: { __GAME_VERSION__: JSON.stringify(gameVersion()) },
     logLevel: 'warning',
     build: {
         rollupOptions: {
