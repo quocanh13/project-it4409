@@ -182,16 +182,15 @@ export class UnitCollision {
             dx *= limit / length
             dy *= limit / length
         }
-        const layer = shove.unit.getMovementLayer()
-        let x = shove.x
-        let y = shove.y
-        // One axis at a time, so a unit slides along a wall instead of stopping (or crossing a corner).
-        if (map.canShove(x, y, x + dx, y, layer)) x += dx
-        if (map.canShove(x, y, x, y + dy, layer)) y += dy
-        if (x === shove.x && y === shove.y) return
         const unit = shove.unit
-        unit.x += x - shove.x
-        unit.y += y - shove.y
+        const layer = unit.getMovementLayer()
+        // The terrain is checked where the unit's path is (unit.x, unit.y), not at the centre of its body: that is
+        // up to a pixel off, enough to leave the unit on a closed cell that it finds no way out of.
+        const { x, y } = unit
+        // One axis at a time, so a unit slides along a wall instead of stopping (or crossing a corner).
+        if (map.canShove(unit.x, unit.y, unit.x + dx, unit.y, layer)) unit.x += dx
+        if (map.canShove(unit.x, unit.y, unit.x, unit.y + dy, layer)) unit.y += dy
+        if (x === unit.x && y === unit.y) return
         ;(unit.body as Phaser.Physics.Arcade.Body).updateFromGameObject()
     }
 

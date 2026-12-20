@@ -12,6 +12,37 @@ export interface UnitState {
     exit(): void
 }
 
+/** How near (in cells) a unit has to come to a waypoint before it may turn to the next one. */
+const WAYPOINT_REACH = 1.5
+
+/** How long (ms) a unit keeps trying when it gets no nearer: to its place, and further back on its way, where
+ * it may only be waiting for the units ahead to move on. */
+const GIVE_UP_AT_PLACE = 500
+const GIVE_UP_ON_WAY = 3000
+/** Getting nearer by less than this (px) is no progress. */
+const PROGRESS = 4
+
+/**
+ * The waypoint the unit walks to now, from `index` on; path.length when it stands on the last one.
+ * A waypoint is only a corner to get round: near it, the unit goes on as soon as the way to the next one is
+ * clear. Units that walk together share their waypoints and keep each other off the exact spot, so waiting to
+ * stand on it would hold all of them there.
+ */
+function nextWaypoint(unit: Unit, path: PathPoint[], index: number): number {
+    const map = (unit.scene as GameScene).gameMap
+    const layer = unit.getMovementLayer()
+    // Accept a waypoint within one frame's travel, so a fast unit cannot step past it.
+    const step = unit.getSpeed() * (unit.scene as GameScene).stepMs / 1000
+    for (; index < path.length; index++) {
+        const distance = Phaser.Math.Distance.Between(unit.x, unit.y, path[index].x, path[index].y)
+        if (distance <= Math.max(3, step + 1)) continue
+        const next = path[index + 1]
+        if (!next || !layer || distance > map.cellSize * WAYPOINT_REACH) break
+        if (!map.canMoveSegment(unit.x, unit.y, next.x, next.y, layer)) break
+    }
+    return index
+}
+
 /** Follow a path without stepping past short waypoints. -1 means arrived; -2 means replan. */
 export function followPath(unit: Unit, path: PathPoint[], index: number): number {
     if (path.length === 0) {
@@ -19,12 +50,7 @@ export function followPath(unit: Unit, path: PathPoint[], index: number): number
         return -2
     }
     if (index < 0) index = path.length - 1
-    const step = unit.getSpeed() * unit.scene.game.loop.delta / 1000
-    while (index < path.length) {
-        const point = path[index]
-        if (Phaser.Math.Distance.Between(unit.x, unit.y, point.x, point.y) > Math.max(3, step + 1)) break
-        index++
-    }
+    index = nextWaypoint(unit, path, index)
     if (index >= path.length) {
         unit.setVelocity(0, 0)
         return -1
@@ -32,6 +58,7 @@ export function followPath(unit: Unit, path: PathPoint[], index: number): number
     const point = path[index]
     const layer = unit.getMovementLayer()
     if (layer) {
+        const step = unit.getSpeed() * (unit.scene as GameScene).stepMs / 1000
         const distance = Phaser.Math.Distance.Between(unit.x, unit.y, point.x, point.y)
         const probe = Math.min(distance, Math.max(8, step * 2))
         const x = distance ? unit.x + (point.x - unit.x) * probe / distance : unit.x
@@ -59,6 +86,9 @@ export class IdleState implements UnitState {
 export class MoveState implements UnitState {
     private path: PathPoint[] 
     private pathIndex: number = 0
+    /** The least way that was left so far, and for how long (ms) it has not become less. */
+    private leastLeft = Infinity
+    private stalledFor = 0
 
     constructor(
         private unit: Unit, 
@@ -88,36 +118,44 @@ export class MoveState implements UnitState {
     }
 
     update(){
-        const pathPoint = this.path[this.pathIndex]
-        const distance = Phaser.Math.Distance.Between(this.unit.x, this.unit.y, pathPoint.x, pathPoint.y)
-        // Accept a waypoint within one frame's travel, so a fast unit cannot step past it.
-        const frameStep = this.unit.getSpeed() * this.unit.scene.game.loop.delta / 1000
-        const map = (this.unit.scene as GameScene).gameMap
-        const probe = Math.min(distance, Math.max(8, frameStep * 2))
-        const probeX = distance > 0 ? this.unit.x + (pathPoint.x - this.unit.x) * probe / distance : this.unit.x
-        const probeY = distance > 0 ? this.unit.y + (pathPoint.y - this.unit.y) * probe / distance : this.unit.y
-        const layer = this.unit.getMovementLayer()
-        if (layer && !map.canMoveSegment(this.unit.x, this.unit.y, probeX, probeY, layer)) {
-            this.path = map.findPath(this.unit.x, this.unit.y, this.x, this.y, layer, false)
-            if (this.path.length === 0) return this.unit.changeToIdleState()
+        const index = followPath(this.unit, this.path, this.pathIndex)
+        if(index === -2){
+            const map = (this.unit.scene as GameScene).gameMap
+            this.path = map.findPath(this.unit.x, this.unit.y, this.x, this.y, this.unit.getMovementLayer(), false)
+            if(this.path.length === 0) return this.unit.changeToIdleState()
             this.pathIndex = this.path.length > 1 ? 1 : 0
+            // The new way may be longer: progress is measured on it, but the time lost still counts.
+            this.leastLeft = Infinity
             const next = this.path[this.pathIndex]
             this.unit.faceToward(next.x)
             this.unit.moveStraightTo(next.x, next.y)
-            return
+        } else if(index === -1) return this.arrive()
+        else this.pathIndex = index
+        if(this.isHeldUp()) this.arrive()
+    }
+
+    /** True when the unit has stopped getting nearer: others stand on its place or fill the way to it. It then
+     * rests where it is instead of pushing them for ever. */
+    private isHeldUp(): boolean {
+        let left = 0
+        let from: { x: number, y: number } = this.unit
+        for(let i = this.pathIndex; i < this.path.length; i++){
+            left += Phaser.Math.Distance.Between(from.x, from.y, this.path[i].x, this.path[i].y)
+            from = this.path[i]
         }
-        if(distance <= Math.max(3, frameStep + 1)){
-            if(this.pathIndex == this.path.length - 1){
-                if(this.onMoveComplete)
-                    this.onMoveComplete(this.unit)
-                else
-                    this.unit.changeToIdleState()
-            } else {
-                this.pathIndex++
-                this.unit.faceToward(this.path[this.pathIndex].x)
-                this.unit.moveStraightTo(this.path[this.pathIndex].x, this.path[this.pathIndex].y) 
-            }
-        } else this.unit.moveTo(pathPoint.x, pathPoint.y)
+        if(left < this.leastLeft - PROGRESS){
+            // The first measure of a way is no progress yet.
+            if(this.leastLeft !== Infinity) this.stalledFor = 0
+            this.leastLeft = left
+        }
+        this.stalledFor += (this.unit.scene as GameScene).stepMs
+        const atPlace = this.pathIndex === this.path.length - 1
+        return this.stalledFor >= (atPlace ? GIVE_UP_AT_PLACE : GIVE_UP_ON_WAY)
+    }
+
+    private arrive(){
+        if(this.onMoveComplete) this.onMoveComplete(this.unit)
+        else this.unit.changeToIdleState()
     }
 
     exit(): void {

@@ -76,7 +76,7 @@ import { Imp } from '../entities/units/enemies/Imp';
 import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
 import { Boat } from '../entities/Boat';
 import { BoatLoader } from '../loaders/boat';
-import { getOnlineRoom, OnlineGame } from '../network/OnlineGame';
+import { getOnlineRoom, OnlineGame, TICK_MS } from '../network/OnlineGame';
 import { getReplay, getReplayStart } from '../network/replay';
 import { ReplaySource } from '../network/ReplaySource';
 import { ReplayControls } from '../ui/ReplayControls';
@@ -129,6 +129,10 @@ export class GameScene extends Scene {
     set gameState(state: GameState) {
         this.ownGameState = state
     }
+
+    /** How long (ms) the step of the game is that runs now. Online it is the same on every page; game.loop.delta
+     * is the time of the page's own frames, so nothing in the match may depend on it. */
+    get stepMs(): number { return this.online ? TICK_MS : this.game.loop.delta }
 
     /** Online: the faction whose code runs now; the player's own outside of the match. */
     get activeFactionId() { return this.activeFaction }

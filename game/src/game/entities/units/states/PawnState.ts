@@ -204,7 +204,7 @@ export class PawnCarryingResourceState implements UnitState {
     }
     update(){
         const distance = Phaser.Math.Distance.Between(this.unit.x, this.unit.y, this.dropoffX, this.dropoffY)
-        if(distance <= Math.max(10, this.unit.getSpeed() * this.unit.scene.game.loop.delta / 1000 + 1)){
+        if(distance <= Math.max(10, this.unit.getSpeed() * (this.unit.scene as GameScene).stepMs / 1000 + 1)){
             const gameScene = this.unit.scene as GameScene
             let resouceType: ResourceType
             if(this.target instanceof Gold) resouceType = "GOLD"

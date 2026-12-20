@@ -1,5 +1,5 @@
 import * as Phaser from "phaser"
-import { NavGrid, NONE } from "../pathfinding/NavGrid"
+import { NavGrid, NEIGHBOR_BUFFER_SIZE, NONE } from "../pathfinding/NavGrid"
 import { Pathfinder } from "../pathfinding/Pathfinder"
 import { segmentIsClear, smoothPath } from "../pathfinding/PathSmoother"
 import { getOpaqueBounds } from "../pathfinding/opaqueBounds"
@@ -210,7 +210,8 @@ export class GameMap {
     /**
      * `count` places around (x, y) for units that were sent there together, so that they do not end up on one
      * spot: a square grid `spacing` apart, nearest first. Only places a unit can walk straight to from (x, y)
-     * are used (same height level, nothing in between). A blocked click is moved to the nearest open cell
+     * are used (same height level, nothing in between); when there are too few, as in a forest, the rest get the
+     * nearest open cells by walking distance, so that nobody is sent to a place that is taken. A blocked click is moved to the nearest open cell
      * before formation slots are calculated. Without a layer (flying units) all of the map is open.
      */
     formationAround(x: number, y: number, count: number, spacing: number, layer?: MovementLayer): { x: number, y: number }[] {
@@ -233,7 +234,32 @@ export class GameMap {
             }
         }
         places.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x)
-        return Array.from({ length: count }, (_, i) => places[i] ? { x: places[i].x, y: places[i].y } : { x, y })
+        const chosen = places.slice(0, count).map(place => ({ x: place.x, y: place.y }))
+        if (grid && chosen.length < count) this.addNearestCells(grid, anchor, chosen, count, spacing)
+        while (chosen.length < count) chosen.push({ x, y })
+        return chosen
+    }
+
+    /** Fills `places` up to `count` with the centres of the cells nearest to `from` on foot that keep `spacing`
+     * from the places already there. */
+    private addNearestCells(grid: NavGrid, from: number, places: { x: number, y: number }[], count: number, spacing: number): void {
+        const seen = new Set([from])
+        const queue = [from]
+        const out = new Int32Array(NEIGHBOR_BUFFER_SIZE)
+        const cost = new Float64Array(NEIGHBOR_BUFFER_SIZE)
+        for (let head = 0; head < queue.length && places.length < count; head++) {
+            const cell = queue[head]
+            const centre = this.cellToWorld(cell % this.width, Math.floor(cell / this.width))
+            // Stairs stay free for those who pass.
+            if (!grid.isStairTop(cell) && !grid.isStairEntry(cell)
+                && places.every(place => Math.hypot(place.x - centre.x, place.y - centre.y) >= spacing)) places.push(centre)
+            const links = grid.neighbors(cell, false, out, cost)
+            for (let i = 0; i < links; i++) {
+                if (seen.has(out[i])) continue
+                seen.add(out[i])
+                queue.push(out[i])
+            }
+        }
     }
 
     /** Whether a moving unit stays on its terrain layer and outside solid objects. */

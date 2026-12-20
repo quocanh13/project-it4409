@@ -1,3 +1,4 @@
+import type { GameScene } from "../../../scenes/GameScene"
 import * as Phaser from "phaser"
 import { ApproachingTargetState } from "./UnitState";
 
@@ -21,7 +22,7 @@ export class FlyingApproachingTargetState extends ApproachingTargetState{
             this.refreshDestination()
 
         const unitBody = this.unit.body as Phaser.Physics.Arcade.Body
-        const tolerance = Math.max(3, this.unit.getSpeed() * this.unit.scene.game.loop.delta / 1000 + 1)
+        const tolerance = Math.max(3, this.unit.getSpeed() * (this.unit.scene as GameScene).stepMs / 1000 + 1)
         const hasReachedCorner = this.isApproachingFromLeft
             ? unitBody.center.x >= this.cornerX - tolerance
             : unitBody.center.x <= this.cornerX + tolerance
