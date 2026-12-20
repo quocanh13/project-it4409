@@ -8,7 +8,7 @@ const config: Phaser.Types.Core.GameConfig = {
     width: window.innerWidth,
     height: window.innerHeight,
     scale: { mode: Scale.RESIZE },
-    pixelArt: true,
+    pixelArt: false,
     physics: {
         default: 'arcade',
         arcade: {

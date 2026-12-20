@@ -12,6 +12,8 @@
  * This file holds what goes over the wire and the connection, which also measures the network.
  */
 
+import { wsUrl } from './server'
+
 /** What a player does. Entities are given by their id: the same on every page (see OnlineGame). */
 export type Command =
     | { type: "move", units: number[], x: number, y: number }
@@ -125,9 +127,7 @@ export function getOnlineRoom(): string | null {
     return room.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "main"
 }
 
-/** The server's WebSocket: ?server= or this page's own server. */
+/** The server's WebSocket: ?server= wins, then VITE_SERVER_URL, then this page's own server. */
 export function serverUrl(query: Record<string, string>): string {
-    const custom = new URLSearchParams(window.location.search).get("server")
-    const base = custom ?? `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`
-    return `${base}?${new URLSearchParams(query)}`
+    return wsUrl(query)
 }

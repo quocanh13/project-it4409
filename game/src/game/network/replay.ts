@@ -1,4 +1,5 @@
 import type { Bundle } from './NetClient'
+import { apiUrl } from './server'
 
 /** A recorded match (server/src/main.ts, finish; format_version 1). */
 export interface ReplayData {
@@ -21,7 +22,7 @@ export function getReplayStart(): number {
 }
 
 export async function loadReplay(id: number): Promise<ReplayData> {
-    const response = await fetch(`/api/matches/${id}/replay`)
+    const response = await fetch(apiUrl(`/api/matches/${id}/replay`))
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     return response.json()
 }

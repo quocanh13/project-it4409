@@ -1,0 +1,14 @@
+# Build context: server/ (see Dockerfile.gcloud).
+node_modules/
+dist/
+dist-test/
+test/
+docker/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+*.pem
+*.rar

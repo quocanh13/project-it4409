@@ -27,3 +27,4 @@ dist-ssr
 formula/
 # SSH keys
 *.pem
+tools/

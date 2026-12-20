@@ -6,7 +6,7 @@ import {
     DUMMY_HASH, hashPassword, readCookie, sessionCookie, sessionUser, verifyPassword, type SessionUser
 } from "./auth"
 import type { Db } from "./db"
-import { clientIp, HttpError, isSecure, readJson, requireJson, sameOrigin, sendJson } from "./http"
+import { clientIp, corsHeaders, crossSite, HttpError, isSecure, readJson, requireJson, sameOrigin, sendJson } from "./http"
 import { getReplay, listMatches, userStats } from "./records"
 
 export interface ApiDeps {
@@ -41,9 +41,10 @@ export function createApi(deps: ApiDeps) {
     const attempt = (req: http.IncomingMessage) => {
         if (!perIp.allow(clientIp(req))) throw new HttpError(429, "TOO_MANY_ATTEMPTS")
     }
+    const cookieSite = (req: http.IncomingMessage) => crossSite(req) ? "None" as const : "Lax" as const
     const signedIn = async (req: http.IncomingMessage, res: http.ServerResponse, db: Db, user: SessionUser, status: number) => {
         const token = await createSession(db, user.id)
-        sendJson(res, status, { user: publicUser(user) }, { "set-cookie": sessionCookie(token, isSecure(req)) })
+        sendJson(res, status, { user: publicUser(user) }, { "set-cookie": sessionCookie(token, isSecure(req), cookieSite(req)) })
     }
     const signedInUser = async (req: http.IncomingMessage, db: Db) => {
         const user = await userFromRequest(db, req)
@@ -90,13 +91,13 @@ export function createApi(deps: ApiDeps) {
         { method: "POST", path: /^\/api\/logout$/, run: async (req, res, db) => {
             const token = readCookie(req.headers.cookie, "sid")
             if (token) await deleteSession(db, token)
-            sendJson(res, 204, undefined, { "set-cookie": clearSessionCookie(isSecure(req)) })
+            sendJson(res, 204, undefined, { "set-cookie": clearSessionCookie(isSecure(req), cookieSite(req)) })
         } },
         { method: "GET", path: /^\/api\/me$/, run: async (req, res, db) => {
             const user = await signedInUser(req, db)
             // A session extended by this visit: so is the cookie, or the browser drops it 30 days after the login.
             const token = readCookie(req.headers.cookie, "sid")
-            sendJson(res, 200, { user: publicUser(user) }, user.refreshed && token ? { "set-cookie": sessionCookie(token, isSecure(req)) } : {})
+            sendJson(res, 200, { user: publicUser(user) }, user.refreshed && token ? { "set-cookie": sessionCookie(token, isSecure(req), cookieSite(req)) } : {})
         } },
         { method: "GET", path: /^\/api\/me\/stats$/, run: async (req, res, db) => {
             sendJson(res, 200, await userStats(db, (await signedInUser(req, db)).id))
@@ -121,7 +122,19 @@ export function createApi(deps: ApiDeps) {
     ]
 
     return async (req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> => {
+        const cors = corsHeaders(req)
+        for (const [name, value] of Object.entries(cors)) res.setHeader(name, value)
         try {
+            // CORS preflight (a JSON POST from a page on another site, see corsHeaders).
+            if (req.method === "OPTIONS") {
+                if (!sameOrigin(req)) throw new HttpError(403, "BAD_ORIGIN")
+                res.writeHead(204, {
+                    "access-control-allow-methods": "GET, POST, OPTIONS",
+                    "access-control-allow-headers": "content-type",
+                    "access-control-max-age": "600"
+                }).end()
+                return
+            }
             const db = deps.db()
             if (!db) throw new HttpError(503, "NO_DATABASE")
             const matching = routes.filter(route => route.path.test(url.pathname))

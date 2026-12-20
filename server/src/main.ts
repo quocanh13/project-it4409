@@ -21,14 +21,14 @@ import { createApi, userFromRequest } from "./api"
 import { deleteExpiredSessions, type SessionUser } from "./auth"
 import { openDatabase, type Db } from "./db"
 import { clientIp, sameOrigin } from "./http"
+import { MAP_LAYOUTS } from "./maps"
 import { decideOutcome, type Report } from "./outcome"
 import { abandonUnfinished, recordEnd, recordStart, type MatchEnd } from "./records"
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf("--" + k); return i > 0 ? process.argv[i + 1] : d }
 const PORT = +arg("port", process.env.PORT ?? "9400")
-const HOST = arg("host", "127.0.0.1")
+const HOST = arg("host", process.env.HOST ?? "127.0.0.1")
 const ROOT = path.resolve(__dirname, "..")
-const MAPS = path.resolve(ROOT, "../game/public/assets/maps")
 /** The built Phaser game (npm run build-nolog in game/). */
 const GAME = path.resolve(ROOT, "../game/dist")
 const DEFAULT_MAP = "ngaunhien3"
@@ -116,10 +116,7 @@ function gzipAll(dir = GAME) {
 /** How many resource layouts a map has (its first one and `layouts`), or 0 when there is no such map. */
 function layoutCount(name: string): number {
     if (!/^[a-z0-9_]{1,40}$/.test(name)) return 0
-    try {
-        const logic = JSON.parse(fs.readFileSync(path.join(MAPS, `${name}.logic.json`), "utf8"))
-        return 1 + (Array.isArray(logic.layouts) ? logic.layouts.length : 0)
-    } catch { return 0 }
+    return MAP_LAYOUTS[name] ?? 0
 }
 
 // ---- rooms -----------------------------------------------------------------------------------------
