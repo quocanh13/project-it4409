@@ -1,7 +1,7 @@
 import * as Phaser from "phaser"
 import { Entity } from "../entities/Entity";
 import { Unit } from "../entities/units/Unit";
-import { BUILD_RANGE, ENEMY_BUILD_DISTANCE, MAX_ZOOM, MIN_ZOOM } from "../configs/game";
+import { BUILD_RANGE, ENEMY_BUILD_DISTANCE, MAX_ZOOM, MIN_ZOOM, SHORE_BUILD_RANGE, SHORE_DISTANCE } from "../configs/game";
 import { EntityInfoPanel } from "../ui/EntityInfoPanel";
 import { GameHUD } from "../ui/GameHUD";
 import { WorldIndicators } from "../ui/WorldIndicators";
@@ -14,6 +14,7 @@ import { createPlaceableBuilding, getFactionBuildingColor } from "../placement/B
 import { Building } from "../entities/buildings/Building";
 import { RangedBuilding } from "../entities/buildings/RangedBuilding";
 import { WoodenFence } from "../entities/buildings/WoodenFence";
+import { Castle } from "../entities/buildings/Castle";
 import { RangedUnit } from "../entities/units/RangedUnit";
 import { REFUSALS } from "../configs/refusals";
 import type { GameScene } from "./GameScene";
@@ -377,9 +378,12 @@ export class GameController{
     }
 
     /** Why a faction cannot have a building with its feet on (x, y), whatever it costs: the ground is taken, none of its
-     * finished buildings is near (fences do not count), or one of another player is too near. */
-    private siteProblem(type: PlaceableBuildingType, x: number, y: number, factionId: number): "PLACE" | "FAR" | "ENEMY_NEAR" | undefined {
+     * finished buildings is near (fences do not count), or one of another player is too near. A fish hut may stand on the
+     * shore farther away, where one can walk from a castle of its owner. */
+    private siteProblem(type: PlaceableBuildingType, x: number, y: number, factionId: number): "PLACE" | "FAR" | "SHORE" | "ENEMY_NEAR" | undefined {
         if (!this.canPlace(PLACEABLE_BUILDINGS[type], x, y)) return "PLACE"
+        const { gameMap } = this.scene as GameScene
+        const onShore = type === "FISH_HUT" && gameMap.nearestStand(x, y, "water", SHORE_DISTANCE) !== undefined
         let nearOwn = false
         for (const faction of (this.scene as GameScene).gamePhysics.factions) {
             if (!faction) continue
@@ -390,9 +394,12 @@ export class GameController{
                 if (faction.factionId !== factionId) {
                     if (distance < ENEMY_BUILD_DISTANCE) return "ENEMY_NEAR"
                 } else if (distance <= BUILD_RANGE && building.isBuilt() && !(building instanceof WoodenFence)) nearOwn = true
+                else if (onShore && distance <= SHORE_BUILD_RANGE && building.isBuilt() && building instanceof Castle
+                    && gameMap.canReach(building.x, building.y + building.getHeight() / 2, x, y, "land")) nearOwn = true
             }
         }
-        return nearOwn ? undefined : "FAR"
+        if (nearOwn) return undefined
+        return type === "FISH_HUT" ? "SHORE" : "FAR"
     }
 
     /** Places the chosen building with its feet on (x, y), if the ground is free and the faction can pay. */

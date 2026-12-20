@@ -85,6 +85,16 @@ async function main() {
         let aboard = 0
         for (const what of ['wood', 'fishHut', 'attack', 'barracks', 'gold', 'attackAgain', 'train', 'trainBoat', 'attackAgain', 'trainBoat', 'train',
             'attackAgain', 'board', 'attackAgain', 'board', 'sail', 'land', 'attackAgain']) {
+            // The wood for a boat and the boat itself come in real time, which a busy computer stretches.
+            for (let tries = 0; what === 'board' && !given.board && tries < 25; tries++) {
+                const afloat = await Promise.all(pages.map(page => page.evaluate(() => {
+                    const { online } = window.__gameScene
+                    return [...online.entities.values()].some(entity => entity.active && entity.factionId === online.you && entity.constructor.name.endsWith('Boat'))
+                })))
+                if (afloat.every(Boolean)) break
+                for (const [i, page] of pages.entries()) if (!afloat[i]) given.trainBoat += await page.evaluate(act, 'trainBoat')
+                await host.waitForTimeout(5000)
+            }
             for (const page of pages) given[what] = (given[what] ?? 0) + await page.evaluate(act, what)
             // Only one of the players looks at the units over the buildings.
             if (what === 'board') await host.evaluate(act, 'showUnit')

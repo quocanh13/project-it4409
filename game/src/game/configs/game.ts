@@ -18,6 +18,10 @@ export const SAFE_DISTANCE = 300
 /** A building has to stand this near (px) to one of its owner's, and this far from those of the others. */
 export const BUILD_RANGE = 700
 export const ENEMY_BUILD_DISTANCE = 500
+/** A fish hut may also stand this far (px) from a castle of its owner, at most SHORE_DISTANCE from the water: on the big
+ * maps the shore is farther away than BUILD_RANGE. */
+export const SHORE_BUILD_RANGE = 2400
+export const SHORE_DISTANCE = 200
 /** How many units a building takes orders for at a time. */
 export const TRAINING_QUEUE_LIMIT = 5
 /** What every player starts a match with. */
