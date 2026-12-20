@@ -13,7 +13,7 @@ export class HarpoonShark extends RangedUnit {
     protected hp = HARPOON_SHARK_PROPERTIES.MAX_HP
     formationTier = HARPOON_SHARK_PROPERTIES.FORMATION_TIER
     getUnitType(){ return "HARPOON_SHARK" as const }
-    getMovementLayer() { return "water" as const }
+    getMovementLayer() { return "amphibious" as const }
 
     constructor(
         scene: Phaser.Scene,

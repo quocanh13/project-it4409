@@ -19,7 +19,7 @@ interface Shove {
     vx: number
     vy: number
     moving: boolean
-    /** Units only touch units on the same layer and height level. */
+    /** Units only touch units that are also on the ground, or also in the air, and on the same height level. */
     group: string
     dx: number
     dy: number
@@ -115,6 +115,11 @@ export class UnitCollision {
         for (const unit of this.getUnits()) {
             const body = unit.body as Phaser.Physics.Arcade.Body | null
             if (!unit.active || !body) continue
+            if (unit.getBoat()) {
+                // It goes ashore somewhere else: where it got on is no place to put it back to.
+                this.lastPositions.delete(unit)
+                continue
+            }
             const layer = unit.getMovementLayer()
             const x = body.center.x
             const y = body.center.y
@@ -126,7 +131,7 @@ export class UnitCollision {
                 vx: body.velocity.x,
                 vy: body.velocity.y,
                 moving: body.velocity.x !== 0 || body.velocity.y !== 0,
-                group: `${layer}:${map.getAltitudeLevelAt(x, y)}`,
+                group: `${layer ? "ground" : "air"}:${map.getAltitudeLevelAt(x, y)}`,
                 dx: 0,
                 dy: 0
             })

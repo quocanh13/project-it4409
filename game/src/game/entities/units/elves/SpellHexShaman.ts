@@ -81,7 +81,10 @@ export class SpellHexShaman extends RangedUnit {
         if(!target || !target.active) return false
         if(!(target instanceof Unit)) return false
         if(target.factionId !== this.factionId) return false
-        return !target.isFullHp()
+        return !target.isFullHp() && !target.getBoat()
+    }
+    isHealer(): boolean {
+        return true
     }
     canUseAbility(target?: Entity): boolean {
         if(!this.isValidTarget(target)) return false
@@ -113,8 +116,7 @@ export class SpellHexShaman extends RangedUnit {
                     if(pendingTargets > 0 || !allTargetsFullyHealed) return
                     if(!this.active || !(this.unitState instanceof MonkUseAbilityState)) return
                     if(this.getValidHealTargets().length > 0) return
-                    const castle = (this.scene as GameScene).gameState.castle
-                    this.changeToMoveSate(castle.x, castle.y)
+                    this.changeToIdleState()
                 }
             )
             this.healEffects.push({ target: healTarget, effect })

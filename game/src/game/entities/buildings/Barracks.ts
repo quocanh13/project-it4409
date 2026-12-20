@@ -7,7 +7,7 @@ import { BARRACKS_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
-import { GameScene } from '../../scenes/GameScene';
+import type { Capacity, GameState } from '../../scenes/GameState';
 import { Warrior } from '../units/soldiers/Warrior';
 import { Lancer } from '../units/soldiers/Lancer';
 import { Gnome } from '../units/elves/Gnome';
@@ -27,7 +27,6 @@ export class Barracks extends Building {
         color: BuildingColor
     ) {
         super(scene, x, y, altitudeLevel, factionId)
-        ;(scene as GameScene).gameState.barrackCapacity.max += this.getCapacity()
         this.color = color
         this.init()
     }
@@ -70,9 +69,7 @@ export class Barracks extends Building {
         if(unitType === "MINOTAUR") return new Minotaur(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }
-    protected releaseCapacity(): void {
-        const gameState = (this.scene as GameScene).gameState
-        gameState.barrackCapacity.max -= this.getCapacity()
-        gameState.logGameState()
+    protected getCapacityPool(state: GameState): Capacity {
+        return state.barrackCapacity
     }
 }

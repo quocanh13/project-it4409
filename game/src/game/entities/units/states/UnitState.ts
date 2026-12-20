@@ -3,8 +3,9 @@ import { Entity } from "../../Entity";
 import { Unit } from "../Unit";
 import type { PathPoint } from "../../../terrains/GameMap";
 import { GameScene } from "../../../scenes/GameScene";
-import { Boat } from "../../Boat";
+import type { Boat } from "../../Boat";
 import { OnBoatPostion } from "../../../types/boat";
+import { BOARD_RANGE, LOOK_INTERVAL } from "../../../configs/game";
 
 export interface UnitState {
     enter(): void
@@ -73,28 +74,47 @@ export function followPath(unit: Unit, path: PathPoint[], index: number): number
     return index
 }
 
-export class IdleState implements UnitState {
-    constructor(private unit: Unit) {}
-    enter(){ 
-        this.unit.setVelocity(0, 0); 
-        this.unit.playIdle() 
+/** When a unit that stands by looks around next. Units do not all look in the same step. */
+export class Lookout {
+    private next: number
+
+    constructor(private unit: Unit) {
+        this.next = unit.scene.time.now + unit.networkId % 10 * LOOK_INTERVAL / 10
     }
-    update(){}
+    isDue(): boolean {
+        const { now } = this.unit.scene.time
+        if(now < this.next) return false
+        this.next = now + LOOK_INTERVAL
+        return true
+    }
+}
+
+export class IdleState implements UnitState {
+    private lookout?: Lookout
+    constructor(private unit: Unit) {}
+    enter(){
+        this.unit.setVelocity(0, 0);
+        this.unit.playIdle()
+    }
+    update(){
+        this.lookout ??= new Lookout(this.unit)
+        if(this.lookout.isDue()) this.unit.lookAround()
+    }
     exit(){}
 }
 
 export class MoveState implements UnitState {
-    private path: PathPoint[] 
+    protected path: PathPoint[] = []
     private pathIndex: number = 0
     /** The least way that was left so far, and for how long (ms) it has not become less. */
     private leastLeft = Infinity
     private stalledFor = 0
 
     constructor(
-        private unit: Unit, 
-        private x: number, 
-        private y: number,
-        private onMoveComplete: ((unit: Unit) => void) | undefined = undefined
+        protected unit: Unit,
+        protected x: number,
+        protected y: number,
+        protected onMoveComplete: ((unit: Unit) => void) | undefined = undefined
     ) {}
     enter(){ 
         const gameScene = this.unit.scene as GameScene
@@ -194,6 +214,10 @@ export abstract class ApproachingTargetState implements UnitState {
 
     }
 
+    getTarget(){
+        return this.target
+    }
+
     abstract enter(): void
     abstract update(time?: number, delta?: number): void 
     exit(){
@@ -217,37 +241,66 @@ export class DeathState implements UnitState {
     
 }
 
+/** How far (px) a boat may sail off before the units on their way to it look for a new way. */
+const BOAT_MOVED = 100
+
+/** The unit walks to the shore nearest to a boat and gets on as soon as the boat is near. A boat that lies too far from
+ * that shore comes for it. */
+export class BoardState extends MoveState {
+    private atShore = false
+
+    constructor(unit: Unit, private boat: Boat){
+        super(unit, boat.x, boat.y, () => {
+            this.atShore = true
+            unit.setVelocity(0, 0)
+            unit.playIdle()
+        })
+    }
+
+    enter(): void {
+        super.enter()
+        const shore = this.path[this.path.length - 1]
+        if(shore && this.boat.unitState instanceof IdleState
+            && Phaser.Math.Distance.Between(shore.x, shore.y, this.boat.x, this.boat.y) > BOARD_RANGE)
+            this.boat.changeToMoveSate(shore.x, shore.y)
+    }
+
+    update(): void {
+        if(!this.boat.active || !this.boat.hasRoom()) return this.unit.changeToIdleState()
+        if(this.unit.gapTo(this.boat) <= BOARD_RANGE)
+            return this.unit.changeState(new OnBoatState(this.unit, this.boat))
+        if(Phaser.Math.Distance.Between(this.x, this.y, this.boat.x, this.boat.y) > BOAT_MOVED)
+            return this.unit.changeState(new BoardState(this.unit, this.boat))
+        if(!this.atShore) return super.update()
+        if(this.boat.unitState instanceof IdleState) this.unit.changeToIdleState()
+    }
+}
+
+/** The unit stands on a boat and goes where it goes: nobody can hit it there, and it does not fight. */
 export class OnBoatState implements UnitState {
-    private position: OnBoatPostion
+    private position?: OnBoatPostion
     constructor(
         protected unit: Unit,
-        protected boat: Boat
+        public readonly boat: Boat
     ){
     }
 
     enter(): void {
-        const position = this.boat.getOnBoat()
-        if(!position) 
-            return this.unit.changeToIdleState()
-        this.position = position
-        const d = Phaser.Math.Distance.Between(
-            this.unit.x, 
-            this.unit.y, 
-            this.boat.x, 
-            this.boat.y
-        )
-        console.log(d, this.boat.body!.halfWidth)
-        if(d > this.boat.body!.halfWidth + this.unit.body!.width) 
-            return this.unit.changeToIdleState()
-        this.unit.setPosition(position.x, position.y)
-        this.unit.setDepth(position.depth)
+        this.position = this.boat.getOnBoat(this.unit)
+        if(!this.position) return this.unit.changeToIdleState()
+        this.unit.setVelocity(0, 0)
+        this.unit.playIdle()
+        this.unit.body!.enable = false
+        this.update()
     }
 
     update(): void {
-
+        if(this.position) this.unit.setPosition(this.boat.x + this.position.x, this.boat.y + this.position.y)
     }
     exit(): void {
-        this.boat.returnPosition(this.position)
+        if(!this.position) return
+        this.boat.removeUnit(this.unit, this.position)
+        this.position = undefined
+        if(this.unit.body) this.unit.body.enable = true
     }
-    
 }

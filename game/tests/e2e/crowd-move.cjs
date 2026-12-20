@@ -1,5 +1,5 @@
 // Groups of units sent somewhere all come to rest: in a forest with less room than units, round corners,
-// through each other. Plays the real game offline, stepped by hand (60 steps a second) so that it is fast
+// through each other. Plays the real game offline, stepped by hand (60 steps a second, not drawn) so that it is fast
 // and the same every time. GAME_URL: a page of the game (the dev server is enough, no game server needed).
 const { launch, newPage, check, done, BASE } = require('./lib.cjs')
 
@@ -15,7 +15,7 @@ function install() {
         now += 1000 / 60
         game.loop.delta = 1000 / 60
         game.loop.time = now
-        game.step(now, 1000 / 60)
+        game.scene.update(now, 1000 / 60)
     }
     for (let i = 0; i < 30; i++) step()
     const Unit = scene.gamePhysics.getAllUnits().find(u => u.constructor.name.endsWith('Warrior')).constructor
@@ -151,7 +151,7 @@ async function main() {
     const browser = await launch()
     try {
         const page = await newPage(browser)
-        await page.goto(`${BASE}?map=ngaunhien3`)
+        await page.goto(`${BASE}?map=ngaunhien3&test=1`)
         await page.waitForFunction(() => window.__gameScene?.gameMap && window.__gameScene.gameState?.castle, null, { timeout: 5 * 60_000 })
         await page.evaluate(install)
         const rests = (r, far = 60) => r.moving === 0 && r.stuck <= 2 && r.flips <= 200 && r.drift <= 2 && r.far <= far

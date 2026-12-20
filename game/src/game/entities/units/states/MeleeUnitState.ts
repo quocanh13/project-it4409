@@ -46,6 +46,26 @@ export class MeleeUseAbilityState extends UseAbilityState {
         return true
     }
 
+    /** Stands by for `delay` (ms), then uses the ability on the target if it still can. */
+    protected useAbilityAfter(delay: number){
+        this.unit.faceToward(this.target!.x)
+        this.unit.playIdle()
+
+        this.timer = setTimeout(()=> {
+            if(!this.unit.isValidTarget(this.target)) 
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+
+            this.unit.playUseAbility()
+            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        }, delay)
+    }
+
     enter(){
         this.useAbilityCompleCallback = () => {
             if(!this.unit.isValidTarget(this.target))
@@ -54,26 +74,13 @@ export class MeleeUseAbilityState extends UseAbilityState {
             if(!this.unit.isTargetInRange(this.target))
                 return this.handleTargetNotInRange()
 
-            if(!this.unit.canUseAbility(this.target) || this.unit.useAbilityOnTarget(this.target!)) 
+            if(!this.unit.canUseAbility(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+            this.unit.startAbilityCooldown()
+            if(this.unit.useAbilityOnTarget(this.target!))
                 return this.handleCannotUseAbilityOnTarget()
 
-            this.unit.faceToward(this.target!.x)
-            this.unit.playIdle()
-
-            this.timer = setTimeout(()=> {
-                if(!this.unit.isValidTarget(this.target)) 
-                    return this.handleCannotUseAbilityOnTarget()
-
-                if(!this.unit.isTargetInRange(this.target))
-                    return this.handleTargetNotInRange()
-
-                if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
-                    return this.handleCannotUseAbilityOnTarget()
-
-                this.unit.playUseAbility()
-                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-            }, this.unit.getUseAbilityDelay())
-            
+            this.useAbilityAfter(this.unit.getUseAbilityDelay())
         }
 
         if(!this.canStartUseAbility()) return this.unit.changeToIdleState()
@@ -91,6 +98,8 @@ export class MeleeUseAbilityState extends UseAbilityState {
             // Clear the velocity left by the approach state. Otherwise crowd separation
             // still treats an attacking unit as moving and shoves it away every frame.
             this.unit.setVelocity(0, 0)
+            const cooldown = this.unit.getAbilityCooldown()
+            if(cooldown > 0) return this.useAbilityAfter(cooldown)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
             this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
@@ -158,7 +167,7 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
         const path = gameScene.gameMap.findPath(
             this.unit.x,
             this.unit.y,
-            destinationX, destinationY, "land", false
+            destinationX, destinationY, this.unit.getMovementLayer(), false
         )
         return path
     }

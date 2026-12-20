@@ -10,7 +10,7 @@ export class PaddleShark extends MeleeUnit {
     protected hp = PADDLE_SHARK_PROPERTIES.MAX_HP
     formationTier = PADDLE_SHARK_PROPERTIES.FORMATION_TIER
     getUnitType(){ return "PADDLE_SHARK" as const }
-    getMovementLayer() { return "water" as const }
+    getMovementLayer() { return "amphibious" as const }
 
     constructor(
         scene: Phaser.Scene,

@@ -7,7 +7,7 @@ import { MONASTERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
-import { GameScene } from '../../scenes/GameScene';
+import type { Capacity, GameState } from '../../scenes/GameState';
 import { Monk } from '../units/soldiers/Monk';
 import { SpellHexShaman } from '../units/elves/SpellHexShaman';
 
@@ -24,7 +24,6 @@ export class Monastery extends Building {
         color: BuildingColor
     ) {
         super(scene, x, y, altitudeLevel, factionId)
-        ;(scene as GameScene).gameState.monasteryCapacity.max += this.getCapacity()
         this.color = color
         this.init()
     }
@@ -65,9 +64,7 @@ export class Monastery extends Building {
         if(unitType === "SPELL_HEX_SHAMAN") return new SpellHexShaman(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }
-    protected releaseCapacity(): void {
-        const gameState = (this.scene as GameScene).gameState
-        gameState.monasteryCapacity.max -= this.getCapacity()
-        gameState.logGameState()
+    protected getCapacityPool(state: GameState): Capacity {
+        return state.monasteryCapacity
     }
 }

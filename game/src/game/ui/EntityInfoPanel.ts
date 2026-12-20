@@ -22,6 +22,9 @@ import { Sheep } from "../entities/resources/Sheep"
 import { Tree } from "../entities/resources/Tree"
 import { Unit } from "../entities/units/Unit"
 import { UNIT_PROPERTIES } from "../configs/properties/units"
+import { TRAINING_QUEUE_LIMIT } from "../configs/game"
+import { REFUSALS } from "../configs/refusals"
+import { BOAT_IDLE_SPRITESHEET } from "../configs/spritesheets/boat"
 import type { GameState } from "../scenes/GameState"
 import type { UnitType } from "../types/units"
 import {
@@ -31,6 +34,7 @@ import {
     setLiveMeter,
     type BuildingTrainingData,
     type SpawnUnitData,
+    type TrainingProgress,
     type TrainingAvailability
 } from "./EntityInfo"
 
@@ -66,7 +70,8 @@ const UNIT_META: Record<UnitType, { name: string, icon?: string, iconFrameSize?:
     TROLL: { name: "Troll", icon: ENEMY_AVATAR_BASE + "enemy_avatars_16.png" },
     BAT: { name: "Dơi", icon: ENEMY_SPRITE_BASE + "bat/bat_idle.png", iconFrameSize: 160 },
     BEE: { name: "Ong", icon: ENEMY_SPRITE_BASE + "bee/bee_idle.png", iconFrameSize: 160 },
-    IMP: { name: "Tiểu quỷ", icon: ENEMY_SPRITE_BASE + "imp/imp_idle.png", iconFrameSize: 128 }
+    IMP: { name: "Tiểu quỷ", icon: ENEMY_SPRITE_BASE + "imp/imp_idle.png", iconFrameSize: 128 },
+    BOAT: { name: "Thuyền", icon: toAssetUrl(BOAT_IDLE_SPRITESHEET.path), iconFrameSize: 256 }
 }
 
 const BUILDING_META: Array<[new (...args: never[]) => Building, { name: string, description: string }]> = [
@@ -120,7 +125,8 @@ function toSpawnUnitData(unitType: UnitType): SpawnUnitData {
         attackRange: props.ATTACK_RANGE,
         attackDelayMs: props.ATTACK_DELAY,
         capacity: props.CAPACITY,
-        cost: { wood: props.WOOD, gold: props.GOLD, meat: props.MEAT }
+        cost: { wood: props.WOOD, gold: props.GOLD, meat: props.MEAT },
+        trainSeconds: props.TRAIN_TIME
     }
 }
 
@@ -129,8 +135,9 @@ export class EntityInfoPanel {
     private currentEntity?: Entity
     private gameState?: GameState
     /** What the panel shows now, so refresh() touches the DOM only when a value changed. */
-    private shown = { hp: NaN, maxHp: NaN, remaining: NaN, maximum: NaN, availability: "" }
+    private shown = { hp: NaN, maxHp: NaN, remaining: NaN, maximum: NaN, availability: "", progress: "" }
     private refreshTraining?: (state: TrainingAvailability) => void
+    private showProgress?: (progress?: TrainingProgress) => void
     private onEntityDestroy = () => this.hide()
 
     constructor() {
@@ -196,12 +203,31 @@ export class EntityInfoPanel {
         }
         if (entity instanceof Building && this.refreshTraining && this.gameState) {
             const spawnable = entity.getSpawnableUnitTypes()
-            const state = this.gameState.getTrainingAvailability(spawnable[0])
+            const state = this.trainingState(entity, spawnable[0], this.gameState)
             const key = JSON.stringify(state)
             if (key !== this.shown.availability) {
                 this.shown.availability = key
                 this.refreshTraining(state)
             }
+            const training = entity.getTraining()
+            const progress = training && {
+                name: UNIT_META[training.unitType].name, percent: Math.floor(training.progress * 100), waiting: training.waiting
+            }
+            const shown = JSON.stringify(progress ?? "")
+            if (shown !== this.shown.progress) {
+                this.shown.progress = shown
+                this.showProgress?.(progress)
+            }
+        }
+    }
+
+    /** What the faction can train with now, and whether the building takes orders. */
+    private trainingState(building: Building, unitType: UnitType, gameState: GameState): TrainingAvailability {
+        const training = building.getTraining()
+        const isFull = training !== undefined && training.waiting + 1 >= TRAINING_QUEUE_LIMIT
+        return {
+            ...gameState.getTrainingAvailability(unitType),
+            blocked: !building.isBuilt() ? REFUSALS.UNBUILT : isFull ? REFUSALS.QUEUE : undefined
         }
     }
 
@@ -217,8 +243,9 @@ export class EntityInfoPanel {
     }
 
     private detachCurrentEntity(): void {
-        this.shown = { hp: NaN, maxHp: NaN, remaining: NaN, maximum: NaN, availability: "" }
+        this.shown = { hp: NaN, maxHp: NaN, remaining: NaN, maximum: NaN, availability: "", progress: "" }
         this.refreshTraining = undefined
+        this.showProgress = undefined
         this.gameState = undefined
         if (!this.currentEntity) return
         this.currentEntity.off("destroy", this.onEntityDestroy)
@@ -267,6 +294,7 @@ export class EntityInfoPanel {
                 training
             })
             this.refreshTraining = info.refreshTrainingAvailability
+            this.showProgress = info.showTrainingProgress
             return info.element
         }
 
@@ -281,20 +309,17 @@ export class EntityInfoPanel {
         const units = spawnable.map(toSpawnUnitData)
         return {
             units,
-            availability: gameState.getTrainingAvailability(spawnable[0]),
+            availability: this.trainingState(building, spawnable[0], gameState),
             onSpawn: (unitId) => {
                 const unitType = unitId as UnitType
                 // Online the order is played by every page at the same step (see OnlineGame).
                 const online = (building.scene as GameScene | undefined)?.online
                 if (online) {
                     online.train(building, unitType)
-                    return { success: true, availability: gameState.getTrainingAvailability(unitType) }
+                    return { success: true, availability: this.trainingState(building, unitType, gameState) }
                 }
-                const result = building.spawnUnit(unitType)
-                return {
-                    success: result instanceof Unit,
-                    availability: gameState.getTrainingAvailability(unitType)
-                }
+                const success = building.trainUnit(unitType) === "OK"
+                return { success, availability: this.trainingState(building, unitType, gameState) }
             }
         }
     }

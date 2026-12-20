@@ -70,10 +70,6 @@ import { FishHut } from '../entities/buildings/FishHut';
 import { GroundPirateTower } from '../entities/buildings/GroundPirateTower';
 import { WaterPirateTower } from '../entities/buildings/WaterPirateTower';
 import { PaddleShark } from '../entities/units/fishes/PaddleShark';
-import { Bat } from '../entities/units/enemies/Bat';
-import { Bee } from '../entities/units/enemies/Bee';
-import { Imp } from '../entities/units/enemies/Imp';
-import { FLYING_ALTITUDE_LEVEL } from '../configs/game';
 import { Boat } from '../entities/Boat';
 import { BoatLoader } from '../loaders/boat';
 import { getOnlineRoom, OnlineGame, TICK_MS } from '../network/OnlineGame';
@@ -81,27 +77,32 @@ import { getReplay, getReplayStart } from '../network/replay';
 import { ReplaySource } from '../network/ReplaySource';
 import { ReplayControls } from '../ui/ReplayControls';
 import { Entity } from '../entities/Entity';
-import { getFactionBuildingColor } from '../placement/BuildingFactory';
-import type { BuildingColor } from '../types/buildings';
+import { ComputerPlayer } from '../ai/ComputerPlayer';
 
 /** Side (px) of the test field without a map. */
 const FIELD_SIZE = 5000
 /** A world wider than this (px) is too big to show at once: see CameraControllerOptions.limit. */
 const LARGE_WORLD = 8000
 const LARGE_WORLD_MIN_ZOOM = 0.35
+/** Added to the depth of a unit to draw it over the buildings, still below the flying units. */
+const ABOVE_BUILDINGS = DEPTH.BULDING - DEPTH.UNIT + 0.5
 /** Width in cells of each gold variant on a map (the same as GOLD_SIZE of the generator). */
 const GOLD_WIDTH = [1, 1, 2, 3, 4, 6]
 /** Water units, by the names used in the map files. */
 const FISH = { harpoon: HarpoonShark, paddle: PaddleShark, bomb: BombFish }
+/** How far (px) from the castle of the player the boat of the test buildings may lie. */
+const TEST_BOAT_RANGE = 3000
+
+/** ?test=1, offline: one of nearly every building stands near the player's castle, and nobody plays the other bases. */
+const isTestMatch = () => new URLSearchParams(window.location.search).get('test') === '1'
 
 export class GameScene extends Scene {
     gamePhysics: GamePhysics
-    private ownGameState: GameState
-    /** Online: the game state of every faction (0: what belongs to nobody), since every page plays all of
-     * them. Entities read `gameState`, which is the one of the faction whose code runs now (see withFaction);
-     * outside the match (the HUD, the menus) the one of the player. */
-    private factionStates?: GameState[]
-    private activeFaction = 0
+    /** The game state of every faction (0: what belongs to nobody). Entities use the one of their own faction
+     * (gameStateOf); `gameState` is the one of the player. */
+    private factionStates: GameState[] = []
+    /** Offline the player is faction 1; online see withFaction. */
+    private activeFaction = 1
     private boundToFaction = new WeakSet<Entity>()
     gameController: GameController
     /** The terrain and its obstacles: paths, heights, where things can be placed. */
@@ -119,15 +120,32 @@ export class GameScene extends Scene {
     /** Camera controls and the minimap, on a map. */
     cameraController?: CameraController
     private minimap?: Minimap
+    /** Offline: who plays the other bases. */
+    private computers: ComputerPlayer[] = []
+    /** Units are drawn over buildings and trees (the "Show Unit" button). */
+    unitsOnTop = false
     /** Online play (?online=<room>): every player's page plays the match, in lockstep (see OnlineGame). */
     online?: OnlineGame
 
     /** The game state of the player; online, the one of the faction whose code runs now. */
     get gameState(): GameState {
-        return this.factionStates?.[this.activeFaction] ?? this.factionStates?.[0] ?? this.ownGameState
+        return this.factionStates[this.activeFaction] ?? this.factionStates[0]
     }
-    set gameState(state: GameState) {
-        this.ownGameState = state
+
+    gameStateOf(factionId: number): GameState | undefined {
+        return this.factionStates[factionId]
+    }
+
+    /** The castles of a faction that stand and are finished. */
+    private standingCastles(factionId: number): Castle[] {
+        return (this.gamePhysics.factions[factionId]?.buildings.getChildren() ?? [])
+            .filter((building): building is Castle => building instanceof Castle && building.active && building.isBuilt())
+    }
+
+    /** The standing castle of a unit's faction that is nearest to it, if any. */
+    nearestCastle(unit: Unit): Castle | undefined {
+        const distance = (castle: Castle) => Phaser.Math.Distance.Squared(unit.x, unit.y, castle.x, castle.y)
+        return this.standingCastles(unit.factionId).sort((a, b) => distance(a) - distance(b) || a.networkId - b.networkId)[0]
     }
 
     /** How long (ms) the step of the game is that runs now. Online it is the same on every page; game.loop.delta
@@ -138,7 +156,7 @@ export class GameScene extends Scene {
     get activeFactionId() { return this.activeFaction }
     set activeFactionId(factionId: number) { this.activeFaction = factionId }
     /** Online: the game state of every faction. */
-    get factionGameStates(): readonly GameState[] { return this.factionStates ?? [] }
+    get factionGameStates(): readonly GameState[] { return this.factionStates }
 
     /** Runs `run` as code of faction `factionId`: what it reads as gameState is that faction's. */
     withFaction<T>(factionId: number, run: () => T): T {
@@ -214,8 +232,6 @@ export class GameScene extends Scene {
         this.physics.world.setBounds(0, 0, world.widthInPixels, world.heightInPixels)
         this.cameras.main.setBounds(0, 0, world.widthInPixels, world.heightInPixels)
 
-        const textureKeys = this.textures.getTextureKeys()
-        console.log(textureKeys)
         this.gamePhysics = new GamePhysics(this, 2)
         this.gameController = new GameController(this)
 
@@ -227,23 +243,21 @@ export class GameScene extends Scene {
         else this.createTestField()
         this.buildingFade = new BuildingFade(this)
         ;(window as unknown as { __gameScene: GameScene }).__gameScene = this
-        // Test buildings near the own castle, offline only (online every player has them).
-        if(this.online) return
-        this.createTestBuildings(this.gameState.castle, 1)
+        if(isTestMatch()) this.createTestBuildings(this.gameState.castle, 1)
     }
 
-    /** The buildings, boat and warrior that are tried out near a castle. Offline they have mixed colours;
-     * in an online match those of the faction. */
-    private createTestBuildings(castle: Castle, factionId: number, colour?: BuildingColor) {
-        new Archery(this, castle.x + 200, castle.y + 200, 0, factionId, colour ?? "RED")
-        new Barracks(this, castle.x + 100, castle.y - 200, 0, factionId, colour ?? "BLUE")
+    /** The buildings, boat and warrior that are tried out near a castle, in mixed colours. */
+    private createTestBuildings(castle: Castle, factionId: number) {
+        new Archery(this, castle.x + 200, castle.y + 200, 0, factionId, "RED")
+        new Barracks(this, castle.x + 100, castle.y - 200, 0, factionId, "BLUE")
         new GoblinHut(this, castle.x - 100, castle.y - 200, 0, factionId)
         new Cave(this, castle.x - 100, castle.y - 350, 0, factionId)
-        new FishHut(this, castle.x - 200, castle.y - 350, 0, factionId)
-        new Monastery(this, castle.x - 200, castle.y + 350, 0, factionId, colour ?? "YELLOW")
-        new House1(this, castle.x + 200, castle.y + 350, 0, factionId, colour ?? "BLACK")
-        new Boat(this, castle.x - 300, castle.y, 0, factionId)
-        new Warrior(this, castle.x - 200, castle.y, 0, factionId, colour ?? "BLACK")
+        new FishHut(this, castle.x - 320, castle.y - 350, 0, factionId)
+        new Monastery(this, castle.x - 200, castle.y + 350, 0, factionId, "YELLOW")
+        new House1(this, castle.x + 200, castle.y + 350, 0, factionId, "BLACK")
+        const water = this.gameMap.nearestStand(castle.x, castle.y, "water", TEST_BOAT_RANGE)
+        if(water) new Boat(this, water.x, water.y, 0, factionId)
+        new Warrior(this, castle.x - 200, castle.y, 0, factionId, "BLACK")
     }
 
     update(time: number, delta: number) {
@@ -251,6 +265,7 @@ export class GameScene extends Scene {
         this.gameMap.syncAltitudes()
         // Online this is a step of the match: the rest is done once a frame (see OnlineGame).
         if(this.online) return
+        for(const computer of this.computers) computer.update(this.time.now)
         this.frameUpdate(time, delta)
     }
 
@@ -266,7 +281,7 @@ export class GameScene extends Scene {
         this.checkMatchResult()
     }
 
-    /** On a map: the player loses when its castle falls and wins when no opponent's castle stands. Online the
+    /** On a map: the player loses when its last castle falls and wins when no opponent's castle stands. Online the
      * opponents are the other players of the match, not the empty bases of the map; offline, and online
      * alone in a room, every other faction is. Online every page plays the same match (see OnlineGame), so
      * every page reaches the same result without a message. */
@@ -275,7 +290,7 @@ export class GameScene extends Scene {
         if (this.resultShown || !this.cameraController || this.online?.replaying) return
         const own = this.gameState
         if (!own?.castle) return
-        if (!own.castle.active) {
+        if (this.standingCastles(own.factionId).length === 0) {
             this.resultShown = true
             showMatchResult(false)
             return
@@ -292,9 +307,7 @@ export class GameScene extends Scene {
      * two or more do. Read in the simulation (see OnlineGame.beginTurn), so every page decides at the same
      * turn. */
     decidedWinners(players: readonly number[]): number[] | null {
-        const stands = (factionId: number) => this.gamePhysics.factions
-            .find(faction => faction?.factionId === factionId)?.buildings.getChildren()
-            .some(building => building instanceof Castle && building.active) ?? false
+        const stands = (factionId: number) => this.standingCastles(factionId).length > 0
         const contenders = players.length > 1 ? [...players]
             : this.gamePhysics.factions.filter(Boolean).map(faction => faction!.factionId).filter(stands)
         const standing = contenders.filter(stands)
@@ -315,7 +328,10 @@ export class GameScene extends Scene {
             for(const object of faction?.units.getChildren() ?? []){
                 const unit = object as Unit
                 if(unit instanceof FlyingUnit || (unit instanceof RangedUnit && unit.getRangedBuilding())) continue
-                const depth = this.feetDepth(unit.y + unit.getHeight() / 2)
+                // Units aboard stand on the deck: in front of their boat, the lower ones in front of the upper ones.
+                const boat = unit.getBoat()
+                const depth = (boat ? this.feetDepth(boat.y + boat.getHeight() / 2) + (unit.y - boat.y + boat.getHeight()) / 10000
+                    : this.feetDepth(unit.y + unit.getHeight() / 2)) + (this.unitsOnTop ? ABOVE_BUILDINGS : 0)
                 if(unit.depth !== depth) unit.setDepth(depth)
             }
         }
@@ -362,32 +378,25 @@ export class GameScene extends Scene {
 
     /** A castle, villagers and a few soldiers at every base of the map, plus its bears and fish. The units
      * stand where their base is cleared, below the castle. Online (`online` gives the layout and the time
-     * of the match) every faction has its own game state and the test buildings, and the camera is already
-     * there. */
+     * of the match) the camera is already there; offline the computer plays the other bases. */
     private createMapEntities(logic: MapLogicData, world: { widthInPixels: number, heightInPixels: number },
         online?: { layout: number, time: number }) {
-        const hosted = Boolean(online)
         const colours = ["BLUE", "RED", "YELLOW", "PURPLE"] as const
         const size = logic.tile * SCALE
         const centre = (x: number, y: number) => ({ x: (x + 0.5) * size, y: (y + 0.5) * size })
         const spawns = [...logic.spawns].sort((a, b) => a.player - b.player)
-        if(hosted) this.factionStates = []
         const castles = spawns.map(spawn => {
             const point = centre(spawn.x, spawn.y)
             return new Castle(this, point.x, point.y, 0, spawn.player, colours[spawn.player - 1])
         })
-        if(hosted){
-            this.factionStates![0] = new GameState(this, 0, castles[0])
-            spawns.forEach((spawn, i) => this.factionStates![spawn.player] = new GameState(this, spawn.player, castles[i]))
-        }
-        else this.gameState = new GameState(this, 1, castles[0])
-        spawns.forEach((spawn, i) => this.withFaction(spawn.player, () => {
+        this.factionStates[0] = new GameState(this, 0, castles[0])
+        spawns.forEach((spawn, i) => this.factionStates[spawn.player] = new GameState(this, spawn.player, castles[i]))
+        spawns.forEach(spawn => this.withFaction(spawn.player, () => {
             const base = centre(spawn.x, spawn.y)
             const colour = colours[spawn.player - 1]
             for(const dx of [-3, 0, 3]) new Pawn(this, base.x + dx * size, base.y + 6 * size, 0, spawn.player, colour)
             for(const dx of [-2, 2]) new Warrior(this, base.x + dx * size, base.y + 9 * size, 0, spawn.player, colour)
             new Archer(this, base.x, base.y + 9 * size, 0, spawn.player, colour)
-            if(hosted) this.createTestBuildings(castles[i], spawn.player, getFactionBuildingColor(spawn.player))
         }))
         const layouts: MapLayout[] = [{ entities: logic.entities ?? [], bears: logic.bears ?? [] }, ...logic.layouts ?? []]
         this.layout = { index: online ? Math.min(online.layout, layouts.length - 1) : getLayoutIndex(layouts.length), count: layouts.length }
@@ -404,6 +413,7 @@ export class GameScene extends Scene {
         }
         this.gameMap.syncObstacles(online?.time ?? 0, true)
         if(online) return
+        if(!isTestMatch()) this.computers = spawns.slice(1).map(spawn => new ComputerPlayer(this, spawn.player))
         // Start on the base of player 1, a little below the castle.
         const bases = castles.map(castle => ({ x: castle.x, y: castle.y }))
         this.setupCamera(world, logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases)
@@ -416,6 +426,8 @@ export class GameScene extends Scene {
         const bases = [...logic.spawns].sort((a, b) => a.player - b.player)
             .map(spawn => ({ x: (spawn.x + 0.5) * size, y: (spawn.y + 0.5) * size }))
         this.setupCamera(world, logic, { x: bases[0].x, y: bases[0].y + 3 * size }, bases)
+        // The player's faction is known when the match starts.
+        this.activeFaction = 0
         this.keepFactionInClock()
         const replay = getReplay()
         const source = replay ? new ReplaySource(replay, getReplayStart()) : undefined
@@ -470,7 +482,7 @@ export class GameScene extends Scene {
         createMapMenu(NO_MAP)
 
         const castle = new Castle(this, 900, 700, 0, 1, "PURPLE")
-        this.gameState = new GameState(this, 1, castle)
+        for(const factionId of [0, 1, 2]) this.factionStates[factionId] = new GameState(this, factionId, castle)
         this.createAnimations()
 
         const warrior = new Warrior(this, 700, 500, 0, 2, "BLACK")
@@ -502,9 +514,6 @@ export class GameScene extends Scene {
         new Snake(this, 1200, 700, 0, 1)
         new Spider(this, 1300, 700, 0, 2)
         new Turtle(this, 1150, 800, 0, 1)
-        // new Bat(this, 1150, 500, 1, 2)
-        // new Bee(this, 1200, 500, 1, 1)
-        // new Imp(this, 1250, 500, 1, 2)
         const goblinHut = new GoblinHut(this, 1450, 550, 0, 2)
         new WoodenFence(this, 1380, 550, 0, 2)
         new FishHut(this, 1450, 750, 0, 1)
@@ -537,12 +546,6 @@ export class GameScene extends Scene {
         this.gameMap.syncObstacles(0, true)
         this.cameras.main.startFollow(pawn, true)
         this.cameras.main.setZoom(0.8)
-        const camera = this.cameras.main
-        console.log({
-            zoom: camera.zoom,
-            width: camera.width,
-            height: camera.height
-        })
     }
 
     private loadSpritesheets(){

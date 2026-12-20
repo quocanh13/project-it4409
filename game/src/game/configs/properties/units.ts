@@ -10,9 +10,10 @@ export const ARCHER_PROPERTIES: RangedUnitProperty = {
     PROJECTILE_FLYING_DURATION : 2,
     PROJECTILE_FRAME: 6,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 30,
+    MEAT: 0,
+    WOOD: 35,
+    TRAIN_TIME: 6
 }
 
 export const WARRIOR_PROPERTIES: BaseUnitProperty = {
@@ -23,9 +24,10 @@ export const WARRIOR_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 1000,
     FORMATION_TIER: 1,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 20,
+    MEAT: 0,
+    WOOD: 30,
+    TRAIN_TIME: 5
 }
 
 export const MONK_PROPERTIES: EffectUnitProperty= {
@@ -37,9 +39,10 @@ export const MONK_PROPERTIES: EffectUnitProperty= {
     MAX_NUM_TARGET: 5,
     FORMATION_TIER: 4,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 45,
+    MEAT: 20,
+    WOOD: 0,
+    TRAIN_TIME: 8
 }
 
 export const LANCER_PROPERTIES: BaseUnitProperty = {
@@ -50,9 +53,10 @@ export const LANCER_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 1000,
     FORMATION_TIER: 3,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 35,
+    MEAT: 10,
+    WOOD: 40,
+    TRAIN_TIME: 7
 }
 
 export const PAWN_PROPERTIES: BaseUnitProperty = {
@@ -63,9 +67,10 @@ export const PAWN_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 1000,
     FORMATION_TIER: 4,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 0,
+    MEAT: 10,
+    WOOD: 20,
+    TRAIN_TIME: 4
 }
 
 export const BEAR_PROPERTIES: BaseUnitProperty = {
@@ -75,10 +80,11 @@ export const BEAR_PROPERTIES: BaseUnitProperty = {
     ATTACK_RANGE: 8,
     ATTACK_DELAY: 1500,
     FORMATION_TIER: 1,
-    CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    CAPACITY: 2,
+    GOLD: 60,
+    MEAT: 60,
+    WOOD: 30,
+    TRAIN_TIME: 12
 }
 
 export const LIZARD_PROPERTIES: BaseUnitProperty = {
@@ -89,9 +95,10 @@ export const LIZARD_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 500,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 30,
+    MEAT: 20,
+    WOOD: 10,
+    TRAIN_TIME: 6
 }
 
 export const SNAKE_PROPERTIES: BaseUnitProperty = {
@@ -102,9 +109,10 @@ export const SNAKE_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 400,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 25,
+    MEAT: 15,
+    WOOD: 10,
+    TRAIN_TIME: 5
 }
 
 export const SPIDER_PROPERTIES: BaseUnitProperty = {
@@ -115,9 +123,10 @@ export const SPIDER_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 1000,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 30,
+    MEAT: 20,
+    WOOD: 10,
+    TRAIN_TIME: 6
 }
 
 export const TURTLE_PROPERTIES: BaseUnitProperty = {
@@ -127,10 +136,11 @@ export const TURTLE_PROPERTIES: BaseUnitProperty = {
     ATTACK_RANGE: 8,
     ATTACK_DELAY: 2000,
     FORMATION_TIER: 1,
-    CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    CAPACITY: 2,
+    GOLD: 50,
+    MEAT: 40,
+    WOOD: 30,
+    TRAIN_TIME: 10
 }
 
 export const GNOLL_PROPERTIES: RangedUnitProperty = {
@@ -143,9 +153,10 @@ export const GNOLL_PROPERTIES: RangedUnitProperty = {
     PROJECTILE_FRAME: 5,
     FORMATION_TIER: 3,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 30,
+    MEAT: 0,
+    WOOD: 30,
+    TRAIN_TIME: 6
 }
 
 export const GNOME_PROPERTIES: BaseUnitProperty = {
@@ -156,9 +167,10 @@ export const GNOME_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 500,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 15,
+    MEAT: 0,
+    WOOD: 15,
+    TRAIN_TIME: 4
 }
 
 export const MINOTAUR_PROPERTIES: BaseUnitProperty = {
@@ -168,10 +180,11 @@ export const MINOTAUR_PROPERTIES: BaseUnitProperty = {
     ATTACK_RANGE: 8,
     ATTACK_DELAY: 3000,
     FORMATION_TIER: 1,
-    CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    CAPACITY: 4,
+    GOLD: 200,
+    MEAT: 120,
+    WOOD: 80,
+    TRAIN_TIME: 25
 }
 
 export const PANDA_PROPERTIES: BaseUnitProperty = {
@@ -181,10 +194,11 @@ export const PANDA_PROPERTIES: BaseUnitProperty = {
     ATTACK_RANGE: 8,
     ATTACK_DELAY: 1500,
     FORMATION_TIER: 1,
-    CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    CAPACITY: 2,
+    GOLD: 60,
+    MEAT: 50,
+    WOOD: 30,
+    TRAIN_TIME: 11
 }
 
 export const SKULL_PROPERTIES: BaseUnitProperty = {
@@ -195,9 +209,10 @@ export const SKULL_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 600,
     FORMATION_TIER: 1,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 15,
+    MEAT: 0,
+    WOOD: 15,
+    TRAIN_TIME: 4
 }
 
 export const THIEF_PROPERTIES: BaseUnitProperty = {
@@ -208,9 +223,10 @@ export const THIEF_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 500,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 25,
+    MEAT: 0,
+    WOOD: 20,
+    TRAIN_TIME: 5
 }
 
 export const HARPOON_SHARK_PROPERTIES: RangedUnitProperty = {
@@ -221,11 +237,12 @@ export const HARPOON_SHARK_PROPERTIES: RangedUnitProperty = {
     ATTACK_DELAY: 1000,
     PROJECTILE_FLYING_DURATION: 1.5,
     PROJECTILE_FRAME: 5,
-    FORMATION_TIER: 1,
+    FORMATION_TIER: 3,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 45,
+    MEAT: 15,
+    WOOD: 30,
+    TRAIN_TIME: 8
 }
 
 export const BOMB_FISH_PROPERTIES: RangedUnitProperty = {
@@ -238,9 +255,10 @@ export const BOMB_FISH_PROPERTIES: RangedUnitProperty = {
     PROJECTILE_FRAME: 4,
     FORMATION_TIER: 3,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 40,
+    MEAT: 15,
+    WOOD: 30,
+    TRAIN_TIME: 8
 }
 
 export const SPEAR_GOBLIN_PROPERTIES: BaseUnitProperty = {
@@ -251,13 +269,24 @@ export const SPEAR_GOBLIN_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 800,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 20,
+    MEAT: 0,
+    WOOD: 25,
+    TRAIN_TIME: 5
 }
 
 export const PIG_SPEAR_GOBLIN_PROPERTIES: BaseUnitProperty = {
-    ...SPEAR_GOBLIN_PROPERTIES
+    MAX_HP: 450,
+    SPEED: 140,
+    DAMAGE: 26,
+    ATTACK_RANGE: 10,
+    ATTACK_DELAY: 800,
+    FORMATION_TIER: 2,
+    CAPACITY: 1,
+    GOLD: 35,
+    MEAT: 20,
+    WOOD: 30,
+    TRAIN_TIME: 7
 }
 
 export const TORCH_GOBLIN_PROPERTIES: BaseUnitProperty = {
@@ -268,9 +297,10 @@ export const TORCH_GOBLIN_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 700,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 15,
+    MEAT: 0,
+    WOOD: 15,
+    TRAIN_TIME: 4
 }
 
 export const PADDLE_SHARK_PROPERTIES: BaseUnitProperty = {
@@ -281,9 +311,10 @@ export const PADDLE_SHARK_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 900,
     FORMATION_TIER: 1,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 35,
+    MEAT: 10,
+    WOOD: 25,
+    TRAIN_TIME: 7
 }
 
 export const BAT_PROPERTIES: BaseUnitProperty = {
@@ -294,9 +325,10 @@ export const BAT_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 500,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 25,
+    MEAT: 15,
+    WOOD: 0,
+    TRAIN_TIME: 5
 }
 
 export const BEE_PROPERTIES: BaseUnitProperty = {
@@ -307,9 +339,10 @@ export const BEE_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 600,
     FORMATION_TIER: 3,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 20,
+    MEAT: 10,
+    WOOD: 0,
+    TRAIN_TIME: 4
 }
 
 export const IMP_PROPERTIES: BaseUnitProperty = {
@@ -320,9 +353,10 @@ export const IMP_PROPERTIES: BaseUnitProperty = {
     ATTACK_DELAY: 800,
     FORMATION_TIER: 2,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 35,
+    MEAT: 15,
+    WOOD: 10,
+    TRAIN_TIME: 6
 }
 
 export const PROJECTILE_HEX_SHAMAN_PROPERTIES: RangedUnitProperty = {
@@ -335,9 +369,10 @@ export const PROJECTILE_HEX_SHAMAN_PROPERTIES: RangedUnitProperty = {
     PROJECTILE_FRAME: 5,
     FORMATION_TIER: 3,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 40,
+    MEAT: 10,
+    WOOD: 10,
+    TRAIN_TIME: 7
 }
 
 export const SPELL_HEX_SHAMAN_PROPERTIES: EffectUnitProperty = {
@@ -349,9 +384,10 @@ export const SPELL_HEX_SHAMAN_PROPERTIES: EffectUnitProperty = {
     FORMATION_TIER: 3,
     MAX_NUM_TARGET: 5,
     CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    GOLD: 45,
+    MEAT: 20,
+    WOOD: 0,
+    TRAIN_TIME: 8
 }
 
 export const TROLL_PROPERTIES: BaseUnitProperty = {
@@ -361,10 +397,26 @@ export const TROLL_PROPERTIES: BaseUnitProperty = {
     ATTACK_RANGE: 12,
     ATTACK_DELAY: 2500,
     FORMATION_TIER: 1,
-    CAPACITY: 1,
-    GOLD: 1,
-    MEAT: 1,
-    WOOD: 1
+    CAPACITY: 3,
+    GOLD: 160,
+    MEAT: 80,
+    WOOD: 80,
+    TRAIN_TIME: 20
+}
+
+/** It only carries units (see Boat). */
+export const BOAT_PROPERTIES: BaseUnitProperty = {
+    MAX_HP: 1000,
+    SPEED: 110,
+    DAMAGE: 0,
+    ATTACK_RANGE: 0,
+    ATTACK_DELAY: 0,
+    FORMATION_TIER: 5,
+    CAPACITY: 2,
+    GOLD: 20,
+    MEAT: 0,
+    WOOD: 100,
+    TRAIN_TIME: 12
 }
 
 export const UNIT_PROPERTIES: Record<UnitType, BaseUnitProperty> = {
@@ -395,5 +447,6 @@ export const UNIT_PROPERTIES: Record<UnitType, BaseUnitProperty> = {
     "TROLL": TROLL_PROPERTIES,
     "BAT": BAT_PROPERTIES,
     "BEE": BEE_PROPERTIES,
-    "IMP": IMP_PROPERTIES
+    "IMP": IMP_PROPERTIES,
+    "BOAT": BOAT_PROPERTIES
 }

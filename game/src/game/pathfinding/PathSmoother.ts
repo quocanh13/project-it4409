@@ -52,7 +52,7 @@ export const SMOOTHING_MARGIN = 0.45
  * touches cells open on `level`. Where it passes exactly through a cell corner, both cells beside the
  * corner must be open. Amanatides-Woo grid traversal.
  */
-export function segmentIsClear(grid: NavGrid, x0: number, y0: number, x1: number, y1: number, level: number): boolean {
+export function segmentIsClear(grid: Pick<NavGrid, "isOpenAt">, x0: number, y0: number, x1: number, y1: number, level: number): boolean {
     let cx = Math.floor(x0)
     let cy = Math.floor(y0)
     const ex = Math.floor(x1)

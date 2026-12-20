@@ -16,18 +16,7 @@ export abstract class MeleeUnit extends Unit{
 
         if(this.altitudeLevel != target.altitudeLevel) return false
 
-        range = range? range : this.getUseAbilityRange()
-
-        const targetTop = target.body.y
-        const targetBottom = target.body.y + target.body.height
-        if(this.body.center.y < targetTop || this.body.center.y > targetBottom) return false
-
-        const gapX = Math.max(
-            0,
-            target.body.x - (this.body.x + this.body.width),
-            this.body.x - (target.body.x + target.body.width)
-        )
-        return gapX <= range
+        return this.gapTo(target) <= (range || this.getUseAbilityRange())
     }
 
     protected resolveAttackTarget(target: Entity): Entity{
@@ -86,6 +75,7 @@ export abstract class MeleeUnit extends Unit{
         return false 
     }
     canHelp(_ally: CombatEntity, enemy: Unit): boolean {
+        if(!enemy.isOnRangedBuilding() && !this.canGetTo(enemy)) return false
         if(this.unitState instanceof IdleState) return true
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
