@@ -7,7 +7,7 @@ import { GOBLIN_HUT_HP_BAR } from "../../ui/hp_bar/config/buildings"
 import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
 import { Unit } from "../units/Unit"
-import { GameScene } from "../../scenes/GameScene"
+import type { Capacity, GameState } from "../../scenes/GameState"
 import { SpearGoblin } from "../units/elves/SpearGoblin"
 import { PigSpearGoblin } from "../units/elves/PigSpearGoblin"
 import { TorchGoblin } from "../units/elves/TorchGoblin"
@@ -17,7 +17,6 @@ import { Skull } from "../units/elves/Skull"
 export class GoblinHut extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
         super(scene, x, y, altitudeLevel, factionId)
-        ;(scene as GameScene).gameState.goblinHutCapacity.max += this.getCapacity()
         this.init()
     }
 
@@ -60,9 +59,7 @@ export class GoblinHut extends Building {
         if(unitType === "SKULL") return new Skull(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }
-    protected releaseCapacity(): void {
-        const gameState = (this.scene as GameScene).gameState
-        gameState.goblinHutCapacity.max -= this.getCapacity()
-        gameState.logGameState()
+    protected getCapacityPool(state: GameState): Capacity {
+        return state.goblinHutCapacity
     }
 }

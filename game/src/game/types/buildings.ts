@@ -21,7 +21,9 @@ export interface BuildingProperty {
     CAN_SPAWN: UnitType[],
     MEAT: number,
     GOLD: number,
-    WOOD: number
+    WOOD: number,
+    /** Seconds until it is finished. */
+    BUILD_TIME: number
 }
 
 export interface OnRangedBuildingPostion{

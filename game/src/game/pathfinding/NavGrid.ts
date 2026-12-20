@@ -225,14 +225,20 @@ export class NavGrid {
         return this.nearestCell(i, cell => this.isOpen(cell, this.level[cell]))
     }
 
+    /** Closest ordinary open cell of one height level, at most `radius` cells away; NONE if there is none. */
+    nearestOpenOn(i: number, level: number, radius: number): number {
+        if (this.isOpen(i, level)) return i
+        return this.nearestCell(i, cell => this.isOpen(cell, level), radius)
+    }
+
     /** Closest cell to `target` (straight-line distance) that satisfies `accept`; NONE if there is none. */
-    private nearestCell(target: number, accept: (i: number) => boolean): number {
+    private nearestCell(target: number, accept: (i: number) => boolean,
+        maxRadius = Math.max(this.width, this.height)): number {
         const w = this.width
         const tx = target % w
         const ty = (target - tx) / w
         let best = NONE
         let bestDistance = Infinity
-        const maxRadius = Math.max(this.width, this.height)
         for (let r = 1; r <= maxRadius && r < bestDistance; r++) {
             // Cells at Chebyshev distance r, ring by ring; none of them is closer than r in a straight line.
             for (let dy = -r; dy <= r; dy++) {

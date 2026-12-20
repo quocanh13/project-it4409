@@ -7,15 +7,15 @@ import { FISH_HUT_HP_BAR } from "../../ui/hp_bar/config/buildings"
 import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
 import { Unit } from "../units/Unit"
-import { GameScene } from "../../scenes/GameScene"
+import type { Capacity, GameState } from "../../scenes/GameState"
 import { BombFish } from "../units/fishes/BombFish"
 import { HarpoonShark } from "../units/fishes/HarpoonShark"
 import { PaddleShark } from "../units/fishes/PaddleShark"
+import { Boat } from "../Boat"
 
 export class FishHut extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
         super(scene, x, y, altitudeLevel, factionId)
-        ;(scene as GameScene).gameState.fishHutCapacity.max += this.getCapacity()
         this.init()
     }
 
@@ -54,11 +54,10 @@ export class FishHut extends Building {
         if(unitType === "BOMB_FISH") return new BombFish(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "HARPOON_SHARK") return new HarpoonShark(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "PADDLE_SHARK") return new PaddleShark(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "BOAT") return new Boat(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }
-    protected releaseCapacity(): void {
-        const gameState = (this.scene as GameScene).gameState
-        gameState.fishHutCapacity.max -= this.getCapacity()
-        gameState.logGameState()
+    protected getCapacityPool(state: GameState): Capacity {
+        return state.fishHutCapacity
     }
 }

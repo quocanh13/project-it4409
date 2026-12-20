@@ -19,7 +19,7 @@ interface Shove {
     vx: number
     vy: number
     moving: boolean
-    /** Units only touch units on the same layer and height level. */
+    /** Units only touch units that are also on the ground, or also in the air, and on the same height level. */
     group: string
     dx: number
     dy: number
@@ -115,6 +115,11 @@ export class UnitCollision {
         for (const unit of this.getUnits()) {
             const body = unit.body as Phaser.Physics.Arcade.Body | null
             if (!unit.active || !body) continue
+            if (unit.getBoat()) {
+                // It goes ashore somewhere else: where it got on is no place to put it back to.
+                this.lastPositions.delete(unit)
+                continue
+            }
             const layer = unit.getMovementLayer()
             const x = body.center.x
             const y = body.center.y
@@ -126,7 +131,7 @@ export class UnitCollision {
                 vx: body.velocity.x,
                 vy: body.velocity.y,
                 moving: body.velocity.x !== 0 || body.velocity.y !== 0,
-                group: `${layer}:${map.getAltitudeLevelAt(x, y)}`,
+                group: `${layer ? "ground" : "air"}:${map.getAltitudeLevelAt(x, y)}`,
                 dx: 0,
                 dy: 0
             })
@@ -182,16 +187,15 @@ export class UnitCollision {
             dx *= limit / length
             dy *= limit / length
         }
-        const layer = shove.unit.getMovementLayer()
-        let x = shove.x
-        let y = shove.y
-        // One axis at a time, so a unit slides along a wall instead of stopping (or crossing a corner).
-        if (map.canShove(x, y, x + dx, y, layer)) x += dx
-        if (map.canShove(x, y, x, y + dy, layer)) y += dy
-        if (x === shove.x && y === shove.y) return
         const unit = shove.unit
-        unit.x += x - shove.x
-        unit.y += y - shove.y
+        const layer = unit.getMovementLayer()
+        // The terrain is checked where the unit's path is (unit.x, unit.y), not at the centre of its body: that is
+        // up to a pixel off, enough to leave the unit on a closed cell that it finds no way out of.
+        const { x, y } = unit
+        // One axis at a time, so a unit slides along a wall instead of stopping (or crossing a corner).
+        if (map.canShove(unit.x, unit.y, unit.x + dx, unit.y, layer)) unit.x += dx
+        if (map.canShove(unit.x, unit.y, unit.x, unit.y + dy, layer)) unit.y += dy
+        if (x === unit.x && y === unit.y) return
         ;(unit.body as Phaser.Physics.Arcade.Body).updateFromGameObject()
     }
 

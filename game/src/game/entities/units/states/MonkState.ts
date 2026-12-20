@@ -3,7 +3,6 @@ import { CombatEntity } from "../../CombatEntity";
 import { Entity } from "../../Entity";
 import { Unit } from "../Unit";
 import { UseAbilityState } from "./UnitState";
-import { GameScene } from "../../../scenes/GameScene";
 
 export class MonkUseAbilityState extends UseAbilityState{
     protected useAbilityCompleCallback?: () => void
@@ -35,6 +34,26 @@ export class MonkUseAbilityState extends UseAbilityState{
         return true
     }
 
+    /** Stands by for `delay` (ms), then uses the ability on the target if it still can. */
+    protected useAbilityAfter(delay: number){
+        this.unit.faceToward(this.target!.x)
+        this.unit.playIdle()
+
+        this.timer = setTimeout(()=> {
+            if(!this.unit.isValidTarget(this.target)) 
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+
+            this.unit.playUseAbility()
+            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        }, delay)
+    }
+
     enter(){
         this.useAbilityCompleCallback = () => {
             if(!this.unit.isValidTarget(this.target))
@@ -45,29 +64,11 @@ export class MonkUseAbilityState extends UseAbilityState{
 
             if(!this.unit.canUseAbility(this.target)) 
                 return this.handleCannotUseAbilityOnTarget()
-            if(this.unit.useAbilityOnTarget(this.target!)){
-                const gameScene = this.unit.scene as GameScene
-                const castle = gameScene.gameState.castle
-                return this.unit.changeToMoveSate(castle.x, castle.y, )
-            }
+            this.unit.startAbilityCooldown()
+            if(this.unit.useAbilityOnTarget(this.target!))
+                return this.unit.changeToIdleState()
 
-            this.unit.faceToward(this.target!.x)
-            this.unit.playIdle()
-
-            this.timer = setTimeout(()=> {
-                if(!this.unit.isValidTarget(this.target)) 
-                    return this.handleCannotUseAbilityOnTarget()
-
-                if(!this.unit.isTargetInRange(this.target))
-                    return this.handleTargetNotInRange()
-
-                if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
-                    return this.handleCannotUseAbilityOnTarget()
-
-                this.unit.playUseAbility()
-                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-            }, this.unit.getUseAbilityDelay())
-            
+            this.useAbilityAfter(this.unit.getUseAbilityDelay())
         }
 
         if(!this.canStartUseAbility()) 
@@ -84,6 +85,8 @@ export class MonkUseAbilityState extends UseAbilityState{
 
         if(this.unit.canUseAbility(this.target)) {
             this.unit.setVelocity(0, 0)
+            const cooldown = this.unit.getAbilityCooldown()
+            if(cooldown > 0) return this.useAbilityAfter(cooldown)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
             this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)

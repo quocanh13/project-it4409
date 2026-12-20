@@ -1,7 +1,7 @@
 import * as Phaser from "phaser"
 import { Entity } from "../entities/Entity";
 import { Unit } from "../entities/units/Unit";
-import { MAX_ZOOM, MIN_ZOOM } from "../configs/game";
+import { BUILD_RANGE, ENEMY_BUILD_DISTANCE, MAX_ZOOM, MIN_ZOOM, SHORE_BUILD_RANGE, SHORE_DISTANCE } from "../configs/game";
 import { EntityInfoPanel } from "../ui/EntityInfoPanel";
 import { GameHUD } from "../ui/GameHUD";
 import { WorldIndicators } from "../ui/WorldIndicators";
@@ -11,6 +11,12 @@ import {
     PlaceableBuildingType
 } from "../configs/buildable";
 import { createPlaceableBuilding, getFactionBuildingColor } from "../placement/BuildingFactory";
+import { Building } from "../entities/buildings/Building";
+import { RangedBuilding } from "../entities/buildings/RangedBuilding";
+import { WoodenFence } from "../entities/buildings/WoodenFence";
+import { Castle } from "../entities/buildings/Castle";
+import { RangedUnit } from "../entities/units/RangedUnit";
+import { REFUSALS } from "../configs/refusals";
 import type { GameScene } from "./GameScene";
 
 const ZOOM_STEP = 0.1
@@ -54,12 +60,15 @@ export class GameController{
     private selectedBuilding?: PlaceableBuildingType
     /** The box under the pointer that shows where the chosen building would go. */
     private placementPreview?: Phaser.GameObjects.Graphics
+    /** Beside the preview: why the building cannot go there. */
+    private placementReason?: Phaser.GameObjects.Text
 
     getFocus(): { x: number, y: number } | undefined {
         return this.focus?.active ? { x: this.focus.x, y: this.focus.y } : undefined
     }
     private entityInfoPanel = new EntityInfoPanel()
-    private hud = new GameHUD(type => this.toggleBuildingSelection(type))
+    private hud = new GameHUD(type => this.toggleBuildingSelection(type),
+        onTop => { (this.scene as GameScene).unitsOnTop = onTop })
     private indicators: WorldIndicators
 
 
@@ -250,16 +259,27 @@ export class GameController{
 
     /** Carries out moveGroup: offline at once, online when the order's turn is played. */
     executeMove(units: Unit[], x: number, y: number) {
-        if (units.length === 1) return units[0].changeToMoveSate(x, y)
+        // Who is on a boat goes where the boat goes. A boat that is sent to land puts them ashore there, it needs to
+        // know the point itself.
+        units = units.filter(unit => unit.active && !unit.getBoat())
+        const { gameMap } = this.scene as GameScene
+        if (!gameMap.isWater(x, y)) {
+            for (const boat of units) if (boat.getMovementLayer() === "water") boat.orderMove(x, y)
+            units = units.filter(unit => unit.getMovementLayer() !== "water")
+        }
+        if (units.length === 1) return units[0].orderMove(x, y)
+        // Fish and land units stand on the same ground, so they get places apart from each other.
+        const taken: { x: number, y: number }[] = []
         for (const layer of new Set(units.map(unit => unit.getMovementLayer()))) {
             const group = units.filter(unit => unit.getMovementLayer() === layer).sort((a, b) => a.y - b.y)
-            const places = (this.scene as GameScene).gameMap.formationAround(x, y, group.length, FORMATION_SPACING, layer)
+            const places = gameMap.formationAround(x, y, group.length, FORMATION_SPACING, layer, layer ? taken : [])
                 .sort((a, b) => a.y - b.y || a.x - b.x)
+            if (layer) taken.push(...places)
             for (let start = 0; start < places.length;) {
                 let end = start + 1
                 while (end < places.length && places[end].y === places[start].y) end++
                 const row = group.slice(start, end).sort((a, b) => a.x - b.x)
-                row.forEach((unit, i) => unit.changeToMoveSate(places[start + i].x, places[start + i].y))
+                row.forEach((unit, i) => unit.orderMove(places[start + i].x, places[start + i].y))
                 start = end
             }
         }
@@ -357,27 +377,53 @@ export class GameController{
         )
     }
 
+    /** Why a faction cannot have a building with its feet on (x, y), whatever it costs: the ground is taken, none of its
+     * finished buildings is near (fences do not count), or one of another player is too near. A fish hut may stand on the
+     * shore farther away, where one can walk from a castle of its owner. */
+    private siteProblem(type: PlaceableBuildingType, x: number, y: number, factionId: number): "PLACE" | "FAR" | "SHORE" | "ENEMY_NEAR" | undefined {
+        if (!this.canPlace(PLACEABLE_BUILDINGS[type], x, y)) return "PLACE"
+        const { gameMap } = this.scene as GameScene
+        const onShore = type === "FISH_HUT" && gameMap.nearestStand(x, y, "water", SHORE_DISTANCE) !== undefined
+        let nearOwn = false
+        for (const faction of (this.scene as GameScene).gamePhysics.factions) {
+            if (!faction) continue
+            for (const object of faction.buildings.getChildren()) {
+                const building = object as Building
+                if (!building.active) continue
+                const distance = Phaser.Math.Distance.Between(x, y, building.x, building.y)
+                if (faction.factionId !== factionId) {
+                    if (distance < ENEMY_BUILD_DISTANCE) return "ENEMY_NEAR"
+                } else if (distance <= BUILD_RANGE && building.isBuilt() && !(building instanceof WoodenFence)) nearOwn = true
+                else if (onShore && distance <= SHORE_BUILD_RANGE && building.isBuilt() && building instanceof Castle
+                    && gameMap.canReach(building.x, building.y + building.getHeight() / 2, x, y, "land")) nearOwn = true
+            }
+        }
+        if (nearOwn) return undefined
+        return type === "FISH_HUT" ? "SHORE" : "FAR"
+    }
+
     /** Places the chosen building with its feet on (x, y), if the ground is free and the faction can pay. */
     private tryPlaceBuilding(x: number, y: number){
         const type = this.selectedBuilding
         if (!type) return
         const gameScene = this.scene as GameScene
         if (!gameScene.gameMap || !gameScene.gameState) return
-        const config = PLACEABLE_BUILDINGS[type]
-        if (!this.canPlace(config, x, y)) return
+        if (this.siteProblem(type, x, y, gameScene.gameState.factionId)) return
         // Online the order is played by every page at the same step (see OnlineGame), which checks again.
         if (gameScene.online) return gameScene.online.build(type, x, y)
         this.placeBuilding(type, x, y, gameScene.gameState.factionId)
     }
 
     /** Builds `type` with its feet on (x, y) for a faction, if the ground is free and it can pay: "OK", or
-     * why not. Online it runs as code of that faction (its gameState). */
+     * why not. The building then takes its time until it is finished. */
     placeBuilding(type: PlaceableBuildingType, x: number, y: number, factionId: number): string {
         const gameScene = this.scene as GameScene
         const config = PLACEABLE_BUILDINGS[type]
         if (!config) return "CANT_BUILD"
-        if (!gameScene.gameMap || !this.canPlace(config, x, y)) return "PLACE"
-        const gameState = gameScene.gameState
+        const gameState = gameScene.gameStateOf(factionId)
+        if (!gameScene.gameMap || !gameState) return "PLACE"
+        const problem = this.siteProblem(type, x, y, factionId)
+        if (problem) return problem
         const missing = gameState.canBuild(config.properties)
         if (missing !== "OK") return missing
 
@@ -392,7 +438,7 @@ export class GameController{
             altitudeLevel,
             factionId,
             getFactionBuildingColor(factionId)
-        )
+        ).startConstruction(config.properties.BUILD_TIME)
         // The new building blocks paths at once, not at the next periodic sync.
         gameScene.gameMap.syncObstacles(gameScene.time.now, true)
         return "OK"
@@ -404,10 +450,11 @@ export class GameController{
         const gameScene = this.scene as GameScene
         if (!gameScene.gameMap || !gameScene.gameState) return
         const config = PLACEABLE_BUILDINGS[type]
-        const affordable = gameScene.gameState.canBuild(config.properties) === "OK"
-        const ok = affordable && this.canPlace(config, pointer.worldX, pointer.worldY)
+        const missing = gameScene.gameState.canBuild(config.properties)
+        const problem = this.siteProblem(type, pointer.worldX, pointer.worldY, gameScene.gameState.factionId)
+            ?? (missing === "OK" ? undefined : missing)
         const area = this.buildingGround(config, pointer.worldX, pointer.worldY)
-        const color = ok ? 0x54d46a : 0xd45454
+        const color = problem ? 0xd45454 : 0x54d46a
         const graphics = this.placementPreview ?? this.scene.add.graphics().setDepth(BOX_SELECT_DEPTH)
         this.placementPreview = graphics
         graphics.clear().setVisible(true)
@@ -415,24 +462,34 @@ export class GameController{
         graphics.fillRect(area.left, area.top, area.width, area.height)
         graphics.lineStyle(2 / this.scene.cameras.main.zoom, color, 0.95)
         graphics.strokeRect(area.left, area.top, area.width, area.height)
+        this.placementReason ??= this.scene.add.text(0, 0, "", {
+            fontFamily: '"Segoe UI", Arial, sans-serif', fontSize: "15px", color: "#ffd9d0",
+            backgroundColor: "#241a14dd", padding: { x: 6, y: 3 }
+        }).setOrigin(0.5, 1).setDepth(BOX_SELECT_DEPTH)
+        this.placementReason.setText(problem ? REFUSALS[problem] : "").setVisible(problem !== undefined)
+            .setPosition(area.left + area.width / 2, area.top - 4).setScale(1 / this.scene.cameras.main.zoom)
     }
 
     private hidePlacementPreview(){
         this.placementPreview?.setVisible(false)
+        this.placementReason?.setVisible(false)
     }
 
     private destroyPlacementPreview(){
         this.placementPreview?.destroy()
-        this.placementPreview = undefined
+        this.placementReason?.destroy()
+        this.placementPreview = this.placementReason = undefined
     }
 
     // ---------------------------------------------------------------- left click on an entity
     /**
-     * With units selected, a left click targets another entity while retaining the selection.
-     * A click on another own unit changes selection. With nothing selected, a double click
-     * shows the HP bar and the info panel.
+     * With units selected, a left click on another entity is an order for those that can do something with it (see
+     * unitsFor), and they stay selected. Otherwise a click on an own unit selects it. A double click shows the HP bar
+     * and the info panel.
      */
     private clickEntity(entity: Entity){
+        // Who is on a boat goes with it: a click on them is one on the boat.
+        if (entity instanceof Unit) entity = entity.getBoat() ?? entity
         const now = this.scene.time.now
         const doubleClick = this.lastClick?.entity === entity && now - this.lastClick.time <= DOUBLE_CLICK_MS
         if (doubleClick) {
@@ -444,37 +501,39 @@ export class GameController{
 
         const selected = this.activeSelection()
         const gameScene = this.scene as GameScene
-        if (entity instanceof Unit && entity.factionId === gameScene.gameState.factionId) {
-            if (!selected.includes(entity)) this.setSelection([entity])
-            this.hideEntityDetails()
-            return
-        }
-        if (selected.length > 0) {
-            for (const unit of selected) unit.onClick(entity)
-            this.showCommandClick(entity.x, entity.y)
-            // Never use an ability on a unit that is part of the selection. Online the order is played by
-            // every page at the same step (see OnlineGame).
-            const online = (this.scene as GameScene).online
-            if (!(entity instanceof Unit && selected.includes(entity))) {
-                if (online) online.target(selected, entity)
-                else for (const unit of selected) unit.onClick(entity)
-            }
-            this.cancelSelection()
-            this.hideEntityDetails()
-            return
-        }
-
+        const ordered = this.unitsFor(entity, selected, gameScene.gameState.factionId)
         this.hideEntityDetails()
+        if (ordered.length === 0) {
+            if (entity instanceof Unit && entity.factionId === gameScene.gameState.factionId && !selected.includes(entity))
+                this.setSelection([entity])
+            return
+        }
+        this.showCommandClick(entity.x, entity.y)
+        // Online the order is played by every page at the same step (see OnlineGame).
+        if (gameScene.online) gameScene.online.target(ordered, entity)
+        else for (const unit of ordered) unit.orderTarget(entity)
+    }
+
+    /** The selected units that a click on the entity is an order for: all of them for what is not their own; of the own
+     * side, those that get on a boat or on a tower, and healers for a wounded unit. */
+    private unitsFor(entity: Entity, selected: Unit[], factionId: number): Unit[] {
+        if (entity instanceof Building && entity.factionId === factionId)
+            return entity instanceof RangedBuilding ? selected.filter(unit => unit instanceof RangedUnit) : []
+        if (!(entity instanceof Unit) || entity.factionId !== factionId) return selected
+        const boarding = selected.filter(unit => unit.canBoard(entity))
+        if (boarding.length > 0) return boarding
+        const heals = !entity.isFullHp() && !selected.includes(entity) && selected.every(unit => unit.isHealer())
+        return heals ? selected : []
     }
 
     // ---------------------------------------------------------------- selection helpers
     private activeSelection(): Unit[] {
-        this.selectedUnits = this.selectedUnits.filter(unit => unit.active)
+        this.selectedUnits = this.selectedUnits.filter(unit => unit.active && !unit.getBoat())
         return this.selectedUnits
     }
 
     private setSelection(units: Unit[]){
-        this.selectedUnits = units.filter(unit => unit.active)
+        this.selectedUnits = units.filter(unit => unit.active && !unit.getBoat())
         this.focus = this.selectedUnits[this.selectedUnits.length - 1]
     }
 

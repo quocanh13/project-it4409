@@ -85,6 +85,12 @@ export class Tree extends Resource{
         this.setTexture(spritesheet.key)
         this.setSize(spritesheet.size.width, spritesheet.size.height)
         this.setScale(spritesheet.scale)
+        // Something was built here meanwhile: it stays a stump until that is gone.
+        if((this.scene as GameScene).gameMap.isUnderBuilding(this)){
+            this.stump()
+            this.restoreLater()
+            return
+        }
         this.idle()
         this.active = true
         this.hp = this.checkpoint = TREE_PROPERTY[this.variant].MAX_HP
@@ -109,6 +115,9 @@ export class Tree extends Resource{
         this.stump()
         this.active = false
         this.hpBar.destroy()
+        this.restoreLater()
+    }
+    private restoreLater(): void {
         setTimeout(()=>{this.restore()}, deterministicInt(3*60*1000, 5*60*1000, `tree:${this.x}:${this.y}`))
     }
 }

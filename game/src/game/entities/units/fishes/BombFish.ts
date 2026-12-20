@@ -13,7 +13,7 @@ export class BombFish extends RangedUnit {
     protected hp = BOMB_FISH_PROPERTIES.MAX_HP
     formationTier = BOMB_FISH_PROPERTIES.FORMATION_TIER
     getUnitType(){ return "BOMB_FISH" as const }
-    getMovementLayer() { return "water" as const }
+    getMovementLayer() { return "amphibious" as const }
 
     constructor(
         scene: Phaser.Scene,

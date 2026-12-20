@@ -7,7 +7,7 @@ import { HOUSE2_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
-import { GameScene } from '../../scenes/GameScene';
+import type { Capacity, GameState } from '../../scenes/GameState';
 import { Pawn } from '../units/soldiers/Pawn';
 
 
@@ -23,7 +23,6 @@ export class House2 extends Building {
         color: BuildingColor
     ) {
         super(scene, x, y, altitudeLevel, factionId)
-        ;(scene as GameScene).gameState.houseCapacity.max += this.getCapacity()
         this.color = color
         this.init()
     }
@@ -62,9 +61,7 @@ export class House2 extends Building {
         if(unitType !== "PAWN") throw new Error("Invalid Unit Type")
         return new Pawn(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
     }
-    protected releaseCapacity(): void {
-        const gameState = (this.scene as GameScene).gameState
-        gameState.houseCapacity.max -= this.getCapacity()
-        gameState.logGameState()
+    protected getCapacityPool(state: GameState): Capacity {
+        return state.houseCapacity
     }
 }

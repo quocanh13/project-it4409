@@ -7,7 +7,7 @@ import { ARCHERY_HP_BAR } from '../../ui/hp_bar/config/buildings';
 import { SpritesheetConfig } from '../../types/configs';
 import { UnitType } from '../../types/units';
 import { Unit } from '../units/Unit';
-import { GameScene } from '../../scenes/GameScene';
+import type { Capacity, GameState } from '../../scenes/GameState';
 import { Archer } from '../units/soldiers/Archer';
 import { Gnoll } from '../units/elves/Gnoll';
 import { ProjectileHexShaman } from '../units/elves/ProjectileHexShaman';
@@ -24,8 +24,6 @@ export class Archery extends Building {
         color: BuildingColor
     ) {
         super(scene, x, y, altitudeLevel, factionId)
-        const gameScene = this.scene as GameScene
-        gameScene.gameState.archeryCapacity.max += ARCHERY_PROPERTIES.CAPACITY
         this.color = color
         this.init()
     }
@@ -66,9 +64,7 @@ export class Archery extends Building {
         if(unitType === "PROJECTILE_HEX_SHAMAN") return new ProjectileHexShaman(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }
-    protected releaseCapacity(): void {
-        const gameState = (this.scene as GameScene).gameState
-        gameState.archeryCapacity.max -= this.getCapacity()
-        gameState.logGameState()
+    protected getCapacityPool(state: GameState): Capacity {
+        return state.archeryCapacity
     }
 }

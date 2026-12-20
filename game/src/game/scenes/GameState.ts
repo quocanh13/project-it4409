@@ -4,10 +4,11 @@ import { ResourceType } from "../types/resources";
 import { Resource } from "../entities/resources/Resource";
 import { UnitType } from "../types/units";
 import { UNIT_PROPERTIES } from "../configs/properties/units";
+import { START_RESOURCES } from "../configs/game";
 import { BuildingProperty } from "../types/buildings";
 import type { TrainingAvailability } from "../ui/EntityInfo";
 
-interface Capacity{
+export interface Capacity{
     max: number,
     current: number
 }
@@ -49,21 +50,21 @@ export class GameState{
         "PROJECTILE_HEX_SHAMAN": this.archeryCapacity,
         "SPELL_HEX_SHAMAN": this.monasteryCapacity,
         "TROLL": this.goblinHutCapacity,
-        "SKULL": this.goblinHutCapacity
+        "SKULL": this.goblinHutCapacity,
+        "BOAT": this.fishHutCapacity
     }
 
     constructor(
         _scene: Phaser.Scene,
         public factionId: number,
         public castle: Castle,
-        public gold: number = 100,
-        public wood: number = 100,
-        public meat: number = 100,
+        public gold: number = START_RESOURCES.GOLD,
+        public wood: number = START_RESOURCES.WOOD,
+        public meat: number = START_RESOURCES.MEAT,
     ){
     }
 
     addResource(type: ResourceType | typeof Resource, quantity: number){
-        console.log(this.gold, this.wood, this.meat)
         if(type == "GOLD") return this.gold += quantity
         if(type == "SHEEP") return this.meat += quantity
         if(type == "PIG") return this.meat += quantity
@@ -92,21 +93,23 @@ export class GameState{
         this.meat -= properties.MEAT
         this.gold -= properties.GOLD
         this.wood -= properties.WOOD
-        this.logGameState()
     }
 
+    /** Pays for a unit; only call it after canSpawn returned "OK". The unit takes its capacity when it is made. */
     reserveUnit(unitType: UnitType){
         const unitProperties = UNIT_PROPERTIES[unitType]
         this.meat -= unitProperties.MEAT
         this.gold -= unitProperties.GOLD
         this.wood -= unitProperties.WOOD
-        this.CAPACITY_MAP[unitType].current += unitProperties.CAPACITY
-        this.logGameState()
+    }
+
+    /** Every unit takes capacity from when it is made until it is gone, those of the start of a match too. */
+    takeCapacity(unitType: UnitType){
+        this.CAPACITY_MAP[unitType].current += UNIT_PROPERTIES[unitType].CAPACITY
     }
 
     returnCapacity(unitType: UnitType){
         this.CAPACITY_MAP[unitType].current -= UNIT_PROPERTIES[unitType].CAPACITY
-        this.logGameState()
     }
 
     getTrainingAvailability(unitType: UnitType): TrainingAvailability {
@@ -115,20 +118,5 @@ export class GameState{
             capacity: { used: capacity.current, max: capacity.max },
             resources: { wood: this.wood, gold: this.gold, meat: this.meat }
         }
-    }
-
-    public logGameState(){
-        console.log("------------Game State------------------")
-        console.log("Gold : " + this.gold)
-        console.log("Wood : " + this.wood)
-        console.log("Meat : " + this.meat)
-        console.log("Archery : " + this.archeryCapacity.current + "/" + this.archeryCapacity.max)
-        console.log("Barrack : " + this.barrackCapacity.current + "/" + this.barrackCapacity.max)
-        console.log("Monastery : " + this.monasteryCapacity.current + "/" + this.monasteryCapacity.max)
-        console.log("House : " + this.houseCapacity.current + "/" + this.houseCapacity.max)
-        console.log("Cave : " + this.caveCapacity.current + "/" + this.caveCapacity.max)
-        console.log("Goblin Hut : " + this.goblinHutCapacity.current + "/" + this.goblinHutCapacity.max)
-        console.log("Fish Hut : " + this.fishHutCapacity.current + "/" + this.fishHutCapacity.max)
-        console.log("----------------------------------------")
     }
 }

@@ -48,12 +48,13 @@ export class BuildingFade {
                 this.faded.delete(building)
                 continue
             }
-            const target = hiding.has(building) ? FADED : 1
+            const full = building.getFullAlpha()
+            const target = hiding.has(building) ? FADED : full
             const alpha = target < building.alpha
                 ? Math.max(target, building.alpha - step)
                 : Math.min(target, building.alpha + step)
             building.setAlpha(alpha)
-            if (alpha === 1) this.faded.delete(building)
+            if (alpha === full) this.faded.delete(building)
         }
     }
 

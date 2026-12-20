@@ -7,18 +7,20 @@ import { CAVE_HP_BAR } from "../../ui/hp_bar/config/buildings"
 import { SpritesheetConfig } from "../../types/configs"
 import { UnitType } from "../../types/units"
 import { Unit } from "../units/Unit"
-import { GameScene } from "../../scenes/GameScene"
+import type { Capacity, GameState } from "../../scenes/GameState"
 import { Bear } from "../units/animals/Bear"
 import { Lizard } from "../units/animals/Lizard"
 import { Snake } from "../units/animals/Snake"
 import { Spider } from "../units/animals/Spider"
 import { Turtle } from "../units/animals/Turtle"
 import { Panda } from "../units/animals/Panda"
+import { Bat } from "../units/enemies/Bat"
+import { Bee } from "../units/enemies/Bee"
+import { Imp } from "../units/enemies/Imp"
 
 export class Cave extends Building {
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number) {
         super(scene, x, y, altitudeLevel, factionId)
-        ;(scene as GameScene).gameState.caveCapacity.max += this.getCapacity()
         this.init()
     }
 
@@ -64,11 +66,12 @@ export class Cave extends Building {
         if(unitType === "SPIDER") return new Spider(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "TURTLE") return new Turtle(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         if(unitType === "PANDA") return new Panda(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "BAT") return new Bat(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "BEE") return new Bee(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
+        if(unitType === "IMP") return new Imp(this.scene, this.x, this.y, this.altitudeLevel, this.factionId)
         throw new Error("Invalid Unit Type")
     }
-    protected releaseCapacity(): void {
-        const gameState = (this.scene as GameScene).gameState
-        gameState.caveCapacity.max -= this.getCapacity()
-        gameState.logGameState()
+    protected getCapacityPool(state: GameState): Capacity {
+        return state.caveCapacity
     }
 }

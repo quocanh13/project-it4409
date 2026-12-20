@@ -24,7 +24,7 @@ export abstract class RangedBuilding extends Building{
     }
 
     getOnRangedBuilding(): OnRangedBuildingPostion | undefined {
-        if(this.availablePositions.length == 0) return undefined
+        if(!this.isBuilt() || this.availablePositions.length == 0) return undefined
         const position = this.availablePositions[this.availablePositions.length - 1]
         this.availablePositions = this.availablePositions.slice(0, -1)
         return position

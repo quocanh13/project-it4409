@@ -3,17 +3,24 @@ import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
-import { DEPTH, FINDING_TARGET_RANGE } from "../../configs/game"
-import { DeathState, IdleState, MoveState, OnBoatState, UnitState } from "./states/UnitState"
+import { AGGRO_RANGE, DEPTH, FINDING_TARGET_RANGE, LEASH, NEUTRAL_AGGRO_RANGE } from "../../configs/game"
+import { ApproachingTargetState, BoardState, DeathState, IdleState, MoveState, OnBoatState, UnitState, UseAbilityState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import type { MovementLayer } from "../../types/maps"
-import { Boat } from "../Boat"
+import type { Boat } from "../Boat"
+
+/** An idle unit this near (px) to its post stays where it is. */
+const AT_POST = 40
 
 export abstract class Unit extends CombatEntity{
     public unitState!: UnitState
     protected canCallForHelp = true
+    /** The scene's time (ms) from which the unit may use its ability again. */
+    private abilityReadyAt = 0
+    /** Where the unit stood when it left its place on its own (to attack, to help): it comes back here. */
+    private guardPost?: { x: number, y: number }
 
     protected useAbilityCompleCallback?: (
         animation: Phaser.Animations.Animation,
@@ -72,6 +79,7 @@ export abstract class Unit extends CombatEntity{
         this.setScale(spritesheet.scale)
         this.setCollideWorldBounds(true);
         ;(this.body as Phaser.Physics.Arcade.Body).updateBounds()
+        gameScene.gameStateOf(this.factionId)?.takeCapacity(this.getUnitType())
         this.playIdle()
     }
     /** Sets the velocity towards a point, without touching the animation. */
@@ -95,7 +103,25 @@ export abstract class Unit extends CombatEntity{
     isValidTarget(target?: Entity): boolean{
         if(!target || !target.active) return false
         if(!(target instanceof Unit) && !(target instanceof Building)) return false
-        return true
+        return !(target instanceof Unit && target.getBoat())
+    }
+    /** Units that heal, and do not fight. */
+    isHealer(): boolean {
+        return false
+    }
+    /** Distance (px) between the bodies of the unit and the target; 0 when they touch. */
+    gapTo(target: Entity): number {
+        const a = this.body!, b = target.body!
+        return Math.hypot(
+            Math.max(0, b.x - (a.x + a.width), a.x - (b.x + b.width)),
+            Math.max(0, b.y - (a.y + a.height), a.y - (b.y + b.height))
+        )
+    }
+    /** Whether the unit can use its ability on the target from where it stands, or finds a way to it. */
+    canGetTo(target: Entity): boolean {
+        if(this.isTargetInRange(target)) return true
+        const layer = this.getMovementLayer()
+        return !layer || (this.scene as GameScene).gameMap.canReach(this.x, this.y, target.x, target.y, layer)
     }
     // A unit standing on a ranged building has to be attacked through that building
     isOnRangedBuilding(): boolean{
@@ -109,6 +135,15 @@ export abstract class Unit extends CombatEntity{
         if(!this.isValidTarget(target)) return false
         if(!this.isTargetInRange(target)) return false
         return true
+    }
+    /** The unit has just used its ability: it rests for its delay, after the `rest` (ms) of the animation. It is kept
+     * on the unit, not in its state, so that a new order does not skip it. */
+    startAbilityCooldown(rest = 0){
+        this.abilityReadyAt = this.scene.time.now + rest + this.getUseAbilityDelay()
+    }
+    /** How long (ms) the unit still has to wait before it may use its ability again. */
+    getAbilityCooldown(): number {
+        return Math.max(0, this.abilityReadyAt - this.scene.time.now)
     }
     getFindTargetRange(): number{
         return FINDING_TARGET_RANGE + this.getUseAbilityRange()
@@ -179,16 +214,85 @@ export abstract class Unit extends CombatEntity{
     }
 
     public onClick(target: Entity): void {
-        console.log(target)
-        if(target instanceof Boat)
-            this.changeToOnBoatState(target)
-        else {
-            this.changeToUseAbilityState(target, true, true)
-        }
+        if(target instanceof CombatEntity) this.changeToUseAbilityState(target, true, true)
     }
+
+    // ---------------------------------------------------------------- orders of the player
+    /** Orders of the player come through orderMove and orderTarget: after them the unit has no post to go back to. A
+     * unit on a boat goes where the boat goes. */
+    orderMove(x: number, y: number): void {
+        if(this.getBoat()) return
+        this.changeToMoveSate(x, y)
+        this.guardPost = undefined
+    }
+    orderTarget(target: Entity): void {
+        if(this.getBoat()) return
+        if(this.canBoard(target)) this.changeState(new BoardState(this, target as Boat))
+        else this.onClick(target)
+        this.guardPost = undefined
+    }
+    /** Whether the target is a boat that the unit may get on. Flying units cross the water on their own. */
+    canBoard(target: Entity): boolean {
+        return target instanceof Unit && target.getUnitType() === "BOAT" && this.getUnitType() !== "BOAT"
+            && this.isAlly(target) && this.getMovementLayer() !== undefined
+    }
+    /** The boat the unit is on, if any. */
+    getBoat(): Boat | undefined {
+        return this.unitState instanceof OnBoatState ? this.unitState.boat : undefined
+    }
+
+    // ---------------------------------------------------------------- on its own
+    /** Whether the unit leaves its place on its own to fight or heal, and comes back to it. */
+    protected isGuard(): boolean {
+        return true
+    }
+    /** Called now and then while the unit is idle: it attacks an enemy that has come near (healers: heals an ally),
+     * or goes back to where it stood before it did. */
+    lookAround(): void {
+        if(!this.isGuard()) return
+        const target = this.findNearby()
+        if(target) return this.changeToUseAbilityState(target, true, this.isHealer())
+        this.returnToPost()
+    }
+    /** The nearest enemy that is near (healers: wounded ally) and that the unit can get to. The animals that belong to
+     * nobody are left alone: they attack who comes close to them. */
+    protected findNearby(): Unit | undefined {
+        const range = Math.max(this.factionId === 0 ? NEUTRAL_AGGRO_RANGE : AGGRO_RANGE, this.getUseAbilityRange())
+        let best: Unit | undefined
+        let least = range
+        for(const faction of (this.scene as GameScene).gamePhysics.factions){
+            if(!faction || (faction.factionId === this.factionId) !== this.isHealer()) continue
+            if(faction.factionId === 0 && !this.isHealer()) continue
+            for(const object of faction.units.getChildren()){
+                const unit = object as Unit
+                if(unit === this || !this.isValidTarget(unit) || unit.isOnRangedBuilding()) continue
+                const distance = Phaser.Math.Distance.Between(this.x, this.y, unit.x, unit.y)
+                if(distance >= least || !this.isTargetInRange(unit, range) || !this.canGetTo(unit)) continue
+                best = unit
+                least = distance
+            }
+        }
+        return best
+    }
+    private returnToPost(): void {
+        const post = this.guardPost
+        if(!post) return
+        if(Phaser.Math.Distance.Between(this.x, this.y, post.x, post.y) <= AT_POST){
+            this.guardPost = undefined
+            return
+        }
+        this.changeToMoveSate(post.x, post.y, () => {
+            this.guardPost = undefined
+            this.changeToIdleState()
+        })
+    }
+
     update(){
         super.update()
         if (this.networkControlled) return
+        // It does not let itself be drawn away.
+        if(this.guardPost && this.unitState instanceof ApproachingTargetState &&
+            Phaser.Math.Distance.Between(this.x, this.y, this.guardPost.x, this.guardPost.y) > LEASH) this.returnToPost()
         this.unitState.update()
     }
     destroy(fromScene?: boolean){
@@ -196,12 +300,14 @@ export abstract class Unit extends CombatEntity{
         this.hpBar?.destroy()
         this.active = false
         const gameScene = this.scene as GameScene
-        if (this.factionId === gameScene.gameState.factionId)
-            gameScene.gameState.returnCapacity(this.getUnitType())
+        gameScene.gameStateOf(this.factionId)?.returnCapacity(this.getUnitType())
         super.destroy(fromScene)
     }
     changeState(unitState: UnitState){
         if(!this.active) return
+        if(this.unitState instanceof IdleState && this.isGuard() &&
+            (unitState instanceof UseAbilityState || unitState instanceof ApproachingTargetState))
+            this.guardPost ??= { x: this.x, y: this.y }
         this.unitState.exit()
         this.unitState = unitState
         this.unitState.enter()
@@ -211,10 +317,6 @@ export abstract class Unit extends CombatEntity{
     }
     changeToMoveSate(x: number, y: number, onMoveComplete: (()=> void) | undefined = undefined){
         this.changeState(new MoveState(this, x, y, onMoveComplete))
-    }
-    changeToOnBoatState(boat: Boat){
-        const newState = new OnBoatState(this, boat)
-        this.changeState(newState)
     }
     changeToDeathState(){
         const unitState = new DeathState(this)

@@ -42,11 +42,21 @@ export interface SpawnUnitData extends UnitInfoData {
     id: string
     capacity: number
     cost: Resources
+    trainSeconds: number
 }
 
 export interface TrainingAvailability {
     capacity: { used: number, max: number }
     resources: Resources
+    /** Why the building takes no orders now, whatever it costs. */
+    blocked?: string
+}
+
+/** The unit a building trains now: its name, how far it is (percent), and how many wait behind it. */
+export interface TrainingProgress {
+    name: string
+    percent: number
+    waiting: number
 }
 
 export interface BuildingTrainingData {
@@ -141,14 +151,17 @@ function stats(fields: readonly (readonly [label: string, value: string])[]): HT
 }
 
 /** live: the meter shows the shown unit's own HP (not a unit type offered for training). */
-function unitStats(unit: UnitInfoData, capacity?: number, live = false): HTMLElement {
+function unitStats(unit: UnitInfoData, trained?: SpawnUnitData, live = false): HTMLElement {
     const fields = [
         ['Sát thương', numeric.format(unit.damage)],
         ['Tốc độ', `${numeric.format(unit.speed)} px/s`],
         ['Tầm đánh', `${numeric.format(unit.attackRange)} px`],
         ['Độ trễ tấn công', `${numeric.format(unit.attackDelayMs)} ms`]
     ] as [string, string][]
-    if (capacity !== undefined) fields.push(['Sức chứa cần', numeric.format(capacity)])
+    if (trained) fields.push(
+        ['Sức chứa cần', numeric.format(trained.capacity)],
+        ['Huấn luyện trong', `${numeric.format(trained.trainSeconds)} giây`]
+    )
     const body = node('div', 'entity-info-body')
     body.append(meter('HP', unit.health.current, unit.health.max, '', live ? 'hp' : undefined), stats(fields))
     return body
@@ -187,9 +200,9 @@ function trainingCosts(cost: Resources): HTMLUListElement {
 
 function trainingShortages(unit: SpawnUnitData, state: TrainingAvailability): string[] {
     const free = Math.max(0, state.capacity.max - state.capacity.used)
-    const missing = unit.capacity > free
-        ? [`Thiếu sức chứa (${numeric.format(free)} còn trống, cần ${numeric.format(unit.capacity)})`]
-        : []
+    const missing = state.blocked ? [state.blocked] : []
+    if (unit.capacity > free)
+        missing.push(`Thiếu sức chứa (${numeric.format(free)} còn trống, cần ${numeric.format(unit.capacity)})`)
     for (const { key, name } of resourceEntries) {
         const difference = unit.cost[key] - state.resources[key]
         if (difference > 0) missing.push(`Thiếu ${numeric.format(difference)} ${name.toLocaleLowerCase('vi-VN')}`)
@@ -211,7 +224,13 @@ function createTrainingPane(data: BuildingTrainingData) {
     button.type = 'button'
     const action = node('div', 'entity-info-training-action')
     action.append(status, button)
-    pane.append(choices, details, capacity, action)
+    const queue = node('div', 'entity-info-queue')
+    queue.hidden = true
+    const queueText = node('span')
+    const queueBar = node('progress')
+    queueBar.max = 100
+    queue.append(queueText, queueBar)
+    pane.append(choices, details, capacity, queue, action)
 
     let selected = data.units[0]
     let availability = data.availability
@@ -238,6 +257,14 @@ function createTrainingPane(data: BuildingTrainingData) {
         renderAvailability(state)
     }
 
+    function showProgress(progress?: TrainingProgress): void {
+        queue.hidden = !progress
+        if (!progress) return
+        queueText.textContent = `Đang huấn luyện ${progress.name}${progress.waiting ? ` · ${progress.waiting} chờ` : ''}`
+        queueBar.value = progress.percent
+        queueBar.setAttribute('aria-label', queueText.textContent)
+    }
+
     function renderAvailability(state: TrainingAvailability): void {
         availability = state
         capacity.textContent = `Sức chứa đang dùng ${numeric.format(state.capacity.used)} / ${numeric.format(state.capacity.max)}`
@@ -255,7 +282,7 @@ function createTrainingPane(data: BuildingTrainingData) {
 
     function showSelection(): void {
         for (const { unit, choice } of unitButtons) choice.setAttribute('aria-pressed', String(unit === selected))
-        details.replaceChildren(unitStats(selected, selected.capacity), trainingCosts(selected.cost))
+        details.replaceChildren(unitStats(selected, selected), trainingCosts(selected.cost))
         button.setAttribute('aria-label', `Huấn luyện ${selected.name}`)
         updateAvailability(availability)
     }
@@ -264,17 +291,18 @@ function createTrainingPane(data: BuildingTrainingData) {
         if (trainingShortages(selected, availability).length) return
         const result = data.onSpawn(selected.id)
         updateAvailability(result.availability, result.success
-            ? `Đã yêu cầu huấn luyện ${selected.name}.`
+            ? `Đã xếp ${selected.name} vào hàng huấn luyện.`
             : `Chưa thể huấn luyện ${selected.name}.`)
     })
     showSelection()
-    return { pane, updateAvailability, refreshAvailability }
+    return { pane, updateAvailability, refreshAvailability, showProgress }
 }
 
 export function createBuildingInfo(data: BuildingInfoData): {
     element: HTMLElement,
     updateTrainingAvailability?: (state: TrainingAvailability) => void,
-    refreshTrainingAvailability?: (state: TrainingAvailability) => void
+    refreshTrainingAvailability?: (state: TrainingAvailability) => void,
+    showTrainingProgress?: (progress?: TrainingProgress) => void
 } {
     const element = shell('Công trình', data)
     const details = node('div', 'entity-info-body')
@@ -327,6 +355,7 @@ export function createBuildingInfo(data: BuildingInfoData): {
     return {
         element,
         updateTrainingAvailability: training.updateAvailability,
-        refreshTrainingAvailability: training.refreshAvailability
+        refreshTrainingAvailability: training.refreshAvailability,
+        showTrainingProgress: training.showProgress
     }
 }
