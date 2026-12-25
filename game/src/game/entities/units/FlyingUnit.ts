@@ -14,8 +14,15 @@ export abstract class FlyingUnit extends MeleeUnit{
         return undefined
     }
 
-    protected canAttackAtAltitude(target: Entity): boolean{
-        return target.altitudeLevel <= this.altitudeLevel
+    /** It attacks at any height: its own altitudeLevel is that of the ground below it (GameMap.syncAltitudes), often
+     * lower than that of a target at the edge of a plateau. */
+    protected canAttackAtAltitude(_target: Entity): boolean{
+        return true
+    }
+
+    /** It comes from above, so it reaches the roof of a building. */
+    protected getTopOf(target: Entity): number {
+        return target.body!.y
     }
 
     canCounter(attacker: Unit): boolean {

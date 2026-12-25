@@ -153,7 +153,8 @@ export class GameMap {
             if (!faction) continue
             for (const object of faction.buildings.getChildren()) {
                 const building = object as Building
-                follow(building, building.x, building.y)
+                // On its ground, which is all of one height (see canPlaceObject): its centre may lie over the terrain behind it.
+                follow(building, building.x, building.y + building.getHeight() * 0.3)
             }
             for (const object of faction.units.getChildren()) {
                 const unit = object as Unit

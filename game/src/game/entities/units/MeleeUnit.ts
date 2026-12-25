@@ -54,13 +54,14 @@ export abstract class MeleeUnit extends Unit{
             this.destroy()
             return true
         }
-        if(!this.canCounter(attacker)) return false
+        if(!this.canCounter(attacker) || this.isFollowingAttackOrder()) return false
         if(attacker instanceof RangedUnit && attacker.unitState instanceof OnRangedBuildingUseAbilityState){
             if(this.unitState instanceof UseAbilityState){
                 const target = this.unitState.getTarget()
                 if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
-                    if(attacker.unitState.rangedBuilding.formationTier < target.formationTier)
-                        this.changeToUseAbilityState(attacker.unitState.rangedBuilding)
+                    const building = attacker.unitState.rangedBuilding
+                    if(building.formationTier < target.formationTier && this.canGetTo(building))
+                        this.changeToUseAbilityState(building, true)
                 }
             }
             else this.changeToUseAbilityState(attacker.unitState.rangedBuilding, true)
@@ -68,8 +69,8 @@ export abstract class MeleeUnit extends Unit{
         }
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
-            if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
-                this.changeToUseAbilityState(attacker)
+            if(target instanceof CombatEntity && attacker.formationTier < target.formationTier && this.canGetTo(attacker)){
+                this.changeToUseAbilityState(attacker, true)
             }
         } else this.changeToUseAbilityState(attacker, true)
         return false 
@@ -77,6 +78,7 @@ export abstract class MeleeUnit extends Unit{
     canHelp(_ally: CombatEntity, enemy: Unit): boolean {
         if(!enemy.isOnRangedBuilding() && !this.canGetTo(enemy)) return false
         if(this.unitState instanceof IdleState) return true
+        if(this.isFollowingAttackOrder()) return false
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(!(target instanceof CombatEntity)) return false
