@@ -1,5 +1,7 @@
 import * as Phaser from "phaser"
+import { CombatEntity } from "../entities/CombatEntity"
 import { Unit } from "../entities/units/Unit"
+import { ApproachingTargetState, UseAbilityState } from "../entities/units/states/UnitState"
 import { GameMap } from "../terrains/GameMap"
 
 /** Share of the overlap between two units resolved in one frame: below 1 so crowds settle smoothly. */
@@ -8,6 +10,8 @@ const STIFFNESS = 0.5
 const MAX_SHOVE_SPEED = 240
 /** How strongly a walking unit steps aside, as a share of the overlap, to get round a unit in its way. */
 const SIDESTEP = 0.6
+/** How near units that fight the same enemy may stand, as a share of the usual distance: more of them reach it. */
+const FIGHTING_ROOM = 0.8
 
 interface Shove {
     index: number
@@ -30,6 +34,7 @@ interface Shove {
  * (circles of Unit.getCollisionRadius()) are pushed apart: the lighter unit moves more (Unit.getCollisionWeight:
  * an idle unit makes way for a walking one, a fighting unit holds its ground), and a walking unit steps
  * aside round a unit in front of it, so two units meeting head-on pass each other instead of locking.
+ * Units of one side that fight the same enemy may stand closer (FIGHTING_ROOM), or those behind would not reach it.
  * A push never moves a unit onto water, a cliff, a stair or an object (GameMap.canShove), so pathfinding
  * stays valid.
  */
@@ -143,7 +148,9 @@ export class UnitCollision {
         let nx = b.x - a.x
         let ny = b.y - a.y
         const distance = Math.hypot(nx, ny)
-        const overlap = a.radius + b.radius - distance
+        const reach = a.radius + b.radius
+        if (distance >= reach) return
+        const overlap = reach * this.roomBetween(a.unit, b.unit) - distance
         if (overlap <= 0) return
         if (distance > 1e-6) {
             nx /= distance
@@ -163,6 +170,20 @@ export class UnitCollision {
         b.dy += ny * push * (1 - shareA)
         this.sidestep(a, nx, ny, overlap)
         this.sidestep(b, -nx, -ny, overlap)
+    }
+
+    /** The share of the usual distance that two units keep. */
+    private roomBetween(a: Unit, b: Unit): number {
+        if (a.factionId !== b.factionId) return 1
+        const target = this.enemyOf(a)
+        return target && target === this.enemyOf(b) ? FIGHTING_ROOM : 1
+    }
+
+    /** The enemy that a unit attacks, or is on its way to attack. */
+    private enemyOf({ unitState, factionId }: Unit): CombatEntity | undefined {
+        if (!(unitState instanceof UseAbilityState) && !(unitState instanceof ApproachingTargetState)) return undefined
+        const target = unitState.getTarget()
+        return target instanceof CombatEntity && target.factionId !== factionId ? target : undefined
     }
 
     /** A walking unit with another unit ahead of it (towards nx, ny) steps to the side the other is not on. */

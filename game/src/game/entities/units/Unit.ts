@@ -4,6 +4,7 @@ import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
 import { AGGRO_RANGE, DEPTH, FINDING_TARGET_RANGE, LEASH, NEUTRAL_AGGRO_RANGE } from "../../configs/game"
+import { BUILDING_GROUND_FOOTPRINT } from "../../configs/buildable"
 import { ApproachingTargetState, BoardState, DeathState, IdleState, MoveState, OnBoatState, UnitState, UseAbilityState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
 import { CombatEntity } from "../CombatEntity"
@@ -21,6 +22,8 @@ export abstract class Unit extends CombatEntity{
     private abilityReadyAt = 0
     /** Where the unit stood when it left its place on its own (to attack, to help): it comes back here. */
     private guardPost?: { x: number, y: number }
+    /** The target the player told the unit to attack: it keeps to it until that is done or a new order comes. */
+    private orderedTarget?: Entity
 
     protected useAbilityCompleCallback?: (
         animation: Phaser.Animations.Animation,
@@ -109,13 +112,19 @@ export abstract class Unit extends CombatEntity{
     isHealer(): boolean {
         return false
     }
-    /** Distance (px) between the bodies of the unit and the target; 0 when they touch. */
+    /** Distance (px) between the bodies of the unit and the target; 0 when they touch. Of a building only the part that
+     * stands on the ground counts: units walk behind its roof, far from its walls. */
     gapTo(target: Entity): number {
-        const a = this.body!, b = target.body!
+        const a = this.body!, b = target.body!, top = this.getTopOf(target)
         return Math.hypot(
             Math.max(0, b.x - (a.x + a.width), a.x - (b.x + b.width)),
-            Math.max(0, b.y - (a.y + a.height), a.y - (b.y + b.height))
+            Math.max(0, top - (a.y + a.height), a.y - (b.y + b.height))
         )
+    }
+    /** Where the part of the target that the unit can reach begins. */
+    protected getTopOf(target: Entity): number {
+        const { y, height } = target.body!
+        return target instanceof Building ? y + height * (1 - BUILDING_GROUND_FOOTPRINT.height) : y
     }
     /** Whether the unit can use its ability on the target from where it stands, or finds a way to it. */
     canGetTo(target: Entity): boolean {
@@ -224,12 +233,27 @@ export abstract class Unit extends CombatEntity{
         if(this.getBoat()) return
         this.changeToMoveSate(x, y)
         this.guardPost = undefined
+        this.orderedTarget = undefined
     }
-    orderTarget(target: Entity): void {
+    /** `hold`: the unit keeps to the target even when somebody else hits it (see isFollowingAttackOrder). */
+    orderTarget(target: Entity, hold = true): void {
         if(this.getBoat()) return
         if(this.canBoard(target)) this.changeState(new BoardState(this, target as Boat))
         else this.onClick(target)
         this.guardPost = undefined
+        // Not `target` itself: a melee unit sent at someone on a tower attacks the tower.
+        this.orderedTarget = hold ? this.getAttackTarget() : undefined
+    }
+    /** What the unit attacks, or is on its way to attack. */
+    private getAttackTarget(): Entity | undefined {
+        const state = this.unitState
+        return state instanceof UseAbilityState || state instanceof ApproachingTargetState ? state.getTarget() : undefined
+    }
+    /** Whether the unit is busy with the target it was ordered to attack. It then does not turn to who hits it, nor to
+     * who hits an ally. Targets it chose on its own do not count, nor does one that it cannot get to. */
+    protected isFollowingAttackOrder(): boolean {
+        const target = this.orderedTarget
+        return target !== undefined && this.getAttackTarget() === target && this.canGetTo(target)
     }
     /** Whether the target is a boat that the unit may get on. Flying units cross the water on their own. */
     canBoard(target: Entity): boolean {
@@ -308,6 +332,7 @@ export abstract class Unit extends CombatEntity{
         if(this.unitState instanceof IdleState && this.isGuard() &&
             (unitState instanceof UseAbilityState || unitState instanceof ApproachingTargetState))
             this.guardPost ??= { x: this.x, y: this.y }
+        if(unitState instanceof IdleState) this.orderedTarget = undefined
         this.unitState.exit()
         this.unitState = unitState
         this.unitState.enter()
