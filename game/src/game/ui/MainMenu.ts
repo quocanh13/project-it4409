@@ -1,3 +1,4 @@
+import './frames.css'
 import './main-menu.css'
 import { MAP_NAMES } from '../configs/maps'
 import { DEFAULT_MAP, fillMapSelect } from './mapOptions'

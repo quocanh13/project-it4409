@@ -1,0 +1,54 @@
+/* The backgrounds of the panels and the buttons on them, all from the UI assets. The frames are packed from the loose
+ * pieces of the sheets by tools/build_ui_frames.py: the slices here are the sizes of its corner pieces.
+ * The image is drawn wider than the border, so a panel's content may lie on the inner part of the corners. */
+
+/* The wood table: the panels of the battle. */
+.game-hud-state, .game-hud-buildings, .game-panel, .replay-controls {
+    border: 13px solid transparent;
+    border-bottom-width: 19px;
+    border-image: url("/assets/ui/frames/wood_9slides.png") 85 84 103 84 fill / 42px 42px 51px round;
+    color: #fff3da;
+    text-shadow: 0 1px 2px #2b1410, 0 0 2px #2b1410;
+}
+
+/* The dark paper with a gold line: the panels with much to read. */
+.entity-info, .main-menu-card, .match-lobby-card, .history-card, .auth-dialog, .match-result-card {
+    border: 12px solid transparent;
+    border-image: url("/assets/ui/frames/special_paper_9slides.png") 44 55 43 55 fill / 44px 55px 43px round;
+}
+
+.game-hud button, .game-panel button, .replay-button, .match-result-button {
+    --button-sprite: url("/assets/ui/buttons/button_blue_9slides.png");
+    appearance: none;
+    padding: 2px 5px;
+    border: 6px solid transparent;
+    border-image: var(--button-sprite) 48 fill / 9px;
+    background: none;
+    color: #172c2e;
+    font: 700 12px/1.25 "Segoe UI", Arial, sans-serif;
+    text-shadow: none;
+    text-decoration: none;
+    cursor: pointer;
+}
+:is(.game-hud button, .game-panel button, .replay-button, .match-result-button):not(:disabled):hover {
+    --button-sprite: url("/assets/ui/buttons/button_hover_9slides.png");
+}
+:is(.game-hud button, .game-panel button, .replay-button, .match-result-button):not(:disabled):active,
+.game-hud button[aria-pressed="true"], .replay-button[aria-pressed="true"] {
+    --button-sprite: url("/assets/ui/buttons/button_blue_9slides_pressed.png");
+}
+/* The one that is on: the pressed picture alone is easy to miss. */
+.game-hud button[aria-pressed="true"], .replay-button[aria-pressed="true"] {
+    outline: 2px solid #ffe08a;
+    outline-offset: -1px;
+    border-radius: 6px;
+}
+.game-hud button:disabled {
+    --button-sprite: url("/assets/ui/buttons/button_disable_9slides.png");
+    color: #4a3728;
+    cursor: not-allowed;
+}
+:is(.game-hud button, .game-panel button, .replay-button, .match-result-button):focus-visible {
+    outline: 2px solid #fff1c4;
+    outline-offset: 2px;
+}

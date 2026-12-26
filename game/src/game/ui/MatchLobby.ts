@@ -1,3 +1,4 @@
+import './frames.css'
 import './lobby.css'
 import { element } from './dom'
 import { fillMapSelect, mapLabel } from './mapOptions'

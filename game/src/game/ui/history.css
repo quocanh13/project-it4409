@@ -1,20 +1,15 @@
-/* The match history (HistoryPage.ts): the menu's wood card (main-menu.css), over the same water. */
+/* The match history (HistoryPage.ts): the menu's paper card (main-menu.css), over the same water. */
 .history, .history * { box-sizing: border-box; }
 .history [hidden] { display: none !important; }
 .history :where(h1, p, dl, dd, ol, ul) { margin: 0; padding: 0; }
 .history {
-    --text: #f8eed9; --muted: #d5ba91; --line: #d7ad6940; --gold: #e3b354;
+    --text: #f8eed9; --muted: #ecd9b6; --line: #d7ad6940; --gold: #e3b354;
     position: fixed; inset: 0; overflow-y: auto; padding: 24px 16px;
     background: url("/assets/terrain/tileset/water_background_color.png") center / 64px;
     color: var(--text); font: clamp(14px, min(1.15vw, 1.85vh), 21px)/1.5 "Segoe UI", Arial, sans-serif;
 }
 .history-card {
-    width: min(52em, 100%); margin: 0 auto; padding: 1.6em 1.85em 1.45em;
-    border: 1px solid #b08450; border-radius: 10px;
-    background:
-        linear-gradient(160deg, #3c2719f2, #1d1511f8),
-        url("/assets/ui elements/ui elements/wood table/woodtable_slots.png") center / 160px;
-    box-shadow: 0 0 0 2px #2b1d16, 0 18px 40px #0008;
+    width: min(52em, 100%); margin: 0 auto; padding: 1em 1.3em .9em;
 }
 .history-header { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding-bottom: .9em; border-bottom: 1px solid var(--line); }
 .history-title { font: 800 1.9em/1.15 "Segoe UI", Arial, sans-serif; text-shadow: 0 2px 0 #0008; }

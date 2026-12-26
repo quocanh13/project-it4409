@@ -1,3 +1,4 @@
+import './frames.css'
 import './auth.css'
 import { ApiError, api, errorText, type User } from '../network/api'
 import { element } from './dom'

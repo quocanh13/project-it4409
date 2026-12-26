@@ -1,13 +1,10 @@
-/* The login / register dialog (AuthDialog.ts): the wood panel of the menu. */
+/* The login / register dialog (AuthDialog.ts): the paper panel of the menu. */
 .auth-dialog, .auth-dialog * { box-sizing: border-box; }
 .auth-dialog [hidden] { display: none !important; }
 .auth-dialog {
     width: min(26em, calc(100vw - 32px));
-    padding: 1.5em 1.75em;
-    border: 1px solid #b08450;
-    border-radius: 10px;
-    background: linear-gradient(160deg, #3c2719, #1d1511);
-    box-shadow: 0 0 0 2px #2b1d16, 0 18px 40px #000a;
+    padding: 1em 1.2em;
+    background: none;
     color: #f8eed9;
     font: clamp(14px, min(1.15vw, 1.85vh), 20px)/1.5 "Segoe UI", Arial, sans-serif;
 }
@@ -16,13 +13,13 @@
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; margin-bottom: 1em; }
 .auth-tab {
     min-height: 2.4em; border: 1px solid #b0845090; border-radius: 5px; background: transparent;
-    color: #d5ba91; font: inherit; font-weight: 650; cursor: pointer;
+    color: #ecd9b6; font: inherit; font-weight: 650; cursor: pointer;
 }
 .auth-tab[aria-selected="true"] { background: #60462d; color: #f8eed9; border-color: #b08450; }
 .auth-form { display: flex; flex-direction: column; gap: .75em; }
 .auth-field { display: grid; gap: .35em; }
 .auth-label-wrap { display: grid; gap: .25em; }
-.auth-label { color: #d5ba91; font-size: .85em; font-weight: 650; }
+.auth-label { color: #ecd9b6; font-size: .85em; font-weight: 650; }
 .auth-input {
     min-height: 2.8em; padding: .4em .7em; border: 1px solid #b0845090; border-radius: 5px;
     background: #1f1814; color: #f8eed9; font: inherit;

@@ -70,7 +70,7 @@ export class Minimap {
         this.canvas.style.cssText = "display:block;cursor:pointer;touch-action:none"
         this.paintTerrain(data)
 
-        this.panel = createPanel("right:10px;bottom:calc(10px + var(--bottom-bar, 0px));padding:4px")
+        this.panel = createPanel("right:10px;bottom:calc(10px + var(--bottom-bar, 0px))")
         this.panel.id = "minimap"
         this.panel.appendChild(this.canvas)
         this.setEnlarged(false)

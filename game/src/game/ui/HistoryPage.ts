@@ -1,3 +1,4 @@
+import './frames.css'
 import './history.css'
 import { ApiError, api, errorText, type MatchSummary, type Stats } from '../network/api'
 import { openAuthDialog } from './AuthDialog'

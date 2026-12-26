@@ -1,3 +1,4 @@
+import './frames.css'
 import './entity-info.css'
 
 export interface Resources {

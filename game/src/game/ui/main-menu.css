@@ -1,11 +1,11 @@
-/* The main menu (MainMenu.ts): one wood card on an island drawn from the game's sprites (menuScene.ts). */
+/* The main menu (MainMenu.ts): one paper card on an island drawn from the game's sprites (menuScene.ts). */
 .main-menu, .main-menu * { box-sizing: border-box; }
 .main-menu [hidden] { display: none !important; }
 .main-menu :where(h1, p) { margin: 0; }
 
 .main-menu {
     --menu-text: #f8eed9;
-    --menu-muted: #d5ba91;
+    --menu-muted: #ecd9b6;
     --menu-line: #d7ad6940;
     --menu-gold: #e3b354;
     position: fixed;
@@ -35,13 +35,7 @@
     flex-direction: column;
     gap: .8em;
     width: min(27em, 100%);
-    padding: 1.6em 1.85em 1.45em;
-    border: 1px solid #b08450;
-    border-radius: 10px;
-    background:
-        linear-gradient(160deg, #3c2719f2, #1d1511f8),
-        url("/assets/ui elements/ui elements/wood table/woodtable_slots.png") center / 160px;
-    box-shadow: 0 0 0 2px #2b1d16, 0 18px 40px #0008;
+    padding: 1em 1.3em .9em;
 }
 
 .main-menu-header {
@@ -126,7 +120,7 @@
 .main-menu :focus-visible { outline: 2px solid #f8eed9; outline-offset: 2px; }
 .main-menu-account {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .2em .9em;
-    margin: -.4em 0 .2em; color: #d5ba91; font-size: .85em;
+    margin: -.4em 0 .2em; color: #ecd9b6; font-size: .85em;
 }
 .main-menu-account[hidden] { display: none; }
 .main-menu-account-error { flex-basis: 100%; text-align: left; }

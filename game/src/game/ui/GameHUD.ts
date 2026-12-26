@@ -4,6 +4,7 @@ import {
     PLACEABLE_BUILDING_TYPES,
     PlaceableBuildingType
 } from '../configs/buildable'
+import './frames.css'
 import './game-hud.css'
 import { resourceEntries } from './assets'
 

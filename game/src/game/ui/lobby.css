@@ -1,11 +1,11 @@
-/* The online lobby (MatchLobby.ts): the same wood panel as the entity panel, over the map. */
+/* The online lobby (MatchLobby.ts): the same paper panel as the entity panel, over the map. */
 .match-lobby, .match-lobby * { box-sizing: border-box; }
 .match-lobby [hidden] { display: none !important; }
 .match-lobby :where(h1, p, ol) { margin: 0; }
 
 .match-lobby {
     --lobby-text: #f8eed9;
-    --lobby-muted: #d5ba91;
+    --lobby-muted: #ecd9b6;
     --lobby-line: #d7ad6940;
     --lobby-gold: #e3b354;
     position: fixed;
@@ -22,13 +22,7 @@
 
 .match-lobby-card {
     width: min(640px, 100%);
-    padding: 24px;
-    border: 1px solid #b08450;
-    border-radius: 10px;
-    background:
-        linear-gradient(160deg, #3c2719f0, #1d1511f7),
-        url("/assets/ui elements/ui elements/wood table/woodtable_slots.png") center / 160px;
-    box-shadow: 0 0 0 2px #2b1d16, 0 20px 50px #0009;
+    padding: 14px;
 }
 
 .match-lobby-header {

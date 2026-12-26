@@ -1,3 +1,4 @@
+import './frames.css'
 import './replay.css'
 import { element, formatDuration } from './dom'
 import { TURNS_PER_S, type ReplaySource } from '../network/ReplaySource'

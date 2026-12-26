@@ -18,7 +18,7 @@ export function createMapMenu(
         const others = names.filter(name => name !== current)
         window.location.search = `?map=${others[Math.floor(Math.random() * others.length)] ?? names[0]}`
     }
-    const menu = createPanel("left:10px;top:10px;padding:6px 10px;max-width:430px;line-height:1.5")
+    const menu = createPanel("left:10px;top:10px;padding:2px 5px;max-width:450px;line-height:1.5")
     const debug = new URLSearchParams(window.location.search).has("debug")
     const row = () => {
         const element = document.createElement("div")
@@ -29,7 +29,6 @@ export function createMapMenu(
     const button = (parent: HTMLElement, label: string, onClick: () => void) => {
         const element = document.createElement("button")
         element.textContent = label
-        element.style.cssText = "font:12px monospace;cursor:pointer;padding:2px 7px"
         // Keeping the focus off the button, so that Space does not press it.
         element.onmousedown = event => event.preventDefault()
         element.onclick = onClick

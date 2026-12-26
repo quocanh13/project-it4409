@@ -7,16 +7,10 @@
 
 .entity-info {
     --panel-text: #f8eed9;
-    --panel-muted: #d5ba91;
+    --panel-muted: #ecd9b6;
     --panel-line: #d7ad6940;
     min-width: 0;
     overflow: hidden;
-    border: 1px solid #b08450;
-    border-radius: 7px;
-    background:
-        linear-gradient(160deg, #3c2719db, #1d1511ed),
-        url("/assets/ui elements/ui elements/wood table/woodtable_slots.png") center / 160px;
-    box-shadow: 0 0 0 2px #2b1d16, 0 6px 18px #17241665;
     color: var(--panel-text);
     font: 0.875rem/1.5 "Segoe UI", Arial, sans-serif;
 }
