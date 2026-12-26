@@ -84,7 +84,7 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, classes?: string, t
     return element
 }
 
-function portrait(source: string, frameSize?: FrameSize): HTMLElement {
+export function portrait(source: string, frameSize?: FrameSize): HTMLElement {
     const art = node('span', 'entity-info-portrait')
     const image = node('img')
     image.src = source

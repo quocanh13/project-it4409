@@ -1,4 +1,5 @@
 import { CALL_FOR_HELP_DELAY } from "../../configs/game";
+import { deterministicInt } from "../../utils/random";
 import { CombatEntity } from "../CombatEntity";
 import { Entity } from "../Entity";
 import { Building } from "../buildings/Building";
@@ -9,8 +10,8 @@ import { Unit } from "./Unit";
 
 /** How far (px) the unit may be off its place's y (getPlaceY) and still stand beside it. */
 const BESIDE_TOLERANCE = 4
-/** How far below the centre of a building, tree or gold a unit stands beside it, as a share of its height. */
-export const PLACE_BELOW_CENTRE = 0.2
+/** How far from the centre of its target a unit stands beside it at most, as a share of the target's height. */
+export const PLACE_OFF_CENTRE = 0.2
 
 export abstract class MeleeUnit extends Unit{
     /** A melee unit on the ground does not reach flying units: only ranged and other flying units hit them. */
@@ -42,10 +43,15 @@ export abstract class MeleeUnit extends Unit{
         return this.gapTo(target) <= (range || this.getUseAbilityRange())
     }
 
-    /** The y of the unit's place beside a target: that of another unit, or lower than the centre of a building, nearer
-     * to the ground it stands on. */
+    /** The y of the unit's place beside a target: at random up to PLACE_OFF_CENTRE above or below the centre of another
+     * unit, or only below that of a building, nearer to the ground it stands on. It is always the same for the same
+     * two, so the unit does not change its mind on the way, and every page of an online match gets the same. */
     getPlaceY(target: Entity): number {
-        return target instanceof Building ? target.y + target.getHeight() * PLACE_BELOW_CENTRE : target.y
+        const [low, high] = this.networkId < target.networkId ? [this, target] : [target, this]
+        const share = deterministicInt(-1000, 1000, `place:${low.networkId}:${high.networkId}`) / 1000 * PLACE_OFF_CENTRE
+        // Two units that go for each other: as far as one wants to be above, the other wants to be below.
+        const offset = target instanceof Building ? Math.abs(share) : this === low ? share : -share
+        return target.y + target.getHeight() * offset
     }
 
     /** Whether the unit stands where it attacks the target from: beside it, at getPlaceY() and with less than its

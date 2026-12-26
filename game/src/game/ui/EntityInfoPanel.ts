@@ -41,7 +41,7 @@ const AVATAR_BASE = import.meta.env.BASE_URL + "assets/ui elements/ui elements/h
 const ENEMY_AVATAR_BASE = import.meta.env.BASE_URL + "assets/enemy/enemy avatars/"
 const ENEMY_SPRITE_BASE = import.meta.env.BASE_URL + "assets/enemy/enemies/"
 
-const UNIT_META: Record<UnitType, { name: string, icon?: string, iconFrameSize?: number }> = {
+export const UNIT_META: Record<UnitType, { name: string, icon?: string, iconFrameSize?: number }> = {
     WARRIOR: { name: "Bộ binh", icon: AVATAR_BASE + "avatars_01.png" },
     LANCER: { name: "Lính giáo", icon: AVATAR_BASE + "avatars_02.png" },
     ARCHER: { name: "Cung thủ", icon: AVATAR_BASE + "avatars_03.png" },

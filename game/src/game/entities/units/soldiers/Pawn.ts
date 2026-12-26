@@ -3,7 +3,7 @@ import { PawnColor } from '../../../types/units';
 import { PAWN_ANIMATIONS } from '../../../configs/animations/units/pawn';
 import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/soldiers/pawn';
 import { PAWN_PROPERTIES } from '../../../configs/properties/units';
-import { MeleeUnit, PLACE_BELOW_CENTRE } from '../MeleeUnit';
+import { MeleeUnit, PLACE_OFF_CENTRE } from '../MeleeUnit';
 import { Entity } from '../../Entity';
 import { Resource } from '../../resources/Resource';
 import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
@@ -217,9 +217,9 @@ export class Pawn extends MeleeUnit {
         if(target instanceof Resource) this.changeToUseAbilityState(target)
     }
 
-    /** Trees and gold are worked on lower than their centre, nearer to the ground they stand on. */
+    /** Trees and gold are worked on lower than their centre, nearer to the ground they stand on, animals at its height. */
     getPlaceY(target: Entity): number {
-        return target instanceof Tree || target instanceof Gold ? target.y + target.getHeight() * PLACE_BELOW_CENTRE : super.getPlaceY(target)
+        return target instanceof Tree || target instanceof Gold ? target.y + target.getHeight() * PLACE_OFF_CENTRE : target.y
     }
 
     /** `isInPlace`: see MeleeUnit. A pawn always goes to its place beside the resource first. */

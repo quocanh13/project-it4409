@@ -3,7 +3,7 @@
  * The image is drawn wider than the border, so a panel's content may lie on the inner part of the corners. */
 
 /* The wood table: the panels of the battle. */
-.game-hud-state, .game-hud-buildings, .game-panel, .replay-controls {
+.game-hud-state, .game-hud-buildings, .game-hud-unit-types, .game-panel, .replay-controls {
     border: 13px solid transparent;
     border-bottom-width: 19px;
     border-image: url("/assets/ui/frames/wood_9slides.png") 85 84 103 84 fill / 42px 42px 51px round;

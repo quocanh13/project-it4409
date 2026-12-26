@@ -1,4 +1,6 @@
 import type { GameState } from '../scenes/GameState'
+import type { Unit } from '../entities/units/Unit'
+import type { UnitType } from '../types/units'
 import {
     PLACEABLE_BUILDINGS,
     PLACEABLE_BUILDING_TYPES,
@@ -7,16 +9,21 @@ import {
 import './frames.css'
 import './game-hud.css'
 import { resourceEntries } from './assets'
+import { collapsibleHeader } from './dom'
+import { UnitTypeTabs } from './UnitTypeTabs'
 
-/** Screen-space controls: the state of the faction and the buildings that can be placed. */
+/** Screen-space controls: the state of the faction and the buildings that can be placed, and
+ * the types of units that can be selected. */
 export class GameHUD {
     private root = document.createElement('div')
     private resources = document.createElement('div')
     private capacities = document.createElement('div')
     private buildingButtons = new Map<PlaceableBuildingType, HTMLButtonElement>()
     private resourceValues = new Map<string, HTMLElement>()
+    private unitTypes: UnitTypeTabs
 
-    constructor(onSelectBuilding: (type: PlaceableBuildingType) => void, onShowUnits: (onTop: boolean) => void) {
+    constructor(onSelectBuilding: (type: PlaceableBuildingType) => void, onShowUnits: (onTop: boolean) => void,
+        onToggleUnitType: (type: UnitType) => void) {
         this.root.className = 'game-hud'
         this.root.dataset.gameUi = ''
 
@@ -41,18 +48,6 @@ export class GameHUD {
         const buildingPanel = document.createElement('aside')
         buildingPanel.className = 'game-hud-buildings'
         buildingPanel.setAttribute('aria-label', 'Chọn công trình để xây')
-        const heading = document.createElement('h2')
-        heading.textContent = 'Xây công trình'
-        const toggle = document.createElement('button')
-        toggle.type = 'button'
-        toggle.className = 'game-hud-build-toggle'
-        toggle.textContent = 'Thu gọn'
-        toggle.setAttribute('aria-expanded', 'true')
-        toggle.addEventListener('click', () => {
-            const collapsed = buildingPanel.classList.toggle('is-collapsed')
-            toggle.textContent = collapsed ? 'Mở' : 'Thu gọn'
-            toggle.setAttribute('aria-expanded', String(!collapsed))
-        })
         const list = document.createElement('div')
         list.className = 'game-hud-building-list'
         for (const type of PLACEABLE_BUILDING_TYPES) {
@@ -80,10 +75,7 @@ export class GameHUD {
             list.append(button)
             this.buildingButtons.set(type, button)
         }
-        const header = document.createElement('div')
-        header.className = 'game-hud-build-header'
-        header.append(heading, toggle)
-        buildingPanel.append(header, list)
+        buildingPanel.append(collapsibleHeader(buildingPanel, 'Xây công trình'), list)
 
         const showUnit = document.createElement('button')
         showUnit.type = 'button'
@@ -97,7 +89,8 @@ export class GameHUD {
             onShowUnits(onTop)
         })
 
-        this.root.append(state, buildingPanel, showUnit)
+        this.unitTypes = new UnitTypeTabs(onToggleUnitType)
+        this.root.append(state, buildingPanel, showUnit, this.unitTypes.root)
         ;(document.getElementById('app') ?? document.body).append(this.root)
     }
 
@@ -107,7 +100,9 @@ export class GameHUD {
             button.setAttribute('aria-pressed', String(buttonType === type))
     }
 
-    update(gameState: GameState): void {
+    /** `units`: those the player can select, `selected`: those that are. */
+    update(gameState: GameState, units: readonly Unit[], selected: readonly Unit[]): void {
+        this.unitTypes.update(units, selected)
         for (const key of ['wood', 'gold', 'meat'] as const) {
             const value = String(gameState[key])
             const element = this.resourceValues.get(key)

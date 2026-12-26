@@ -154,6 +154,44 @@ const tests = {
         const normal = shots(false), again = shots(true)
         return { ok: normal > 2 && Math.abs(again - normal) <= 1 && unit.isOnRangedBuilding(), normal, again }
     },
+    'archers get on a tower wherever it stands on the grid, as many as it holds': async () => {
+        const { scene, map } = T, castle = T.castle(1), at = T.open(castle, 6), failed = []
+        T.rich(); T.clear()
+        let tried = 0
+        for (const type of ['TOWER', 'PIRATE_TOWER']) {
+            const site = T.site(type, castle)
+            scene.gameController.placeBuilding(type, site.x, site.y, 1)
+            const built = T.buildings(1).at(-1), Tower = built.constructor
+            built.destroy()
+            for (const [ox, oy] of [[0, 0], [8, 4], [16, 8], [24, 12], [4, 16], [12, 20], [20, 24], [28, 28]]) {
+                const tower = new Tower(scene, at.x + ox, at.y + oy, 0, 1, 'BLUE')
+                const start = map.nearestStand(tower.x + 40, tower.y + tower.getHeight() / 2 + 60, 'land', 300)
+                const archers = Array.from({ length: 5 }, (_, i) => new T.classes.ARCHER(scene, start.x + i * 4, start.y, 0, 1, 'BLUE'))
+                T.run(0.05)
+                archers.forEach(unit => unit.orderTarget(tower))
+                T.run(9)
+                const on = archers.filter(unit => unit.isOnRangedBuilding() && unit.onRangedBuildingPostion)
+                const rest = archers.filter(unit => !on.includes(unit)).map(T.stateOf)
+                // They shoot from up there and stay on it.
+                const enemy = new T.classes.WARRIOR(scene, tower.x + 180, tower.y + 60, 0, 2, 'RED'), hp = enemy.getHp()
+                enemy.update = () => {}
+                T.run(3)
+                const isHit = enemy.getHp() < hp && on.every(unit => unit.isOnRangedBuilding())
+                if (enemy.active) enemy.destroy()
+                T.run(0.1)
+                // One of them gets off again, and its place is free.
+                on[0]?.orderMove(start.x, start.y)
+                T.run(3)
+                const isOff = on[0] && !on[0].isOnRangedBuilding() && Math.hypot(on[0].x - start.x, on[0].y - start.y) < 10 && tower.canGetOnTower()
+                if (on.length !== 4 || rest[0] !== 'IdleState' || !isHit || !isOff) failed.push([type, ox, oy, on.length, rest, isHit, isOff])
+                tried++
+                tower.destroy()
+                archers.forEach(unit => unit.active && unit.destroy())
+                T.run(0.05)
+            }
+        }
+        return { ok: failed.length === 0, tried, failed }
+    },
     'a player with a second castle plays on when the first falls': async () => {
         const { PLACEABLE_BUILDINGS } = await import('/src/game/configs/buildable.ts')
         const { scene, state } = T, first = T.castle(1), pawn = T.units(1).find(unit => unit.getUnitType() === 'PAWN')
@@ -399,8 +437,8 @@ const tests = {
         }
         return { ok: Object.values(results).every(count => count >= 10), ...results }
     },
-    'a melee unit attacks a building from beside it, below its centre': async () => {
-        const { scene } = T, results = {}, failed = []
+    'a melee unit attacks a building from beside it, at random up to 0.2 of its height below its centre': async () => {
+        const { scene } = T, results = {}, failed = [], shares = []
         for (const building of [...T.buildings(1)]) {
             const name = building.constructor.name.replace(/^_/, ''), tally = results[name] = { beside: 0, otherwise: 0 }
             building.takeDamage = () => false
@@ -416,16 +454,18 @@ const tests = {
                 T.run(15, () => {
                     if (found) return
                     if (T.stateOf(unit) === 'MeleeApproachingTargetState') hasPlace = unit.unitState.hasPlace
-                    else found = { state: T.stateOf(unit), x: Math.round(unit.x - building.x), off: Math.round(unit.y - building.y - 0.2 * building.getHeight()) }
+                    else found = { state: T.stateOf(unit), x: Math.round(unit.x - building.x), off: Math.round(unit.y - unit.getPlaceY(building)), share: (unit.getPlaceY(building) - building.y) / building.getHeight() }
                 })
                 const attacks = found?.state === 'MeleeUseAbilityState' && unit.isTargetInRange(building)
-                const beside = attacks && unit.isInAttackPlace(building) && Math.abs(found.off) <= 4 && Math.abs(found.x) > building.getWidth() / 2
+                const beside = attacks && unit.isInAttackPlace(building) && Math.abs(found.off) <= 4 && found.share >= 0 && found.share <= 0.2 && Math.abs(found.x) > building.getWidth() / 2
+                if (found) shares.push(found.share)
                 if (beside) tally.beside++
                 else if (attacks && !hasPlace) tally.otherwise++
                 else failed.push([name, type, dx, dy, hasPlace, found ?? T.stateOf(unit)])
             }
         }
-        return { ok: failed.length === 0 && results.Castle.beside > 0, failed, ...results }
+        const isSpread = Math.min(...shares) < 0.04 && Math.max(...shares) > 0.16
+        return { ok: failed.length === 0 && results.Castle.beside > 0 && isSpread, isSpread, failed, ...results }
     },
     'a pawn finds the nearest resource on the whole map, and runs home when it is hit': async () => {
         const { scene } = T, pawn = T.units(1).find(unit => unit.getUnitType() === 'PAWN'), castle = T.castle(1)
@@ -453,14 +493,15 @@ const tests = {
         return { ok: isNearest && beyond > 800 && last === next && /^Pawn/.test(working) && from > 450 && closest < 250 && /^Pawn/.test(T.stateOf(pawn)),
             distance, beyond, isNearest, goesOn: last === next, working, from: Math.round(from), closest: Math.round(closest), after: T.stateOf(pawn) }
     },
-    'a melee unit attacks another unit from beside it, at the same height': async () => {
+    'a melee unit attacks another unit from beside it, at random up to 0.2 of its height above or below': async () => {
         const at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 5), results = {}
         const place = (unit, target) => {
             const a = unit.body, b = target.body
             return { side: unit.x < target.x ? 'left' : 'right', dy: Math.round(Math.abs(unit.y - target.y) * 10) / 10,
                 gap: Math.round((unit.x < target.x ? b.x - (a.x + a.width) : a.x - (b.x + b.width)) * 10) / 10 }
         }
-        const isBeside = (unit, { gap, dy }) => gap >= 0 && gap < unit.getUseAbilityRange() && dy <= 4
+        const shares = []
+        const isBeside = (unit, target, { gap, dy }) => gap >= 0 && gap < unit.getUseAbilityRange() && dy <= 0.2 * target.getHeight() + 4
         /** Until the unit attacks: where it stands then. `still`: the target neither moves nor hits back. */
         const attackFrom = (type, dx, dy, still = true) => {
             T.clear()
@@ -470,14 +511,15 @@ const tests = {
             T.run(0.1)
             unit.orderTarget(target)
             let found
-            T.run(10, () => { if (!found && T.stateOf(unit) === 'MeleeUseAbilityState') found = place(unit, target) })
+            T.run(10, () => { if (!found && T.stateOf(unit) === 'MeleeUseAbilityState') { found = place(unit, target); found.off = Math.abs(unit.y - unit.getPlaceY(target)) } })
             T.run(5)
-            return { ...found, ok: !!found && isBeside(unit, found) && target.hp < 1e6, hit: target.hp < 1e6, unit, target }
+            return { ...found, ok: !!found && isBeside(unit, target, found) && (!still || found.off <= 4) && target.hp < 1e6, hit: target.hp < 1e6, unit, target }
         }
         const show = ({ ok, side, gap, dy, hit }) => ({ ok, side, gap, dy, hit })
         for (const type of ['WARRIOR', 'LANCER', 'BEAR', 'TROLL', 'THIEF'])
             for (const [name, dx, dy, side] of [['left', -150, 60, 'left'], ['right', 150, -60, 'right'], ['above', -10, -150, 'left'], ['below', 10, 150, 'right'], ['on top', 5, 5, 'right']]) {
-                const result = show(attackFrom(type, dx, dy))
+                const attack = attackFrom(type, dx, dy), result = show(attack)
+                shares.push((attack.unit.getPlaceY(attack.target) - attack.target.y) / attack.target.getHeight())
                 results[`${type} ${name}`] = { ...result, ok: result.ok && result.side === side }
             }
         // Both go for each other; from the very same spot they take different sides.
@@ -491,7 +533,8 @@ const tests = {
         T.run(6)
         results.walker = { ok: walker.hp < 1e6, hit: walker.hp < 1e6 }
         const failed = Object.entries(results).filter(([, result]) => !result.ok)
-        return { ok: failed.length === 0, tried: Object.keys(results).length, failed, sample: results['WARRIOR above'], duel: results['duel same x'] }
+        const isSpread = Math.min(...shares) < -0.1 && Math.max(...shares) > 0.1 && shares.every(share => Math.abs(share) <= 0.2)
+        return { ok: failed.length === 0 && isSpread, isSpread, tried: Object.keys(results).length, failed, sample: results['WARRIOR above'], duel: results['duel same x'] }
     },
     'a melee unit takes the other side when something stands on its own': async () => {
         const { scene, map } = T, grid = map.layers.land.grid, size = map.cellSize, results = []
@@ -507,7 +550,7 @@ const tests = {
             T.run(0.1)
             unit.orderTarget(target)
             T.run(12)
-            results.push({ ok: target.hp < 1e6 && unit.x > target.x && Math.abs(unit.y - target.y) <= 4, x: Math.round(unit.x - target.x), y: Math.round(unit.y - target.y), hit: target.hp < 1e6 })
+            results.push({ ok: target.hp < 1e6 && unit.x > target.x && Math.abs(unit.y - unit.getPlaceY(target)) <= 4, x: Math.round(unit.x - target.x), y: Math.round(unit.y - target.y), hit: target.hp < 1e6 })
         }
         return { ok: results.length > 0 && results.every(result => result.ok), results }
     },
@@ -600,6 +643,35 @@ const tests = {
         const over = unit.depth > castle.depth
         button.click(); T.run(0.1)
         return { ok: under && over && unit.depth < castle.depth, under, over }
+    },
+    'a unit type button adds all units of its type, and takes them all out when some are selected': async () => {
+        const { scene, classes } = T, controller = scene.gameController, at = T.open(T.castle(1))
+        T.clear()
+        const make = (type, faction = 1) => new classes[type](scene, at.x, at.y, 0, faction, faction === 1 ? 'BLUE' : 'RED')
+        const warriors = [make('WARRIOR'), make('WARRIOR'), make('WARRIOR')], archers = [make('ARCHER'), make('ARCHER')]
+        make('WARRIOR', 2); make('PAWN', 2)
+        const button = type => document.querySelector(`.game-hud-unit-types [data-unit-type="${type}"]`)
+        const state = type => `${button(type).getAttribute('aria-pressed')} ${button(type).querySelector('strong').textContent}`
+        const is = (...units) => controller.selectedUnits.length === units.length && units.every(unit => controller.selectedUnits.includes(unit))
+        const click = type => { button(type).click(); controller.update() }
+        const steps = {}
+        controller.setSelection([archers[0]]); controller.update()
+        steps.off = state('WARRIOR') === 'false 0/3' && state('ARCHER') === 'true 1/2'
+        steps.enemyTypeHidden = button('PAWN').hidden && !button('WARRIOR').hidden
+        click('WARRIOR'); steps.added = is(archers[0], ...warriors) && state('WARRIOR') === 'true 3/3' && state('ARCHER') === 'true 1/2'
+        click('WARRIOR'); steps.removed = is(archers[0]) && state('WARRIOR') === 'false 0/3'
+        controller.setSelection([warriors[1], ...archers]); controller.update()
+        steps.onWithOne = state('WARRIOR') === 'true 1/3'
+        click('WARRIOR'); steps.oneRemoved = is(...archers)
+        controller.toggleBuildingSelection('TOWER'); click('ARCHER')
+        steps.buildingCancelled = controller.selectedBuilding === undefined && is(...archers)
+        archers.forEach(unit => unit.destroy()); controller.update()
+        steps.goneTypeHidden = button('ARCHER').hidden && is()
+        const toggle = document.querySelector('.game-hud-unit-types .game-hud-panel-toggle'), shown = () => button('WARRIOR').offsetParent !== null
+        click('WARRIOR'); toggle.click(); controller.update()
+        steps.folded = !shown() && toggle.offsetParent !== null && is(...warriors)
+        toggle.click(); steps.opened = shown() && is(...warriors)
+        return { ok: Object.values(steps).every(Boolean), ...steps }
     }
 }
 

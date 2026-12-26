@@ -17,6 +17,7 @@ import { Castle } from "../entities/buildings/Castle";
 import { RangedUnit } from "../entities/units/RangedUnit";
 import { REFUSALS } from "../configs/refusals";
 import { RIGHT_DRAG_DISTANCE } from "../camera/CameraController";
+import type { UnitType } from "../types/units";
 import type { GameScene } from "./GameScene";
 
 const ZOOM_STEP = 0.1
@@ -68,7 +69,8 @@ export class GameController{
     }
     private entityInfoPanel = new EntityInfoPanel()
     private hud = new GameHUD(type => this.toggleBuildingSelection(type),
-        onTop => { (this.scene as GameScene).unitsOnTop = onTop })
+        onTop => { (this.scene as GameScene).unitsOnTop = onTop },
+        type => this.toggleUnitType(type))
     private indicators: WorldIndicators
 
 
@@ -325,13 +327,8 @@ export class GameController{
         )
 
         // A new box selection replaces the old one. Only own units can be selected.
-        const gameScene = this.scene as GameScene
-        const faction = gameScene.gamePhysics.factions[gameScene.gameState.factionId]
-        const units = faction
-            ? (faction.units.getChildren() as Unit[]).filter(unit =>
-                unit.active && Phaser.Geom.Intersects.RectangleToRectangle(rectangle, unit.getBounds()))
-            : []
-        this.setSelection(units)
+        this.setSelection(this.selectableUnits().filter(unit =>
+            Phaser.Geom.Intersects.RectangleToRectangle(rectangle, unit.getBounds())))
     }
 
     private destroyBoxSelect(){
@@ -544,6 +541,24 @@ export class GameController{
         this.focus = this.selectedUnits[this.selectedUnits.length - 1]
     }
 
+    /** The player's own units, but those on a boat: they go where it goes. */
+    private selectableUnits(): Unit[] {
+        const { gamePhysics, gameState } = this.scene as GameScene
+        const units = gamePhysics.factions[gameState.factionId]?.units.getChildren() as Unit[] | undefined
+        return units?.filter(unit => unit.active && !unit.getBoat()) ?? []
+    }
+
+    /** The unit type buttons call this: with units of the type selected, even one, they all leave the selection;
+     * with none, all the player has join it. The units of other types stay as they are. */
+    private toggleUnitType(type: UnitType){
+        // The next click is for the units, not for a building.
+        this.cancelBuildingSelection()
+        const selected = this.activeSelection()
+        const others = selected.filter(unit => unit.getUnitType() !== type)
+        this.setSelection(others.length < selected.length ? others
+            : [...selected, ...this.selectableUnits().filter(unit => unit.getUnitType() === type)])
+    }
+
     private cancelSelection(){
         this.setSelection([])
     }
@@ -569,8 +584,9 @@ export class GameController{
     update(): void {
         const gameScene = this.scene as GameScene
         if (!gameScene.gameState) return
-        this.hud.update(gameScene.gameState)
-        this.indicators.update(gameScene.gamePhysics, this.activeSelection(), this.hpBarEntity)
+        const selected = this.activeSelection()
+        this.hud.update(gameScene.gameState, this.selectableUnits(), selected)
+        this.indicators.update(gameScene.gamePhysics, selected, this.hpBarEntity)
         this.entityInfoPanel.refresh()
     }
 

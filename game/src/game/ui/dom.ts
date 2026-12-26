@@ -6,6 +6,21 @@ export const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className
     return node
 }
 
+/** The top line of a HUD panel: its title and the button that folds the panel to this line, and opens it again. */
+export function collapsibleHeader(panel: HTMLElement, title: string): HTMLElement {
+    const header = element('div', 'game-hud-panel-header')
+    const toggle = element('button', 'game-hud-panel-toggle', 'Thu gọn')
+    toggle.type = 'button'
+    toggle.setAttribute('aria-expanded', 'true')
+    toggle.addEventListener('click', () => {
+        const collapsed = panel.classList.toggle('is-collapsed')
+        toggle.textContent = collapsed ? 'Mở' : 'Thu gọn'
+        toggle.setAttribute('aria-expanded', String(!collapsed))
+    })
+    header.append(element('h2', undefined, title), toggle)
+    return header
+}
+
 /** A room name nobody is likely to have: 6 letters and digits. */
 export function newRoomName(): string {
     const letters = 'abcdefghijkmnpqrstuvwxyz23456789'

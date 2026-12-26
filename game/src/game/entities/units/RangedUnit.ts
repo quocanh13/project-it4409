@@ -110,10 +110,11 @@ export abstract class RangedUnit extends Unit{
         ) return unitState
         return undefined
     }
-    changeToOnRangedBuildingState(building: RangedBuilding){
+    /** `hasArrived`: the unit has walked to the building, it gets on from where it is. */
+    changeToOnRangedBuildingState(building: RangedBuilding, hasArrived = false){
         if(building.factionId !== this.factionId) return
         if(!building.active) return this.changeToIdleState()
-        const onTowerState = new OnRangedBuildingState(this, building)
+        const onTowerState = new OnRangedBuildingState(this, building, hasArrived)
         const currentState = this.getCurrentBuildingState(building)
         if(!currentState) return this.changeState(onTowerState)
 

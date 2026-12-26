@@ -187,11 +187,16 @@ export class RangedUseAbilityState extends UseAbilityState{
     
 }
 
+/** How far (px) from a ranged building a unit gets on it, when its way there has ended. */
+const CLIMB_RANGE = 64
+
 export class OnRangedBuildingState implements UnitState{
     private lookout?: Lookout
     constructor(
         protected rangedUnit: RangedUnit,
-        public rangedBuilding: RangedBuilding
+        public rangedBuilding: RangedBuilding,
+        /** The unit has walked as near to the building as it can. */
+        private hasArrived = false
     ){}
 
     enter(): void {
@@ -199,13 +204,17 @@ export class OnRangedBuildingState implements UnitState{
             return this.rangedUnit.changeToIdleState()
         this.rangedUnit.playIdle()
         if(this.rangedUnit.onRangedBuildingPostion) return
-        if(Phaser.Math.Distance.Between(this.rangedUnit.x, this.rangedUnit.y, this.rangedBuilding.x, this.rangedBuilding.y) >= 5)
+        // The centre of the building may be blocked (by the building itself, depending on where it stands on the grid, or
+        // by what is around it): then the way ends beside it, and walking there again would never end.
+        if(this.hasArrived){
+            if(this.rangedUnit.gapTo(this.rangedBuilding) > CLIMB_RANGE) return this.rangedUnit.changeToIdleState()
+        } else if(Phaser.Math.Distance.Between(this.rangedUnit.x, this.rangedUnit.y, this.rangedBuilding.x, this.rangedBuilding.y) >= 5)
             return this.rangedUnit.changeToMoveSate(
                 this.rangedBuilding.x, 
                 this.rangedBuilding.y, 
                 ()=>{
                     if(this.rangedBuilding.active)
-                        this.rangedUnit.changeToOnRangedBuildingState(this.rangedBuilding)
+                        this.rangedUnit.changeToOnRangedBuildingState(this.rangedBuilding, true)
                     else
                         this.rangedUnit.changeToIdleState()
                 }
@@ -217,7 +226,6 @@ export class OnRangedBuildingState implements UnitState{
             this.rangedUnit.setDepth(onRangedBuildingPostion.depth)
         }
         else{
-            this.rangedUnit.setPosition(this.rangedBuilding.x, this.rangedBuilding.y)
             const {x, y} = this.rangedBuilding.getNearPosition(this.rangedUnit.body!.halfHeight + 5)
             return this.rangedUnit.changeToMoveSate(x, y)
         }

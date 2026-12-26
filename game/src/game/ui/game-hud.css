@@ -9,8 +9,8 @@
 .game-hud-buildings { left: 10px; top: 50%; transform: translateY(-50%); width: 15rem; max-height: 54vh; padding: 3px 4px; overflow-y: auto; scrollbar-width: none; }
 /* No scrollbar (older Safari), it still scrolls. */
 .game-hud-buildings::-webkit-scrollbar { display: none; }
-.game-hud-build-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
-.game-hud-buildings h2 { font-size: 14px; margin: 0; }
+.game-hud-panel-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
+.game-hud-panel-header h2 { font-size: 14px; margin: 0; }
 .game-hud-buildings.is-collapsed { width: auto; }
 .game-hud-buildings.is-collapsed .game-hud-building-list { display: none; }
 .game-hud-building-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem; }
@@ -19,7 +19,24 @@
 .game-hud-building-cost > span { display: inline-flex; align-items: center; gap: 1px; }
 .game-hud-building-cost img { width: 13px; height: 13px; image-rendering: pixelated; }
 .game-hud-show-unit { right: 10px; top: 10px; }
+/* Between the build menu and the minimap. */
+.game-hud-unit-types { left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 36rem); padding: 3px; }
+.game-hud-unit-types.is-collapsed .game-hud-unit-type-list { display: none; }
+.game-hud-unit-types .game-hud-panel-header { margin-bottom: .2rem; }
+.game-hud-unit-type-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; max-height: 40vh; overflow-y: auto; scrollbar-width: none; padding: 2px; }
+.game-hud-unit-type-list::-webkit-scrollbar { display: none; }
+.game-hud-unit-types[hidden], .game-hud-unit-types [hidden] { display: none; }
+.game-hud-unit-type-list button { display: grid; justify-items: center; min-width: 4rem; font-size: 11px; }
+.game-hud-unit-types .entity-info-portrait { width: 2.4rem; height: 2.4rem; border: 0; background: none; overflow: hidden; }
+/* The pictures have wide empty edges. */
+.game-hud-unit-types .entity-info-portrait img { padding: 0; transform: scale(1.7); }
+/* A sheet: around the middle of its first frame, which fills the portrait. */
+.game-hud-unit-types .entity-info-sprite-portrait img { transform: scale(2); transform-origin: 1.2rem 1.2rem; }
+.game-hud-unit-type-name { font-size: 10px; white-space: nowrap; }
 @media (max-width: 850px) {
     .game-hud-state { top: 10.5rem; right: 10px; width: min(25rem, calc(100vw - 20px)); }
     .game-hud-buildings { top: auto; bottom: 10px; transform: none; max-height: 25vh; }
+    /* No room beside the build menu and the minimap: above them. */
+    .game-hud-unit-types { bottom: max(calc(25vh + 50px), 250px); max-width: calc(100vw - 20px); }
+    .game-hud-unit-type-list { max-height: 18vh; }
 }
