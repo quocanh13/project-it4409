@@ -25,7 +25,7 @@ const SPEED_STORAGE_KEY = "camera-pan-speed"
 
 /**
  * Camera controls in the style of League of Legends:
- * - move the mouse to an edge of the window, or use the arrow keys (or WASD), to scroll;
+ * - the arrow keys (or WASD) scroll;
  * - drag with the middle mouse button to pull the view along;
  * - Y locks the camera on the focused unit (and unlocks it); holding Space looks at it for a moment;
  * - holding F1, F2, ... looks at the base of player 1, 2, ...;
@@ -34,12 +34,10 @@ const SPEED_STORAGE_KEY = "camera-pan-speed"
  */
 export class CameraController {
     locked = false
-    /** Scroll speed of the mouse edges and the keys, in screen pixels per second. */
+    /** Scroll speed of the keys, in screen pixels per second. */
     speed = CameraController.loadSpeed()
     private readonly camera: Phaser.Cameras.Scene2D.Camera
     private readonly keys?: Record<string, Phaser.Input.Keyboard.Key>
-    /** Mouse position relative to the window; null while the mouse is outside it. */
-    private mouse: { x: number, y: number, overPanel: boolean } | null = null
     /** Last mouse position of a middle button drag. */
     private drag: { x: number, y: number } | null = null
     /** Point the minimap is being dragged to. */
@@ -56,9 +54,7 @@ export class CameraController {
         this.listen(window, "mousemove", this.onMouseMove)
         this.listen(window, "mousedown", this.onMouseDown)
         this.listen(window, "mouseup", (event: MouseEvent) => { if (event.button === 1) this.drag = null })
-        // Stop scrolling when the mouse leaves the window or the window loses the keyboard.
-        this.listen(document.documentElement, "mouseleave", () => this.mouse = null)
-        this.listen(window, "blur", () => { this.mouse = null; this.drag = null })
+        this.listen(window, "blur", () => this.drag = null)
         this.listen(window, "resize", () => {
             scene.scale.resize(window.innerWidth, window.innerHeight)
             this.setZoom(this.camera.zoom)
@@ -85,11 +81,8 @@ export class CameraController {
         }
         if (this.locked || this.drag) return
         const down = (...names: string[]) => names.some(name => this.keys?.[name].isDown)
-        let x = Number(down("RIGHT", "D")) - Number(down("LEFT", "A"))
-        let y = Number(down("DOWN", "S")) - Number(down("UP", "W"))
-        const edge = this.edgeDirection()
-        x = Phaser.Math.Clamp(x + edge.x, -1, 1)
-        y = Phaser.Math.Clamp(y + edge.y, -1, 1)
+        const x = Number(down("RIGHT", "D")) - Number(down("LEFT", "A"))
+        const y = Number(down("DOWN", "S")) - Number(down("UP", "W"))
         const step = this.speed * Math.min(delta, 100) / 1000 / this.camera.zoom
         this.camera.scrollX += x * step
         this.camera.scrollY += y * step
@@ -146,19 +139,7 @@ export class CameraController {
         return this.options.bases.find((_, i) => this.keys?.[`F${i + 1}`]?.isDown)
     }
 
-    /** -1, 0 or 1 in each direction, from the mouse being near an edge of the window. */
-    private edgeDirection(): { x: number, y: number } {
-        const mouse = this.mouse
-        if (!mouse) return { x: 0, y: 0 }
-        // Over a panel (menu, minimap) only the very edge scrolls, so its buttons can be used.
-        const margin = mouse.overPanel ? CAMERA_PAN.PANEL_EDGE : CAMERA_PAN.EDGE
-        const side = (position: number, size: number) => position < margin ? -1 : position >= size - margin ? 1 : 0
-        return { x: side(mouse.x, window.innerWidth), y: side(mouse.y, window.innerHeight) }
-    }
-
     private onMouseMove = (event: MouseEvent) => {
-        const overPanel = event.target instanceof Element && event.target.closest("[data-panel]") !== null
-        this.mouse = { x: event.clientX, y: event.clientY, overPanel }
         if (!this.drag) return
         if (!(event.buttons & 4)) {
             this.drag = null

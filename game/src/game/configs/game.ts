@@ -36,7 +36,7 @@ export const MIN_ZOOM = 0.8
 export const CAMERA_ZOOM = { DEFAULT: 1.5, MAX: 3, STEP: 1.15 }
 /** Scrolling the camera: speed in screen px per second (default and the limits of the slider), and how close
  * (px) to the window edge the mouse scrolls, over the game and over a panel. */
-export const CAMERA_PAN = { SPEED: 1200, MIN_SPEED: 400, MAX_SPEED: 3000, EDGE: 20, PANEL_EDGE: 4 }
+export const CAMERA_PAN = { SPEED: 1200, MIN_SPEED: 400, MAX_SPEED: 3000 }
 
 export const FLYING_ALTITUDE_LEVEL = 1
 
