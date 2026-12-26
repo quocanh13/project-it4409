@@ -21,12 +21,14 @@ export interface CameraControllerOptions {
     onLockChange?: (locked: boolean) => void
 }
 
+/** How far (px) the mouse moves with the right button down before it drags the camera: less is a right click. */
+export const RIGHT_DRAG_DISTANCE = 6
 const SPEED_STORAGE_KEY = "camera-pan-speed"
 
 /**
  * Camera controls in the style of League of Legends:
  * - the arrow keys (or WASD) scroll;
- * - drag with the middle mouse button to pull the view along;
+ * - drag with the right or the middle mouse button to pull the view along;
  * - Y locks the camera on the focused unit (and unlocks it); holding Space looks at it for a moment;
  * - holding F1, F2, ... looks at the base of player 1, 2, ...;
  * - the mouse wheel and +/- zoom, M switches between the whole map and the previous zoom.
@@ -38,8 +40,10 @@ export class CameraController {
     speed = CameraController.loadSpeed()
     private readonly camera: Phaser.Cameras.Scene2D.Camera
     private readonly keys?: Record<string, Phaser.Input.Keyboard.Key>
-    /** Last mouse position of a middle button drag. */
-    private drag: { x: number, y: number } | null = null
+    /** Last mouse position of a drag with the middle or right button; `moving` once it pulls the view along. */
+    private drag: { x: number, y: number, button: number, moving: boolean } | null = null
+    /** The right button dragged the camera: letting go of it does not open the browser's menu, wherever the mouse is. */
+    private noMenu = false
     /** Point the minimap is being dragged to. */
     private minimapTarget: WorldPoint | null = null
     private zoomBeforeOverview = CAMERA_ZOOM.DEFAULT
@@ -53,7 +57,11 @@ export class CameraController {
 
         this.listen(window, "mousemove", this.onMouseMove)
         this.listen(window, "mousedown", this.onMouseDown)
-        this.listen(window, "mouseup", (event: MouseEvent) => { if (event.button === 1) this.drag = null })
+        this.listen(window, "mouseup", (event: MouseEvent) => { if (event.button === this.drag?.button) this.drag = null })
+        this.listen(window, "contextmenu", (event: MouseEvent) => {
+            if (this.noMenu) event.preventDefault()
+            this.noMenu = false
+        })
         this.listen(window, "blur", () => this.drag = null)
         // Phaser fits the canvas to the window itself (Scale.RESIZE); the camera then has its new size. Resizing it here
         // as well would give it the size of the window before.
@@ -80,7 +88,7 @@ export class CameraController {
             this.camera.centerOn(held.x, held.y)
             return
         }
-        if (this.locked || this.drag) return
+        if (this.locked || this.drag?.moving) return
         const down = (...names: string[]) => names.some(name => this.keys?.[name].isDown)
         const x = Number(down("RIGHT", "D")) - Number(down("LEFT", "A"))
         const y = Number(down("DOWN", "S")) - Number(down("UP", "W"))
@@ -142,22 +150,31 @@ export class CameraController {
 
     private onMouseMove = (event: MouseEvent) => {
         if (!this.drag) return
-        if (!(event.buttons & 4)) {
+        const { x, y, button } = this.drag
+        if (!(event.buttons & (button === 1 ? 4 : 2))) {
             this.drag = null
             return
         }
+        if (!this.drag.moving) {
+            if (Math.hypot(event.clientX - x, event.clientY - y) <= RIGHT_DRAG_DISTANCE) return
+            this.setLocked(false)
+            this.noMenu = true
+        }
         // Like dragging a sheet of paper: the point under the mouse follows the mouse.
-        this.camera.scrollX -= (event.clientX - this.drag.x) / this.camera.zoom
-        this.camera.scrollY -= (event.clientY - this.drag.y) / this.camera.zoom
-        this.drag = { x: event.clientX, y: event.clientY }
+        this.camera.scrollX -= (event.clientX - x) / this.camera.zoom
+        this.camera.scrollY -= (event.clientY - y) / this.camera.zoom
+        this.drag = { x: event.clientX, y: event.clientY, button, moving: true }
     }
 
     private onMouseDown = (event: MouseEvent) => {
+        this.noMenu = false
+        if (event.button === 2 && event.target === this.camera.scene.game.canvas && !this.drag)
+            this.drag = { x: event.clientX, y: event.clientY, button: 2, moving: false }
         if (event.button !== 1) return
         // No auto-scroll cursor of the browser.
         event.preventDefault()
         this.setLocked(false)
-        this.drag = { x: event.clientX, y: event.clientY }
+        this.drag = { x: event.clientX, y: event.clientY, button: 1, moving: true }
     }
 
     private listen<E extends Event>(target: EventTarget, type: string, handler: (event: E) => void): void {

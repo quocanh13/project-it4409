@@ -109,7 +109,7 @@ export function createMapMenu(
 
     const help = document.createElement("details")
     help.innerHTML = "<summary style='cursor:pointer'>Điều khiển camera</summary>" +
-        "Mũi tên / WASD: lia<br>Giữ chuột giữa và kéo: kéo bản đồ<br>" +
+        "Mũi tên / WASD: lia<br>Giữ chuột phải (hoặc giữa) và kéo: kéo bản đồ<br>" +
         "Giữ chuột trái và bôi: chọn nhiều quân<br>Click chuột trái: ra lệnh cho quân đang chọn (hoặc chọn quân)<br>" +
         "Click chuột phải: hủy chọn quân<br>" +
         "Bấm, kéo chuột trái trên minimap: nhảy tới<br>Y: khoá vào quân đang chọn<br>Giữ Space: nhìn quân đang chọn<br>" +

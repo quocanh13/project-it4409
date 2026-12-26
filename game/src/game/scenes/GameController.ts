@@ -16,6 +16,7 @@ import { RangedBuilding } from "../entities/buildings/RangedBuilding";
 import { Castle } from "../entities/buildings/Castle";
 import { RangedUnit } from "../entities/units/RangedUnit";
 import { REFUSALS } from "../configs/refusals";
+import { RIGHT_DRAG_DISTANCE } from "../camera/CameraController";
 import type { GameScene } from "./GameScene";
 
 const ZOOM_STEP = 0.1
@@ -51,6 +52,8 @@ export class GameController{
     private lastClick?: { entity: Entity, time: number }
     /** The left button is down on the world, but it is not yet a box selection. */
     private leftGesture?: LeftGesture
+    /** Where the right button went down on the world, until it moves far enough to drag the camera. */
+    private rightPress?: { x: number, y: number }
     /** The rectangle drawn while the left button drags over the world. */
     private boxSelect?: BoxSelect
     /** The building chosen in the build menu, waiting for a click on the map. */
@@ -73,16 +76,18 @@ export class GameController{
         private scene: Phaser.Scene
     ){
         this.indicators = new WorldIndicators(scene)
-        // The right button gives orders instead of opening the browser menu.
+        // The right button cancels the selection and drags the camera instead of opening the browser menu.
         this.scene.input.mouse?.disableContextMenu()
 
         this.scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => this.onPointerDown(pointer))
         this.scene.input.on('pointermove', (pointer: Phaser.Input.Pointer) => this.onPointerMove(pointer))
         this.scene.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
             if (pointer.button === 0) this.finishLeftGesture(pointer)
+            else if (pointer.button === 2) this.finishRightPress(pointer)
         })
         this.scene.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => {
             if (pointer.button === 0) this.finishLeftGesture(pointer)
+            else if (pointer.button === 2) this.rightPress = undefined
         })
 
         this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -107,17 +112,31 @@ export class GameController{
     private onPointerDown(pointer: Phaser.Input.Pointer){
         if (this.isUIEvent(pointer)) return
         if (pointer.button === 2) {
-            // A right click only cancels the selection, anywhere it lands.
-            this.lastClick = undefined
-            this.cancelBuildingSelection()
-            this.cancelSelection()
+            this.rightPress = { x: pointer.x, y: pointer.y }
             return
         }
         if (pointer.button !== 0) return
         this.beginLeftGesture(pointer)
     }
 
+    /** A right click only cancels the selection, anywhere it lands. When the button dragged the camera (see
+     * CameraController) the selection stays. */
+    private finishRightPress(pointer: Phaser.Input.Pointer){
+        this.checkRightDrag(pointer)
+        if (!this.rightPress) return
+        this.rightPress = undefined
+        this.lastClick = undefined
+        this.cancelBuildingSelection()
+        this.cancelSelection()
+    }
+
+    private checkRightDrag(pointer: Phaser.Input.Pointer){
+        const press = this.rightPress
+        if (press && Math.hypot(pointer.x - press.x, pointer.y - press.y) > RIGHT_DRAG_DISTANCE) this.rightPress = undefined
+    }
+
     private onPointerMove(pointer: Phaser.Input.Pointer){
+        this.checkRightDrag(pointer)
         if (this.isUIEvent(pointer)) {
             this.hidePlacementPreview()
             return

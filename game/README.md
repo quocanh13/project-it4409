@@ -201,6 +201,7 @@ Mọi constructor đều nhận `altitudeLevel` (bắt buộc). Unit mặt đấ
 | Click chuột trái vào entity khi đang chọn | Toàn bộ unit đang chọn gọi `onClick()` lên entity đó rồi hủy chọn |
 | Click chuột trái vào nền đất khi đang chọn | Toàn bộ unit đang chọn di chuyển tới điểm click rồi hủy chọn |
 | Click chuột phải | Chỉ hủy chọn, không di chuyển/tấn công |
+| Giữ chuột phải (hoặc giữa) và kéo | Di chuyển camera, giữ nguyên lựa chọn |
 | Click chuột trái vào nền đất khi chưa chọn | Không làm gì |
 | Lăn chuột | Zoom camera theo bước `0.1`, giới hạn `MIN_ZOOM = 0.5` – `MAX_ZOOM = 1` |
 
