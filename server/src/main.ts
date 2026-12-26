@@ -39,8 +39,8 @@ const TYPES: Record<string, string> = {
 }
 const MAX_ROOMS = 20, MAX_PLAYERS = 4, MAX_CONN_PER_IP = 8
 /** The largest message (bytes) a page may send; a larger one closes its connection. It must hold MAX_COMMANDS orders
- * of MAX_UNITS units each, with the longest ids (about 33 KB). */
-const MAX_PAYLOAD = 64 * 1024
+ * of MAX_UNITS units each, with the longest ids (about 33 KB); the rest is room to spare. */
+const MAX_PAYLOAD = 10 * 1024 * 1024
 const TURN_MS = 100
 /** Turns between a player's order and the turn it is played in: its order must reach the server before the
  * turn is closed. With --delay auto (the default) each player's follows its own ping (see adapt); --delay <n>

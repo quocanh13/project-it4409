@@ -46,6 +46,6 @@ test("the most orders a page may send at once, each for the most units, are play
     assert.equal(bundle.c.length, 20)
     assert.deepEqual(bundle.c[19], [1, { type: "target", units, target: 9_999_999 }])
     assert.equal(a.ws.readyState, 1)
-    a.ws.send("x".repeat(64 * 1024 + 1))
+    a.ws.send("x".repeat(10 * 1024 * 1024 + 1))
     assert.equal((await a.closed).code, 1009)
 })
