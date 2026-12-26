@@ -90,7 +90,9 @@ export type BaseUnitProperty = {
     CAPACITY: number,
     MEAT: number,
     GOLD: number,
-    WOOD: number
+    WOOD: number,
+    /** Seconds it takes to train one. */
+    TRAIN_TIME: number
 }
 export type RangedUnitProperty = BaseUnitProperty & {
     PROJECTILE_FLYING_DURATION: number,
@@ -99,6 +101,6 @@ export type RangedUnitProperty = BaseUnitProperty & {
 export type EffectUnitProperty = BaseUnitProperty & {
     MAX_NUM_TARGET: number
 }
-export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE", "GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH", "PADDLE_SHARK", "SPEAR_GOBLIN", "PIG_SPEAR_GOBLIN", "TORCH_GOBLIN", "PROJECTILE_HEX_SHAMAN", "SPELL_HEX_SHAMAN", "TROLL", "BAT", "BEE", "IMP"] as const
+export const UNIT_TYPES = ["WARRIOR", "ARCHER", "MONK", "LANCER", "PAWN", "BEAR", "LIZARD", "SPIDER", "SNAKE", "TURTLE", "GNOLL", "GNOME", "MINOTAUR", "PANDA", "SKULL", "THIEF", "HARPOON_SHARK", "BOMB_FISH", "PADDLE_SHARK", "SPEAR_GOBLIN", "PIG_SPEAR_GOBLIN", "TORCH_GOBLIN", "PROJECTILE_HEX_SHAMAN", "SPELL_HEX_SHAMAN", "TROLL", "BAT", "BEE", "IMP", "BOAT"] as const
 export type UnitType = typeof UNIT_TYPES[number]
 

@@ -31,7 +31,7 @@ function getSpritesheets(): Record<TilemapColor, SpritesheetConfig>{
 }
 
 export const TILEMAP_SPRITESHEETS = getSpritesheets()
-console.log(TILEMAP_SPRITESHEETS)
+
 export const TILEMAP_FRAMES = {
     MULTIPLE: {
         WATER: [

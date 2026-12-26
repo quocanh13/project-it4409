@@ -12,7 +12,7 @@ const first = text => Number(String(text).split('/')[0].replace(/\D/g, ''))
 ;(async () => {
     const browser = await launch()
     const page = await newPage(browser)
-    await page.goto(`${BASE}?map=ngaunhien3`)
+    await page.goto(`${BASE}?map=ngaunhien3&test=1`)
     await page.waitForFunction(() => window.__gameScene?.gameState && window.__gameScene.gamePhysics?.resources, null, { timeout: 120_000 })
     await page.waitForTimeout(1000)
 

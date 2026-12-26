@@ -1,6 +1,6 @@
 import * as Phaser from "phaser"
 import { Entity } from "../../Entity";
-import { ApproachingTargetState, followPath, UnitState, UseAbilityState } from "./UnitState";
+import { ApproachingTargetState, followPath, Lookout, UnitState, UseAbilityState } from "./UnitState";
 import { Unit } from "../Unit";
 import { Building } from "../../buildings/Building";
 import { Resource } from "../../resources/Resource";
@@ -55,6 +55,11 @@ export class RangedUnitApproachTargetState extends ApproachingTargetState{
     }
 }
 
+/** How long (ms) `animation` still runs when it has just come to `frame`. */
+function restOfAnimation(animation: Phaser.Animations.Animation, frame: Phaser.Animations.AnimationFrame): number {
+    return (animation.frames.length - frame.index + 1) * animation.msPerFrame
+}
+
 export class RangedUseAbilityState extends UseAbilityState{
     protected timer?: ReturnType<typeof setTimeout>
     protected useAbilityCompleCallback?: () => void
@@ -96,13 +101,35 @@ export class RangedUseAbilityState extends UseAbilityState{
         else return this.unit.changeToIdleState()
     }
 
+    /** Stands by for `delay` (ms), then uses the ability on the target if it still can. */
+    protected useAbilityAfter(delay: number){
+        this.unit.faceToward(this.target!.x)
+        this.unit.playIdle()
+
+        this.timer = setTimeout(()=> {
+            if(!this.unit.isValidTarget(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.useAbilityCompleCallback || !this.shootArrowCallback || !this.unit.canUseAbility(this.target!)) 
+                return this.handleCannotUseAbilityOnTarget()
+            this.unit.playUseAbility()
+
+            this.unit.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        }, delay)
+    }
+
     enter(){
-        this.shootArrowCallback = (_animation, frame) => {
+        this.shootArrowCallback = (animation, frame) => {
             if(!this.unit.isValidTarget(this.target)) 
                 return this.handleCannotUseAbilityOnTarget()
             if(frame.index != this.unit.getLaunchFrame()) return
 
             this.unit.launchProjectile(this.target!)
+            this.unit.startAbilityCooldown(restOfAnimation(animation, frame))
             this.unit.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
         }
 
@@ -116,23 +143,7 @@ export class RangedUseAbilityState extends UseAbilityState{
             if(!this.unit.canUseAbility(this.target!))
                 return this.handleCannotUseAbilityOnTarget()
 
-            this.unit.faceToward(this.target!.x)
-            this.unit.playIdle()
-
-            this.timer = setTimeout(()=> {
-                if(!this.unit.isValidTarget(this.target))
-                    return this.handleCannotUseAbilityOnTarget()
-
-                if(!this.unit.isTargetInRange(this.target))
-                    return this.handleTargetNotInRange()
-
-                if(!this.useAbilityCompleCallback || !this.shootArrowCallback || !this.unit.canUseAbility(this.target!)) 
-                    return this.handleCannotUseAbilityOnTarget()
-                this.unit.playUseAbility()
-
-                this.unit.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
-                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-            }, this.unit.getUseAbilityDelay())
+            this.useAbilityAfter(this.unit.getUseAbilityDelay())
         }
 
 
@@ -151,6 +162,8 @@ export class RangedUseAbilityState extends UseAbilityState{
 
         if(this.unit.canUseAbility(this.target)) {
             this.unit.setVelocity(0, 0)
+            const cooldown = this.unit.getAbilityCooldown()
+            if(cooldown > 0) return this.useAbilityAfter(cooldown)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
 
@@ -175,6 +188,7 @@ export class RangedUseAbilityState extends UseAbilityState{
 }
 
 export class OnRangedBuildingState implements UnitState{
+    private lookout?: Lookout
     constructor(
         protected rangedUnit: RangedUnit,
         public rangedBuilding: RangedBuilding
@@ -210,8 +224,12 @@ export class OnRangedBuildingState implements UnitState{
         this.rangedUnit.onRangedBuildingPostion = onRangedBuildingPostion
         this.rangedBuilding.addUnit(this.rangedUnit)
     }
+    /** Shoots at enemies that come into range. */
     update(): void {
-
+        this.lookout ??= new Lookout(this.rangedUnit)
+        if(this.rangedUnit.isHealer() || !this.rangedUnit.onRangedBuildingPostion || !this.lookout.isDue()) return
+        const target = this.rangedUnit.findEnemyInRange()
+        if(target) this.rangedUnit.changeToOnRangedBuildingUseAbility(target, this.rangedBuilding, true)
     }
 
     exit(isResetPosition = true): void {
@@ -233,18 +251,40 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
         frame: Phaser.Animations.AnimationFrame
     )=>void
 
+    /** Stands by for `delay` (ms), then uses the ability on the target if it still can. */
+    protected useAbilityAfter(delay: number){
+        this.unit.faceToward(this.target!.x)
+        this.unit.playIdle()
+
+        this.timer = setTimeout(()=> {
+            if(!this.unit.isValidTarget(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.useAbilityCompleCallback || !this.shootArrowCallback || !this.unit.canUseAbility(this.target!)) 
+                return this.handleCannotUseAbilityOnTarget()
+            this.unit.playUseAbility()
+
+            this.unit.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
+            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        }, delay)
+    }
+
     constructor(
         protected unit: RangedUnit, 
         protected target: Entity | undefined,
         public rangedBuilding: RangedBuilding,
         protected isFindNewTarget = false
     ) {
-        this.shootArrowCallback = (_animation, frame) => {
+        this.shootArrowCallback = (animation, frame) => {
             if(!this.unit.isValidTarget(this.target)) 
                 return this.handleCannotUseAbilityOnTarget()
             if(frame.index != unit.getLaunchFrame()) return
 
             this.unit.launchProjectile(this.target!)
+            this.unit.startAbilityCooldown(restOfAnimation(animation, frame))
             this.unit.off(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
         }
 
@@ -258,25 +298,12 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
             if(!this.unit.canUseAbility(this.target!))
                 return this.handleCannotUseAbilityOnTarget()
 
-            this.unit.faceToward(this.target!.x)
-            this.unit.playIdle()
-
-            this.timer = setTimeout(()=> {
-                if(!this.unit.isValidTarget(this.target))
-                    return this.handleCannotUseAbilityOnTarget()
-
-                if(!this.unit.isTargetInRange(this.target))
-                    return this.handleTargetNotInRange()
-
-                if(!this.useAbilityCompleCallback || !this.shootArrowCallback || !this.unit.canUseAbility(this.target!)) 
-                    return this.handleCannotUseAbilityOnTarget()
-                this.unit.playUseAbility()
-
-                this.unit.on(Phaser.Animations.Events.ANIMATION_UPDATE, this.shootArrowCallback)
-                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-            }, this.unit.getUseAbilityDelay())
-            
+            this.useAbilityAfter(this.unit.getUseAbilityDelay())
         }
+    }
+
+    getTarget(): Entity | undefined{
+        return this.target
     }
 
     private findTargetInRange(): Entity | undefined{
@@ -334,6 +361,8 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
             return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
 
         if(this.unit.canUseAbility(this.target)) {
+            const cooldown = this.unit.getAbilityCooldown()
+            if(cooldown > 0) return this.useAbilityAfter(cooldown)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
 

@@ -192,6 +192,9 @@
 .entity-info-costs strong { margin-inline-start: auto; }
 
 .entity-info-capacity { font-size: .8rem; }
+.entity-info-queue { display: grid; gap: .25rem; font-size: .8rem; }
+.entity-info-queue[hidden] { display: none; }
+.entity-info-queue progress { width: 100%; height: .5rem; accent-color: #e3b354; }
 .entity-info-training-action { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 
 .entity-info-button {

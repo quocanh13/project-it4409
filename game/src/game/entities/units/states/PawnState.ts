@@ -10,6 +10,7 @@ import { Pig } from "../../resources/Pig"
 import { GameScene } from "../../../scenes/GameScene"
 import { ResourceType } from "../../../types/resources"
 import type { PathPoint } from "../../../terrains/GameMap"
+import type { Castle } from "../../buildings/Castle"
 
 export class PawnUseAbilityState extends UseAbilityState {
     protected useAbilityCompleCallback?: () => void
@@ -49,7 +50,8 @@ export class PawnUseAbilityState extends UseAbilityState {
         if(newTarget) return this.unit.changeToUseAbilityState(newTarget)
         else {
             const gameScene = this.unit.scene as GameScene
-            const castle = gameScene.gameState.castle
+            const castle = gameScene.nearestCastle(this.unit)
+            if(!castle) return this.unit.changeToIdleState()
             const {x, y} = castle.getNearPosition()
             return this.unit.changeToMoveSate(x, y)
         }
@@ -63,6 +65,26 @@ export class PawnUseAbilityState extends UseAbilityState {
         return this.unit.actionType = "NONE"
     }
 
+    /** Stands by for `delay` (ms), then uses the ability on the target if it still can. */
+    protected useAbilityAfter(delay: number){
+        this.unit.faceToward(this.target!.x)
+        this.unit.playIdle()
+
+        this.timer = setTimeout(()=> {
+            if(!this.unit.isValidTarget(this.target)) 
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+
+            this.unit.playUseAbility()
+            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        }, delay)
+    }
+
     enter(){
         this.useAbilityCompleCallback = () => {
             if(!this.unit.isValidTarget(this.target))
@@ -73,26 +95,11 @@ export class PawnUseAbilityState extends UseAbilityState {
 
             if(!this.unit.canUseAbility(this.target)) 
                 return this.handleCannotUseAbilityOnTarget()
+            this.unit.startAbilityCooldown()
             if(this.unit.useAbilityOnTarget(this.target!))
                 return this.unit.changeToCarryingResourceState(this.target, this.target.getResourceQuantity())
             
-            this.unit.faceToward(this.target!.x)
-            this.unit.playIdle()
-
-            this.timer = setTimeout(()=> {
-                if(!this.unit.isValidTarget(this.target)) 
-                    return this.handleCannotUseAbilityOnTarget()
-
-                if(!this.unit.isTargetInRange(this.target))
-                    return this.handleTargetNotInRange()
-
-                if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
-                    return this.handleCannotUseAbilityOnTarget()
-
-                this.unit.playUseAbility()
-                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-            }, this.unit.getUseAbilityDelay())
-            
+            this.useAbilityAfter(this.unit.getUseAbilityDelay())
         }
 
         this.setActionType()
@@ -107,6 +114,8 @@ export class PawnUseAbilityState extends UseAbilityState {
 
         if(this.unit.canUseAbility(this.target)) {
             this.unit.setVelocity(0, 0)
+            const cooldown = this.unit.getAbilityCooldown()
+            if(cooldown > 0) return this.useAbilityAfter(cooldown)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
             this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
@@ -176,8 +185,7 @@ export class PawnApproachingTargetState extends ApproachingTargetState {
 }
 
 export class PawnCarryingResourceState implements UnitState {
-    private castleX: number
-    private castleY: number
+    private castle?: Castle
     private dropoffX: number
     private dropoffY: number
     private path: PathPoint[] = []
@@ -190,28 +198,30 @@ export class PawnCarryingResourceState implements UnitState {
     ) {}
     enter(){ 
         this.unit.isPicking = true
-        const gameScene = this.unit.scene as GameScene
-        const castle = gameScene.gameState.castle
-        this.castleX = castle.x
-        this.castleY = castle.y
+        this.goToCastle()
+    }
+    /** Sets off for the nearest castle of the faction that stands; without one the pawn has nowhere to go. */
+    private goToCastle(){
+        this.castle = (this.unit.scene as GameScene).nearestCastle(this.unit)
         this.path = this.findNewPath()
         const dropoff = this.path[this.path.length - 1]
-        this.dropoffX = dropoff?.x ?? this.unit.x
-        this.dropoffY = dropoff?.y ?? this.unit.y
+        if (!dropoff) return this.unit.changeToIdleState()
+        this.dropoffX = dropoff.x
+        this.dropoffY = dropoff.y
         this.pathIndex = this.path.length > 1 ? 1 : 0
-        if (this.path.length === 0) return this.unit.changeToIdleState()
         this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
     }
     update(){
+        if(!this.castle?.active) return this.goToCastle()
         const distance = Phaser.Math.Distance.Between(this.unit.x, this.unit.y, this.dropoffX, this.dropoffY)
-        if(distance <= Math.max(10, this.unit.getSpeed() * this.unit.scene.game.loop.delta / 1000 + 1)){
+        if(distance <= Math.max(10, this.unit.getSpeed() * (this.unit.scene as GameScene).stepMs / 1000 + 1)){
             const gameScene = this.unit.scene as GameScene
             let resouceType: ResourceType
             if(this.target instanceof Gold) resouceType = "GOLD"
             else if(this.target instanceof Tree) resouceType = "TREE"
             else if(this.target instanceof Pig) resouceType = "PIG"
             else resouceType = "SHEEP"
-            gameScene.gameState.addResource(resouceType, this.quantity)
+            gameScene.gameStateOf(this.unit.factionId)?.addResource(resouceType, this.quantity)
             this.unit.changeToUseAbilityState(this.target)
             return
         }
@@ -226,12 +236,13 @@ export class PawnCarryingResourceState implements UnitState {
         }
     }
 
-    private findNewPath(){
+    private findNewPath(): PathPoint[] {
+        if(!this.castle) return []
         const gameScene = this.unit.scene as GameScene
         return gameScene.gameMap.findPath(
             this.unit.x,
             this.unit.y,
-            this.castleX, this.castleY,
+            this.castle.x, this.castle.y,
             this.unit.getMovementLayer(), false
         )
     }

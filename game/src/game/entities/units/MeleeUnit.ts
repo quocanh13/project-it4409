@@ -3,11 +3,28 @@ import { CombatEntity } from "../CombatEntity";
 import { Entity } from "../Entity";
 import { RangedUnit } from "./RangedUnit";
 import { MeleeApproachingTargetState, MeleeUseAbilityState } from "./states/MeleeUnitState";
-import { OnRangedBuildingUseAbilityState } from "./states/RangedUnitState";
-import { IdleState, MoveState, UseAbilityState } from "./states/UnitState";
+import { ApproachingTargetState, IdleState, MoveState, UseAbilityState } from "./states/UnitState";
 import { Unit } from "./Unit";
 
 export abstract class MeleeUnit extends Unit{
+    /** A melee unit on the ground does not reach flying units: only ranged and other flying units hit them. */
+    protected canHit(target: Entity): boolean {
+        return !(target instanceof Unit && target.getMovementLayer() === undefined)
+    }
+
+    isValidTarget(target?: Entity): boolean {
+        return super.isValidTarget(target) && this.canHit(target!)
+    }
+
+    canGetTo(target: Entity): boolean {
+        return this.canHit(target) && super.canGetTo(target)
+    }
+
+    /** Sent at a target it cannot hit, it goes on with what it does. */
+    orderTarget(target: Entity, hold = true): void {
+        if(this.canHit(target)) super.orderTarget(target, hold)
+    }
+
     isTargetInRange(
         target?: Entity,
         range?: number
@@ -16,18 +33,7 @@ export abstract class MeleeUnit extends Unit{
 
         if(this.altitudeLevel != target.altitudeLevel) return false
 
-        range = range? range : this.getUseAbilityRange()
-
-        const targetTop = target.body.y
-        const targetBottom = target.body.y + target.body.height
-        if(this.body.center.y < targetTop || this.body.center.y > targetBottom) return false
-
-        const gapX = Math.max(
-            0,
-            target.body.x - (this.body.x + this.body.width),
-            this.body.x - (target.body.x + target.body.width)
-        )
-        return gapX <= range
+        return this.gapTo(target) <= (range || this.getUseAbilityRange())
     }
 
     protected resolveAttackTarget(target: Entity): Entity{
@@ -49,7 +55,7 @@ export abstract class MeleeUnit extends Unit{
 
     canCounter(attacker: Unit): boolean {
         if(this.unitState instanceof MoveState) return false
-        if(!attacker.active) return false
+        if(!attacker.active || !this.canHit(attacker)) return false
         if(attacker.altitudeLevel > this.altitudeLevel) return false
         return true
     }
@@ -65,32 +71,33 @@ export abstract class MeleeUnit extends Unit{
             this.destroy()
             return true
         }
-        if(!this.canCounter(attacker)) return false
-        if(attacker instanceof RangedUnit && attacker.unitState instanceof OnRangedBuildingUseAbilityState){
-            if(this.unitState instanceof UseAbilityState){
-                const target = this.unitState.getTarget()
-                if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
-                    if(attacker.unitState.rangedBuilding.formationTier < target.formationTier)
-                        this.changeToUseAbilityState(attacker.unitState.rangedBuilding)
-                }
-            }
-            else this.changeToUseAbilityState(attacker.unitState.rangedBuilding, true)
-            return false 
-        }
+        if(!this.canCounter(attacker) || this.isFollowingAttackOrder()) return false
+        // Somebody on a tower is answered by attacking the tower.
+        const enemy = this.resolveAttackTarget(attacker) as CombatEntity
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
-            if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
-                this.changeToUseAbilityState(attacker)
-            }
-        } else this.changeToUseAbilityState(attacker, true)
+            if(target instanceof CombatEntity && enemy.getPriorityTier() < target.getPriorityTier() && this.canGetTo(enemy))
+                this.changeToUseAbilityState(enemy, true)
+        } else {
+            // On its way it turns to who hits it, but not to somebody less important than who it is going for:
+            // else the two would draw it back and forth.
+            const target = this.unitState instanceof ApproachingTargetState ? this.unitState.getTarget() : undefined
+            if(target instanceof CombatEntity && target.active && enemy.getPriorityTier() > target.getPriorityTier()) return false
+            this.changeToUseAbilityState(enemy, true)
+        }
+
         return false 
     }
+
     canHelp(_ally: CombatEntity, enemy: Unit): boolean {
+        const opponent = this.resolveAttackTarget(enemy) as CombatEntity
+        if(!this.canGetTo(opponent)) return false
         if(this.unitState instanceof IdleState) return true
+        if(this.isFollowingAttackOrder()) return false
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(!(target instanceof CombatEntity)) return false
-            return enemy.formationTier < target.formationTier
+            return opponent.getPriorityTier() < target.getPriorityTier()
         }
         return false
     }

@@ -30,13 +30,13 @@ function sampleTroops(): SpawnUnitData[] {
             id: 'warrior', name: 'Bộ binh', icon: humanAvatars + 'avatars_01.png',
             health: randomHealth(460, 640), damage: between(18, 28), speed: between(75, 100),
             attackRange: between(5, 12), attackDelayMs: between(800, 1100),
-            capacity: 1, cost: { wood: between(25, 36), gold: between(16, 28), meat: between(8, 15) }
+            capacity: 1, cost: { wood: between(25, 36), gold: between(16, 28), meat: between(8, 15) }, trainSeconds: 5
         },
         {
             id: 'lancer', name: 'Lính giáo', icon: humanAvatars + 'avatars_02.png',
             health: randomHealth(350, 460), damage: between(23, 33), speed: between(70, 90),
             attackRange: between(55, 75), attackDelayMs: between(900, 1250),
-            capacity: 2, cost: { wood: between(34, 48), gold: between(29, 44), meat: between(12, 24) }
+            capacity: 2, cost: { wood: between(34, 48), gold: between(29, 44), meat: between(12, 24) }, trainSeconds: 5
         }
     ]
 }

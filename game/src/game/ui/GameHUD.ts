@@ -15,7 +15,7 @@ export class GameHUD {
     private buildingButtons = new Map<PlaceableBuildingType, HTMLButtonElement>()
     private resourceValues = new Map<string, HTMLElement>()
 
-    constructor(onSelectBuilding: (type: PlaceableBuildingType) => void) {
+    constructor(onSelectBuilding: (type: PlaceableBuildingType) => void, onShowUnits: (onTop: boolean) => void) {
         this.root.className = 'game-hud'
         this.root.dataset.gameUi = ''
 
@@ -74,7 +74,7 @@ export class GameHUD {
             }
             button.append(label, cost)
             button.setAttribute('aria-pressed', 'false')
-            button.title = `Chọn ${config.label} rồi click vào bản đồ để đặt. Click lần nữa để hủy chọn.`
+            button.title = `Chọn ${config.label} rồi click vào bản đồ để đặt, gần nhà của bạn (xây mất ${config.properties.BUILD_TIME} giây). Click lần nữa để hủy chọn.`
             button.addEventListener('click', () => onSelectBuilding(type))
             list.append(button)
             this.buildingButtons.set(type, button)
@@ -88,8 +88,13 @@ export class GameHUD {
         showUnit.type = 'button'
         showUnit.className = 'game-hud-show-unit'
         showUnit.textContent = 'Show Unit'
-        showUnit.title = 'Giao diện nút; chức năng đổi depth sẽ được thêm sau'
-        showUnit.disabled = true
+        showUnit.title = 'Vẽ lính đè lên nhà và cây để không bị che khuất. Click lần nữa để tắt.'
+        showUnit.setAttribute('aria-pressed', 'false')
+        showUnit.addEventListener('click', () => {
+            const onTop = showUnit.getAttribute('aria-pressed') !== 'true'
+            showUnit.setAttribute('aria-pressed', String(onTop))
+            onShowUnits(onTop)
+        })
 
         this.root.append(state, buildingPanel, showUnit)
         ;(document.getElementById('app') ?? document.body).append(this.root)

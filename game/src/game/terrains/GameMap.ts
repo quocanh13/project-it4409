@@ -1,5 +1,5 @@
 import * as Phaser from "phaser"
-import { NavGrid, NONE } from "../pathfinding/NavGrid"
+import { NavGrid, NEIGHBOR_BUFFER_SIZE, NONE } from "../pathfinding/NavGrid"
 import { Pathfinder } from "../pathfinding/Pathfinder"
 import { segmentIsClear, smoothPath } from "../pathfinding/PathSmoother"
 import { getOpaqueBounds } from "../pathfinding/opaqueBounds"
@@ -16,7 +16,6 @@ import { FlyingUnit } from "../entities/units/FlyingUnit"
 import { RangedUnit } from "../entities/units/RangedUnit"
 import type { GameScene } from "../scenes/GameScene"
 
-/** Where a unit moves: on land, or (fish) on water. */
 export type { MovementLayer } from "../types/maps"
 
 /** A point of a path. `altitudeLevel` is the height of the terrain there: 0 ground, 1..3 plateaus (-1 water). */
@@ -78,9 +77,8 @@ interface Footprint {
 export class GameMap {
     readonly width: number
     readonly height: number
-    private readonly layers: Record<MovementLayer, { grid: NavGrid, pathfinder: Pathfinder }>
-    /** 1 where the terrain itself lets a unit on land stand. */
-    private readonly terrain: Uint8Array
+    /** `terrain`: 1 where the terrain itself, without the objects on it, lets a unit of the layer stand. */
+    private readonly layers: Record<MovementLayer, { grid: NavGrid, pathfinder: Pathfinder, terrain: Uint8Array }>
     /** The cells blocked by buildings and solid resources. */
     private readonly obstacles = new Map<Entity, number[]>()
     /** Number of obstacles on each cell. */
@@ -90,16 +88,24 @@ export class GameMap {
     constructor(private scene: GameScene, data: MapGridData, readonly cellSize: number) {
         this.width = data.width
         this.height = data.height
-        const layer = (grid: NavGrid) => ({ grid, pathfinder: new Pathfinder(grid) })
+        const layer = (grid: NavGrid) => ({ grid, pathfinder: new Pathfinder(grid), terrain: grid.walkable.slice() })
         const land = layer(new NavGrid(data))
-        // Swimmers: every water cell is open, on one level. A world without water has only one layer.
-        const water = data.heights.some(row => row.some(height => height < 0)) ? layer(new NavGrid({
+        // Fish: the land and every water cell, which counts as ground level, so that they go ashore where the land
+        // is as low as the water but not up a cliff. A world without water has only one layer.
+        const isWater = (x: number, y: number) => data.heights[y][x] < 0
+        const amphibious = data.heights.some(row => row.some(height => height < 0)) ? layer(new NavGrid({
             ...data,
-            walkable: data.heights.map(row => row.map(height => height < 0 ? 1 : 0)),
-            stairs: []
+            heights: data.heights.map((row, y) => row.map((height, x) => isWater(x, y) ? 0 : height)),
+            walkable: data.walkable.map((row, y) => row.map((open, x) => isWater(x, y) ? 1 : open))
         })) : land
-        this.layers = { land, water }
-        this.terrain = land.grid.walkable.slice()
+        // Boats: the water cells only.
+        const water = layer(new NavGrid({
+            ...data,
+            heights: data.heights.map(row => row.map(() => 0)),
+            walkable: data.walkable.map((row, y) => row.map((_, x) => isWater(x, y) ? 1 : 0)),
+            stairs: []
+        }))
+        this.layers = { land, amphibious, water }
         this.blockers = new Uint16Array(this.width * this.height)
     }
 
@@ -147,7 +153,8 @@ export class GameMap {
             if (!faction) continue
             for (const object of faction.buildings.getChildren()) {
                 const building = object as Building
-                follow(building, building.x, building.y)
+                // On its ground, which is all of one height (see canPlaceObject): its centre may lie over the terrain behind it.
+                follow(building, building.x, building.y + building.getHeight() * 0.3)
             }
             for (const object of faction.units.getChildren()) {
                 const unit = object as Unit
@@ -158,7 +165,38 @@ export class GameMap {
         }
     }
 
+    isWater(x: number, y: number): boolean {
+        return this.layers.water.terrain[this.cellAt(x, y)] === 1
+    }
+
     // ---------------------------------------------------------------- paths
+    /** Whether a unit of a layer that stands on (x0, y0) finds a way to (x1, y1). An object that takes up the place
+     * (a tree, a building) does not count: the way then leads beside it. Terrain nobody of the layer stands on does. */
+    canReach(x0: number, y0: number, x1: number, y1: number, layer: MovementLayer): boolean {
+        const { grid, terrain } = this.layers[layer]
+        const to = this.cellAt(x1, y1)
+        if (terrain[to] !== 1) return false
+        const start = grid.nearestWalkable(this.cellAt(x0, y0)), goal = grid.nearestWalkable(to)
+        return start !== NONE && goal !== NONE && grid.canReach(start, goal)
+    }
+
+    /** The place nearest to (x, y) from which a unit of a layer finds a way to (x1, y1). */
+    nearestWithWayTo(x: number, y: number, x1: number, y1: number, layer: MovementLayer): { x: number, y: number } | undefined {
+        const { grid } = this.layers[layer]
+        const there = grid.nearestWalkable(this.cellAt(x1, y1)), wanted = this.cellAt(x, y)
+        const cell = there === NONE ? NONE : grid.nearestReachable(there, wanted)
+        if (cell === wanted) return { x, y }
+        return cell === NONE ? undefined : this.cellToWorld(cell % this.width, Math.floor(cell / this.width))
+    }
+
+    /** The centre of the open low ground (for boats: water) nearest to (x, y), at most `range` px away. */
+    nearestStand(x: number, y: number, layer: MovementLayer, range: number): { x: number, y: number } | undefined {
+        const cell = this.layers[layer].grid.nearestOpenOn(this.cellAt(x, y), 0, Math.ceil(range / this.cellSize))
+        if (cell === NONE) return undefined
+        const centre = this.cellToWorld(cell % this.width, Math.floor(cell / this.width))
+        return Math.hypot(centre.x - x, centre.y - y) <= range ? centre : undefined
+    }
+
     /**
      * The way from (x0, y0) to (x1, y1): a unit can walk straight from each point to the next without
      * meeting a building or gold, or leaving its height level except over a stair (Jump Point Search, then
@@ -179,10 +217,8 @@ export class GameMap {
         const requestedGoal = !allowBlockedGoal && grid.walkable[to] === 0
             ? grid.nearestWalkable(to) : to
         if (requestedGoal === NONE) return []
-        const entered = layer === "land"
-            ? [...this.obstacles.values()].filter(cells =>
-                cells.includes(from) || (allowBlockedGoal && cells.includes(to)))
-            : []
+        const entered = [...this.obstacles.values()].filter(cells =>
+            cells.includes(from) || (allowBlockedGoal && cells.includes(to)))
         for (const cells of entered) this.count(cells, -1)
         try {
             const start = grid.nearestWalkable(from)
@@ -207,14 +243,73 @@ export class GameMap {
         }
     }
 
+    /**
+     * `count` places around (x, y) for units that were sent there together, so that they do not end up on one
+     * spot: a square grid `spacing` apart, nearest first. Only places a unit can walk straight to from (x, y)
+     * are used (same height level, nothing in between); when there are too few, as in a forest, the rest get the
+     * nearest open cells by walking distance, so that nobody is sent to a place that is taken. A blocked click is moved to the nearest open cell
+     * before formation slots are calculated. Without a layer (flying units) all of the map is open.
+     * Places nearer than `spacing` to one of `taken` are left out: units of another layer were sent there.
+     */
+    formationAround(x: number, y: number, count: number, spacing: number, layer?: MovementLayer,
+        taken: readonly { x: number, y: number }[] = []): { x: number, y: number }[] {
+        const grid = layer ? this.layers[layer].grid : undefined
+        const cell = this.cellAt(x, y)
+        const anchor = grid ? grid.nearestOpen(cell) : cell
+        if (anchor === NONE) return Array.from({ length: count }, () => ({ x, y }))
+        if (grid && anchor !== cell) ({ x, y } = this.cellToWorld(anchor % this.width, Math.floor(anchor / this.width)))
+        const level = grid ? grid.level[anchor] : 0
+        const open = (px: number, py: number) => {
+            if (px < 0 || py < 0 || px >= this.widthInPixels || py >= this.heightInPixels) return false
+            return !grid || segmentIsClear(grid, x / this.cellSize, y / this.cellSize, px / this.cellSize, py / this.cellSize, level)
+        }
+        const isFree = (px: number, py: number) =>
+            taken.every(place => Math.hypot(place.x - px, place.y - py) >= spacing)
+        const rings = Math.ceil(Math.sqrt(count + taken.length)) + 3
+        const places: { x: number, y: number, distance: number }[] = []
+        for (let row = -rings; row <= rings; row++) {
+            for (let column = -rings; column <= rings; column++) {
+                const px = x + column * spacing, py = y + row * spacing
+                if (open(px, py) && isFree(px, py)) places.push({ x: px, y: py, distance: Math.hypot(column, row) })
+            }
+        }
+        places.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x)
+        const chosen = places.slice(0, count).map(place => ({ x: place.x, y: place.y }))
+        if (grid && chosen.length < count) this.addNearestCells(grid, anchor, chosen, count, spacing, isFree)
+        while (chosen.length < count) chosen.push({ x, y })
+        return chosen
+    }
+
+    /** Fills `places` up to `count` with the centres of the cells nearest to `from` on foot that keep `spacing`
+     * from the places already there. */
+    private addNearestCells(grid: NavGrid, from: number, places: { x: number, y: number }[], count: number, spacing: number,
+        isFree: (x: number, y: number) => boolean): void {
+        const seen = new Set([from])
+        const queue = [from]
+        const out = new Int32Array(NEIGHBOR_BUFFER_SIZE)
+        const cost = new Float64Array(NEIGHBOR_BUFFER_SIZE)
+        for (let head = 0; head < queue.length && places.length < count; head++) {
+            const cell = queue[head]
+            const centre = this.cellToWorld(cell % this.width, Math.floor(cell / this.width))
+            // Stairs stay free for those who pass.
+            if (!grid.isStairTop(cell) && !grid.isStairEntry(cell) && isFree(centre.x, centre.y)
+                && places.every(place => Math.hypot(place.x - centre.x, place.y - centre.y) >= spacing)) places.push(centre)
+            const links = grid.neighbors(cell, false, out, cost)
+            for (let i = 0; i < links; i++) {
+                if (seen.has(out[i])) continue
+                seen.add(out[i])
+                queue.push(out[i])
+            }
+        }
+    }
+
     /** Whether a moving unit stays on its terrain layer and outside solid objects. */
     canMoveSegment(x0: number, y0: number, x1: number, y1: number, layer: MovementLayer): boolean {
         if (x1 < 0 || y1 < 0 || x1 >= this.widthInPixels || y1 >= this.heightInPixels) return false
         const grid = this.layers[layer].grid
         const from = this.cellAt(x0, y0)
         const to = this.cellAt(x1, y1)
-        if (this.blockers[from] > 0 && layer === "land")
-            return grid.walkable[to] === 1 || to === from
+        if (this.blockers[from] > 0) return this.canLeaveObject(x0, y0, x1, y1, layer)
         if (grid.isStairTop(from) || grid.isStairTop(to)) {
             if (from === to) return grid.walkable[to] === 1
             const adjacent = new Int32Array(10)
@@ -224,6 +319,33 @@ export class GameMap {
             return false
         }
         return segmentIsClear(grid, x0 / this.cellSize, y0 / this.cellSize,
+            x1 / this.cellSize, y1 / this.cellSize, grid.level[from])
+    }
+
+    /** canMoveSegment for a unit inside an object, such as the building that made it: the cells of that object are
+     * open to it, as they are to findPath(), so that it can walk out; those of other objects are not. */
+    private canLeaveObject(x0: number, y0: number, x1: number, y1: number, layer: MovementLayer): boolean {
+        const { grid, terrain } = this.layers[layer]
+        const from = this.cellAt(x0, y0)
+        const to = this.cellAt(x1, y1)
+        // On ground that nobody can stand on, any way off it will do.
+        if (terrain[from] !== 1) return grid.walkable[to] === 1 || to === from
+        // The object stands at the foot or the head of a stair, or on the stair.
+        const leadsTo = (top: number, cell: number) =>
+            grid.isStairTop(top) && (cell === top || grid.stairBottom[top] === cell || grid.stairUpper[top] === cell)
+        if (leadsTo(to, from)) return grid.walkable[to] === 1 || to === from
+        if (leadsTo(from, to)) return grid.walkable[to] === 1
+        // How many of the objects around the unit stand on each of their cells.
+        const own = new Map<number, number>()
+        for (const cells of this.obstacles.values())
+            if (cells.includes(from)) for (const cell of cells) own.set(cell, (own.get(cell) ?? 0) + 1)
+        const isOpenAt = (x: number, y: number, level: number) => {
+            if (grid.isOpenAt(x, y, level)) return true
+            if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false
+            const cell = y * this.width + x
+            return own.get(cell) === this.blockers[cell] && terrain[cell] === 1 && grid.level[cell] === level
+        }
+        return segmentIsClear({ isOpenAt }, x0 / this.cellSize, y0 / this.cellSize,
             x1 / this.cellSize, y1 / this.cellSize, grid.level[from])
     }
 
@@ -265,6 +387,13 @@ export class GameMap {
         return true
     }
 
+    /** True when the place that a resource takes up is taken by a building. */
+    isUnderBuilding(resource: Resource): boolean {
+        const area = this.getFootprint(resource)
+        return this.scene.gamePhysics.factions.some(faction => faction?.buildings.getChildren()
+            .some(building => building.active && this.overlaps(area, this.getFootprint(building as Building))))
+    }
+
     /** True if every cell under the area is plain land (no stair) of the same height level. */
     private isGroundFree(area: WorldRect): boolean {
         const grid = this.layers.land.grid
@@ -275,7 +404,7 @@ export class GameMap {
         for (let cy = y0; cy <= y1; cy++) {
             for (let cx = x0; cx <= x1; cx++) {
                 const cell = cy * this.width + cx
-                if (this.terrain[cell] !== 1 || grid.level[cell] !== level || grid.isStairEntry(cell) || grid.isStairTop(cell))
+                if (this.layers.land.terrain[cell] !== 1 || grid.level[cell] !== level || grid.isStairEntry(cell) || grid.isStairTop(cell))
                     return false
             }
         }
@@ -326,7 +455,8 @@ export class GameMap {
     private count(cells: number[], change: 1 | -1): void {
         for (const cell of cells) {
             this.blockers[cell] += change
-            this.layers.land.grid.setWalkable(cell, this.blockers[cell] === 0 && this.terrain[cell] === 1)
+            for (const { grid, terrain } of Object.values(this.layers))
+                grid.setWalkable(cell, this.blockers[cell] === 0 && terrain[cell] === 1)
         }
     }
 

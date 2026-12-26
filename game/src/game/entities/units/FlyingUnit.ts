@@ -1,9 +1,11 @@
 import { DEPTH } from "../../configs/game";
 import { Entity } from "../Entity";
-import { Unit } from "./Unit";
+import { MeleeUnit } from "./MeleeUnit";
+import type { Unit } from "./Unit";
 import { FlyingApproachingTargetState } from "./states/FlyingUnitState";
+import { MoveState } from "./states/UnitState";
 
-export abstract class FlyingUnit extends Unit{
+export abstract class FlyingUnit extends MeleeUnit{
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number, texture = ""){
         super(scene, x, y, altitudeLevel, factionId, texture)
         this.setDepth(DEPTH.FLYING_UNIT)
@@ -13,14 +15,24 @@ export abstract class FlyingUnit extends Unit{
         return undefined
     }
 
-    protected canAttackAtAltitude(target: Entity): boolean{
-        return target.altitudeLevel <= this.altitudeLevel
+    protected canHit(_target: Entity): boolean {
+        return true
+    }
+
+    /** It attacks at any height: its own altitudeLevel is that of the ground below it (GameMap.syncAltitudes), often
+     * lower than that of a target at the edge of a plateau. */
+    protected canAttackAtAltitude(_target: Entity): boolean{
+        return true
+    }
+
+    /** It comes from above, so it reaches the roof of a building. */
+    protected getTopOf(target: Entity): number {
+        return target.body!.y
     }
 
     canCounter(attacker: Unit): boolean {
-        if(!super.canCounter(attacker)) return false
-        if(!this.canAttackAtAltitude(attacker)) return false
-        return true
+        // Unlike a unit on the ground it also answers attackers that stand higher.
+        return attacker.active && !(this.unitState instanceof MoveState) && this.canAttackAtAltitude(attacker)
     }
 
     isTargetInRange(
@@ -31,21 +43,7 @@ export abstract class FlyingUnit extends Unit{
 
         if(!this.canAttackAtAltitude(target)) return false
 
-        range = range? range : this.getUseAbilityRange()
-        const selfLeft = this.body.x
-        const selfRight = this.body.x + this.body.width
-        const selfTop = this.body.y
-        const selfBottom = this.body.y + this.body.height
-
-        const targetLeft = target.body.x
-        const targetRight = target.body.x + target.body.width
-        const targetTop = target.body.y
-        const targetBottom = target.body.y + target.body.height
-
-        const gapX = Math.max(0, targetLeft - selfRight, selfLeft - targetRight)
-        const gapY = Math.max(0, targetTop - selfBottom, selfTop - targetBottom)
-
-        return Math.hypot(gapX, gapY) <= range
+        return this.gapTo(target) <= (range || this.getUseAbilityRange())
     }
 
     changeToApproachingTarget(target: Entity, isFindNewTarget = false){

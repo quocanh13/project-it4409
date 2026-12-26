@@ -20,28 +20,13 @@ export abstract class RangedUnit extends Unit{
     ): boolean {
         if(!this.body || !target || !target.body) return false
 
-        range = range? range : this.getUseAbilityRange()
-        const selfLeft = this.body.x
-        const selfRight = this.body.x + this.body.width
-        const selfTop = this.body.y
-        const selfBottom = this.body.y + this.body.height
-
-        const targetLeft = target.body.x
-        const targetRight = target.body.x + target.body.width
-        const targetTop = target.body.y
-        const targetBottom = target.body.y + target.body.height
-
-        const gapX = Math.max(0, targetLeft - selfRight, selfLeft - targetRight)
-        const gapY = Math.max(0, targetTop - selfBottom, selfTop - targetBottom)
-
-        return Math.hypot(gapX, gapY) <= range
+        return this.gapTo(target) <= (range || this.getUseAbilityRange())
     }
     
+    /** A unit that was sent somewhere goes on when it is hit. Unlike a melee unit it also answers attackers above it. */
     canCounter(attacker: Unit): boolean {
         if(this.unitState instanceof MoveState) return false
-        if(!attacker.active) return false
-        if(attacker.altitudeLevel > this.altitudeLevel) return false
-        return true
+        return attacker.active
     }
     takeDamage(attacker: Unit): boolean {
         this.hp -= attacker.getDamage()
@@ -55,13 +40,16 @@ export abstract class RangedUnit extends Unit{
             this.destroy()
             return true
         }
-        if(
-            this.unitState instanceof OnRangedBuildingState ||
-            this.unitState instanceof OnRangedBuildingUseAbilityState
-        ){
+        if(this.unitState instanceof OnRangedBuildingState || this.unitState instanceof OnRangedBuildingUseAbilityState){
+            // It stays on the tower: it only answers who it can hit from there, and like on the ground it only
+            // leaves its target for a more important attacker.
+            const target = this.unitState instanceof OnRangedBuildingUseAbilityState ? this.unitState.getTarget() : undefined
+            if(!this.canCounter(attacker) || !this.isTargetInRange(attacker)) return false
+            if(target instanceof CombatEntity && attacker.formationTier >= target.formationTier) return false
             this.changeToOnRangedBuildingUseAbility(attacker, this.unitState.rangedBuilding)
             return false
         }
+        if(!this.canCounter(attacker) || this.isFollowingAttackOrder()) return false
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
@@ -71,10 +59,12 @@ export abstract class RangedUnit extends Unit{
         return false 
     }
     canHelp(_ally: CombatEntity, enemy: Unit): boolean {
+        if(!this.canGetTo(enemy)) return false
         if(this.unitState instanceof IdleState) return true
         if(this.unitState instanceof OnRangedBuildingState)
             return this.isTargetInRange(enemy)
         if(this.unitState instanceof OnRangedBuildingUseAbilityState) return false
+        if(this.isFollowingAttackOrder()) return false
         // A unit already fighting only switches target for a more important (lower tier) enemy
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
@@ -91,6 +81,11 @@ export abstract class RangedUnit extends Unit{
             return
         }
         super.helpAlly(ally, enemy)
+    }
+    /** The nearest enemy unit that the unit hits from where it stands. */
+    findEnemyInRange(): Unit | undefined {
+        const enemy = this.findNearby()
+        return enemy && this.isTargetInRange(enemy) ? enemy : undefined
     }
     getRangedBuilding(): RangedBuilding | undefined{
         const unitState = this.unitState
@@ -146,8 +141,10 @@ export abstract class RangedUnit extends Unit{
     }
 
     public onClick(target: Entity): void {
-        if(target instanceof RangedBuilding && target.factionId === this.factionId)
-            return this.changeToOnRangedBuildingState(target)
+        if(target instanceof RangedBuilding && target.factionId === this.factionId){
+            if(target.isBuilt()) this.changeToOnRangedBuildingState(target)
+            return
+        }
         if(target instanceof Unit || target instanceof Building){
             if(
                 this.unitState instanceof OnRangedBuildingState ||

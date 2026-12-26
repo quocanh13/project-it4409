@@ -2,7 +2,33 @@ export const SCALE = 0.5
 export const GRAVITY = 400
 export const FRAMERATE_RATIO = 0.8
 export const FINDING_TARGET_RANGE = 500
-export const CALL_FOR_HELP_RANGE = 2000
+/** How far (px) a call for help is heard: about what the screen shows around the fight. */
+export const CALL_FOR_HELP_RANGE = 600
+/** An idle unit attacks enemies that come this near (px), and looks for them this often (ms). */
+export const AGGRO_RANGE = 250
+export const LOOK_INTERVAL = 500
+/** The same for the animals that belong to nobody: only who comes close to them. */
+export const NEUTRAL_AGGRO_RANGE = 160
+/** A unit that left its place without an order goes back when it is this far (px) from it. */
+export const LEASH = 700
+/** How far (px) a pawn looks for the next resource once one is used up. */
+export const GATHER_RANGE = 800
+/** A pawn that is hit runs to its castle, unless it is already this near (px) to it. */
+export const SAFE_DISTANCE = 300
+/** A building has to stand this near (px) to one of its owner's, and this far from those of the others. */
+export const BUILD_RANGE = 700
+export const ENEMY_BUILD_DISTANCE = 500
+/** A fish hut may also stand this far (px) from a castle of its owner, at most SHORE_DISTANCE from the water: on the big
+ * maps the shore is farther away than BUILD_RANGE. */
+export const SHORE_BUILD_RANGE = 2400
+export const SHORE_DISTANCE = 200
+/** How many units a building takes orders for at a time. */
+export const TRAINING_QUEUE_LIMIT = 5
+/** What every player starts a match with. */
+export const START_RESOURCES = { WOOD: 200, GOLD: 120, MEAT: 100 }
+/** Units get on a boat from this far (px) and off it to land this near. */
+export const BOARD_RANGE = 90
+export const LANDING_RANGE = 160
 export const CALL_FOR_HELP_DELAY = 5000
 export const MAX_ZOOM = 1
 export const MIN_ZOOM = 0.8

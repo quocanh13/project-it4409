@@ -46,6 +46,26 @@ export class MeleeUseAbilityState extends UseAbilityState {
         return true
     }
 
+    /** Stands by for `delay` (ms), then uses the ability on the target if it still can. */
+    protected useAbilityAfter(delay: number){
+        this.unit.faceToward(this.target!.x)
+        this.unit.playIdle()
+
+        this.timer = setTimeout(()=> {
+            if(!this.unit.isValidTarget(this.target)) 
+                return this.handleCannotUseAbilityOnTarget()
+
+            if(!this.unit.isTargetInRange(this.target))
+                return this.handleTargetNotInRange()
+
+            if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+
+            this.unit.playUseAbility()
+            this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
+        }, delay)
+    }
+
     enter(){
         this.useAbilityCompleCallback = () => {
             if(!this.unit.isValidTarget(this.target))
@@ -54,26 +74,13 @@ export class MeleeUseAbilityState extends UseAbilityState {
             if(!this.unit.isTargetInRange(this.target))
                 return this.handleTargetNotInRange()
 
-            if(!this.unit.canUseAbility(this.target) || this.unit.useAbilityOnTarget(this.target!)) 
+            if(!this.unit.canUseAbility(this.target))
+                return this.handleCannotUseAbilityOnTarget()
+            this.unit.startAbilityCooldown()
+            if(this.unit.useAbilityOnTarget(this.target!))
                 return this.handleCannotUseAbilityOnTarget()
 
-            this.unit.faceToward(this.target!.x)
-            this.unit.playIdle()
-
-            this.timer = setTimeout(()=> {
-                if(!this.unit.isValidTarget(this.target)) 
-                    return this.handleCannotUseAbilityOnTarget()
-
-                if(!this.unit.isTargetInRange(this.target))
-                    return this.handleTargetNotInRange()
-
-                if(!this.useAbilityCompleCallback || !this.unit.canUseAbility(this.target))
-                    return this.handleCannotUseAbilityOnTarget()
-
-                this.unit.playUseAbility()
-                this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
-            }, this.unit.getUseAbilityDelay())
-            
+            this.useAbilityAfter(this.unit.getUseAbilityDelay())
         }
 
         if(!this.canStartUseAbility()) return this.unit.changeToIdleState()
@@ -90,6 +97,8 @@ export class MeleeUseAbilityState extends UseAbilityState {
         if(this.unit.canUseAbility(this.target)) {
             // Clear the velocity left by the approach state, so the unit attacks standing still.
             this.unit.setVelocity(0, 0)
+            const cooldown = this.unit.getAbilityCooldown()
+            if(cooldown > 0) return this.useAbilityAfter(cooldown)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
             this.unit.once(Phaser.Animations.Events.ANIMATION_COMPLETE, this.useAbilityCompleCallback)
@@ -107,7 +116,12 @@ export class MeleeUseAbilityState extends UseAbilityState {
     }
 }
 
+/** How often a unit looks for a new way when its way ended before the target was in range, until it gives up. */
+const MAX_RETRIES = 5
+
 export class MeleeApproachingTargetState extends ApproachingTargetState {
+    private retries = 0
+
     enter(): void {
         this.targetX = this.target.x
         this.targetY = this.target.y
@@ -136,8 +150,13 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
             this.path = this.findNewPath()
             this.pathIndex = this.path.length > 1 ? 1 : 0
             if (this.path.length === 0) this.unit.changeToIdleState()
-        } else if (this.pathIndex === -1)
-            this.unit.changeToIdleState()
+        } else if (this.pathIndex === -1) {
+            // Its way ended a few px short of the target.
+            if (++this.retries > MAX_RETRIES) return this.unit.changeToIdleState()
+            this.path = this.findNewPath()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+            if (this.path.length === 0) this.unit.changeToIdleState()
+        }
     }
 
     private findNewPath(){
@@ -157,7 +176,7 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
         const path = gameScene.gameMap.findPath(
             this.unit.x,
             this.unit.y,
-            destinationX, destinationY, "land", false
+            destinationX, destinationY, this.unit.getMovementLayer(), false
         )
         return path
     }

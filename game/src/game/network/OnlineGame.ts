@@ -6,6 +6,7 @@ import { Building } from "../entities/buildings/Building"
 import type { UnitType } from "../types/units"
 import type { PlaceableBuildingType } from "../configs/buildable"
 import { MAP_NAMES } from "../configs/maps"
+import { REFUSALS } from "../configs/refusals"
 import { MatchLobby } from "../ui/MatchLobby"
 import { setReplayLink } from "../ui/MatchResult"
 import {
@@ -54,11 +55,6 @@ const MAX_UNITS = 200
 /** How long (ms) a refusal stays on screen. */
 const MESSAGE_SHOWN_MS = 4000
 const COLOURS_VI = ["xanh dương", "đỏ", "vàng", "tím"]
-const REASONS: Record<string, string> = {
-    NOT_HOST: "Chỉ chủ phòng làm được việc này", UNKNOWN_MAP: "Server không có bản đồ này",
-    CAPACITY: "Hết sức chứa", GOLD: "Thiếu vàng", WOOD: "Thiếu gỗ", MEAT: "Thiếu thịt",
-    PLACE: "Không đặt được ở đây", CANT_TRAIN: "Nhà này không huấn luyện được lính đó", CANT_BUILD: "Không xây được loại nhà này"
-}
 
 /** What the scene does for the match. */
 export interface MatchHooks {
@@ -227,7 +223,7 @@ export class OnlineGame {
             case "refused": {
                 const refused = message as unknown as RefusedMessage
                 const text = refused.reason === "NOT_READY" ? `Người chơi ${refused.players?.join(", ")} chưa sẵn sàng`
-                    : REASONS[refused.reason] ?? refused.reason
+                    : REFUSALS[refused.reason] ?? refused.reason
                 this.lobby ? this.lobby.showError(text) : this.show(text)
                 return
             }
@@ -385,7 +381,7 @@ export class OnlineGame {
         this.bundles.delete(turn)
         for (const [player, command] of bundle ?? []) {
             const reason = this.scene.withFaction(player, () => this.run(player, command))
-            if (reason !== "OK" && player === this.you && REASONS[reason]) this.show(REASONS[reason])
+            if (reason !== "OK" && player === this.you && REFUSALS[reason]) this.show(REFUSALS[reason])
         }
     }
 
@@ -426,16 +422,13 @@ export class OnlineGame {
                 const target = this.entities.get(command.target)
                 if (!target?.active) return "NO_TARGET"
                 // As a left click on an entity with units selected: each of them uses it.
-                for (const unit of own(command.units)) if (unit !== target) unit.onClick(target)
+                for (const unit of own(command.units)) if (unit !== target) unit.orderTarget(target)
                 return "OK"
             }
             case "train": {
                 const building = this.entities.get(command.building)
                 if (!(building instanceof Building) || !building.active || building.factionId !== player) return "NOT_OWNER"
-                const type = command.unit as UnitType
-                if (!building.getSpawnableUnitTypes().includes(type)) return "CANT_TRAIN"
-                const result = building.spawnUnit(type)
-                return result instanceof Unit ? "OK" : String(result)
+                return building.trainUnit(command.unit as UnitType)
             }
             case "build":
                 return scene.gameController.placeBuilding(command.building as PlaceableBuildingType, command.x, command.y, player)

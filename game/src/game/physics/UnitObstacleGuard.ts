@@ -26,6 +26,11 @@ export class UnitObstacleGuard {
         for (const unit of this.getUnits()) {
             const body = unit.body as Phaser.Physics.Arcade.Body | null
             if (!unit.active || !body) continue
+            if (unit.getBoat()) {
+                // It goes ashore somewhere else: where it got on is no place to put it back to.
+                this.lastPositions.delete(unit)
+                continue
+            }
             this.keepOutOfObjects(map, unit, body)
             this.lastPositions.set(unit, { x: unit.x, y: unit.y })
         }
