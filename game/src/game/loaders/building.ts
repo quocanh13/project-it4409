@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import {
     BUILDINGS_SPRITESHEETS,
     CAVE_SPRITESHEET,
+    CONSTRUCTION_SPRITES,
     GOBLIN_HUT_SPRITESHEET,
     FISH_HUT_SPRITESHEET,
     PIRATE_TOWER_GROUND_SPRITESHEET,
@@ -30,6 +31,8 @@ export class BuildingLoader {
                 );
             }
         }
+
+        for(const { key, path } of Object.values(CONSTRUCTION_SPRITES)) scene.load.image(key, path)
 
         scene.load.spritesheet(
             CAVE_SPRITESHEET.key,

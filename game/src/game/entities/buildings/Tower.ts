@@ -52,6 +52,9 @@ export class Tower extends RangedBuilding {
         ]
     }
 
+    protected getConstructionSprite() {
+        return "TOWER" as const
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return BUILDINGS_SPRITESHEETS[this.color].TOWER
     }

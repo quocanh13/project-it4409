@@ -47,6 +47,9 @@ export class GroundPirateTower extends RangedBuilding {
         ]
     }
 
+    protected getConstructionSprite() {
+        return "TOWER" as const
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return PIRATE_TOWER_GROUND_SPRITESHEET
     }

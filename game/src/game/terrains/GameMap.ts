@@ -471,9 +471,12 @@ export class GameMap {
     }
 
     /** The ground part of the drawn art of a sprite: `widthShare` of its width, `heightShare` of its height,
-     * from its bottom, measured on the solid pixels of its current frame. */
+     * from its bottom, measured on the solid pixels of its current frame. A building is measured on its finished
+     * picture, also while it is being built: the ground it takes does not change. */
     private footprintRect(entity: Entity, footprint: Footprint, forWalking: boolean): WorldRect {
-        const art = getOpaqueBounds(entity.scene, entity.texture.key, entity.frame.name)
+        const [texture, frame] = entity instanceof Building ? [entity.getDefaultSpritesheet().key, 0]
+            : [entity.texture.key, entity.frame.name]
+        const art = getOpaqueBounds(entity.scene, texture, frame)
         const scaleX = entity.scaleX, scaleY = entity.scaleY
         const frameLeft = entity.x - entity.displayWidth * entity.originX
         const frameTop = entity.y - entity.displayHeight * entity.originY

@@ -1,6 +1,8 @@
 import * as Phaser from "phaser"
 import { Unit } from "../units/Unit"
 import { SpritesheetConfig } from "../../types/configs"
+import type { ConstructionSprite } from "../../configs/spritesheets/buildings"
+import { getConstructionTexture } from "./constructionTexture"
 import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
@@ -14,7 +16,6 @@ import { BuildingProperty } from "../../types/buildings"
 /** A building that has just been placed has this share of its HP, and gains the rest while it is built. */
 const FOUNDATION = 0.1
 const BUILD_STEP = 250
-const UNBUILT_ALPHA = 0.55
 /** How far (px) the water may be from a building that makes boats. */
 const LAUNCH_RANGE = 400
 /** How far (px) from its building a new unit may go to get into the open. */
@@ -38,6 +39,10 @@ export abstract class Building extends CombatEntity{
     private trainer?: Phaser.Time.TimerEvent
 
     abstract getDefaultSpritesheet(): SpritesheetConfig
+    /** What it looks like while it is being built. */
+    protected getConstructionSprite(): ConstructionSprite {
+        return "HOUSE"
+    }
     abstract getHeight(): number
     abstract getWidth(): number
     abstract update(): void
@@ -106,16 +111,24 @@ export abstract class Building extends CombatEntity{
     isBuilt(): boolean {
         return this.built
     }
-    /** How solid the building is drawn when nothing is behind it (see BuildingFade). */
-    getFullAlpha(): number {
-        return this.built ? 1 : UNBUILT_ALPHA
+    /** Draws the construction or the finished building; only the picture changes (see getConstructionTexture). */
+    private showConstruction(){
+        const spritesheet = this.getDefaultSpritesheet()
+        this.stop()
+        if(this.built) {
+            this.setFrame(this.scene.textures.getFrame(spritesheet.key, 0), false, false)
+            this.playIdle()
+            return
+        }
+        const texture = getConstructionTexture(this.scene, spritesheet, this.getConstructionSprite())
+        this.setFrame(this.scene.textures.getFrame(texture), false, false)
     }
     /** The building takes `seconds` to be finished. Until then it trains nobody, shelters nobody and adds no
      * capacity, and it can be destroyed like any other. */
     startConstruction(seconds: number){
         this.built = false
         this.countCapacity(false)
-        this.setAlpha(this.getFullAlpha())
+        this.showConstruction()
         const steps = Math.max(1, Math.round(seconds * 1000 / BUILD_STEP))
         const hpAfter = (step: number) => Math.round(this.getMaxHp() * (FOUNDATION + (1 - FOUNDATION) * step / steps))
         this.hp = hpAfter(0)
@@ -131,7 +144,7 @@ export abstract class Building extends CombatEntity{
                 if(step < steps) return
                 this.built = true
                 this.countCapacity(true)
-                this.setAlpha(this.getFullAlpha())
+                this.showConstruction()
             }
         })
     }

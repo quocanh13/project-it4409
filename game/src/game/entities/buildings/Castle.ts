@@ -116,6 +116,9 @@ export class Castle extends RangedBuilding {
         ]
     }
 
+    protected getConstructionSprite() {
+        return "CASTLE" as const
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return BUILDINGS_SPRITESHEETS[this.color].CASTLE
     }

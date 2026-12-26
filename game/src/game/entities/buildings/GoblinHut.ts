@@ -20,6 +20,9 @@ export class GoblinHut extends Building {
         this.init()
     }
 
+    protected getConstructionSprite() {
+        return "TOWER" as const
+    }
     getDefaultSpritesheet(): SpritesheetConfig {
         return GOBLIN_HUT_SPRITESHEET
     }

@@ -35,6 +35,15 @@ export const BUILDING_SPRITE_SIZE: Record<BuildingType, {width: number, height: 
     TOWER: {width: 128, height: 256}
 }
 
+const KNIGHT_BUILDINGS = "/assets/factions/knights/buildings/"
+/** What a building looks like while it is being built. */
+export const CONSTRUCTION_SPRITES = {
+    CASTLE: { key: "castle-construction", path: KNIGHT_BUILDINGS + "castle/castle_construction.png" },
+    TOWER: { key: "tower-construction", path: KNIGHT_BUILDINGS + "tower/tower_construction.png" },
+    HOUSE: { key: "house-construction", path: KNIGHT_BUILDINGS + "house/house_construction.png" }
+} as const
+export type ConstructionSprite = keyof typeof CONSTRUCTION_SPRITES
+
 function getSpritesheet(
     color: BuildingColor,
     type: BuildingType
