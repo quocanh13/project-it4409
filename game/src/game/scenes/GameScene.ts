@@ -1,8 +1,8 @@
 import * as Phaser from 'phaser';
 import { Scene } from 'phaser';
 import { MapLoader } from '../loaders/map';
-import { getLayoutIndex, getMaxAnimals, getSelectedMap, NO_MAP } from '../configs/maps';
-import { AnimalSpawner } from './AnimalSpawner';
+import { getLayoutIndex, getMostResources, GOLD_CELLS, type MostResources, TREE_CELLS, getSelectedMap, NO_MAP } from '../configs/maps';
+import { ResourceSpawner } from './ResourceSpawner';
 import { MapEntity, MapLayout, MapLogicData } from '../types/maps';
 import { createMapMenu } from '../ui/map_controls';
 import { Minimap } from '../ui/Minimap';
@@ -86,8 +86,6 @@ const LARGE_WORLD = 8000
 const LARGE_WORLD_MIN_ZOOM = 0.35
 /** Added to the depth of a unit to draw it over the buildings, still below the flying units. */
 const ABOVE_BUILDINGS = DEPTH.BULDING - DEPTH.UNIT + 0.5
-/** Width in cells of each gold variant on a map (the same as GOLD_SIZE of the generator). */
-const GOLD_WIDTH = [1, 1, 2, 3, 4, 6]
 /** Water units, by the names used in the map files. */
 const FISH = { harpoon: HarpoonShark, paddle: PaddleShark, bomb: BombFish }
 /** How far (px) from the castle of the player the boat of the test buildings may lie. */
@@ -115,7 +113,7 @@ export class GameScene extends Scene {
     private buildingFade?: BuildingFade
     /** The win or loss screen was shown (see checkMatchResult). */
     private resultShown = false
-    animalSpawner?: AnimalSpawner
+    spawners?: Record<keyof MostResources, ResourceSpawner>
     /** Which resource layout of the map is played, and how many it has (see getLayoutIndex). */
     layout = { index: 0, count: 1 }
     /** Camera controls and the minimap, on a map. */
@@ -371,7 +369,7 @@ export class GameScene extends Scene {
                 const resource = object as Resource
                 const kind = resource instanceof Tree ? "tree" : resource instanceof Gold ? "gold"
                     : resource instanceof Pig ? "pig" : resource instanceof Sheep ? "sheep" : undefined
-                // A felled tree is a stump: not shown. The mark stands on the feet of the resource.
+                // The mark stands on the feet of the resource.
                 return kind && resource.active ? [{ x: resource.x, y: resource.y + resource.getHeight() / 2, kind }] : []
             }))
         showLock = createMapMenu(getSelectedMap()?.key ?? NO_MAP, controller, this.effects, this.layout).showLock
@@ -403,9 +401,12 @@ export class GameScene extends Scene {
         this.layout = { index: online ? Math.min(online.layout, layouts.length - 1) : getLayoutIndex(layouts.length), count: layouts.length }
         this.createMapResources(layouts[this.layout.index].entities, size)
         this.treeFade = new TreeFade(this)
-        // The test match keeps the animals it starts with, as it has no computer players.
-        if(online || !isTestMatch()) this.animalSpawner = new AnimalSpawner(this, getMaxAnimals(getSelectedMap()?.key ?? NO_MAP),
-            (type, x, y) => this.createMapResources([{ type, x, y }], size))
+        // The test match keeps the resources it starts with, as it has no computer players.
+        if(online || !isTestMatch()) {
+            const most = getMostResources(getSelectedMap()?.key ?? NO_MAP)
+            const spawner = (name: keyof MostResources) => new ResourceSpawner(this, name, most[name], entity => this.createMapResources([entity], size))
+            this.spawners = { animals: spawner("animals"), trees: spawner("trees"), golds: spawner("golds") }
+        }
         for(const [x, y, player, kind] of logic.fish ?? []){
             const point = centre(x, y)
             new FISH[kind](this, point.x, point.y, 0, player)
@@ -459,7 +460,7 @@ export class GameScene extends Scene {
         const ordered = [...entities].sort((a, b) => foot(a).y - foot(b).y || foot(a).x - foot(b).x)
         const created = new Map<MapEntity, Resource>()
         for(const item of ordered){
-            const width = item.type === "tree" ? 2 : item.type === "gold" ? GOLD_WIDTH[item.variant ?? 0] : 1
+            const [width] = item.type === "tree" ? TREE_CELLS : item.type === "gold" ? GOLD_CELLS[item.variant ?? 0] : [1]
             const x = (item.x + (width % 2 === 0 ? 1 : 0.5)) * size
             const bottom = (item.y + 1) * size
             const variant = item.variant ?? 0
@@ -470,7 +471,10 @@ export class GameScene extends Scene {
                 : new Sheep(this, x, bottom, level)
             // Sprites are centred: lift it so that its feet are on the base cell.
             resource.setPosition(x + (item.dx ?? 0), bottom - resource.getHeight() / 2 + (item.dy ?? 0))
+            // At once, not with the next step: another resource may look for its place before that.
+            ;(resource.body as Phaser.Physics.Arcade.Body).updateFromGameObject()
             resource.setDepth(this.feetDepth(foot(item).y + size))
+            if(resource instanceof Tree) this.treeFade?.add(resource)
             created.set(item, resource)
         }
         return entities.map(item => created.get(item)!)

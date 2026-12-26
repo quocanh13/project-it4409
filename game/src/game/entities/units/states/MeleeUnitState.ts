@@ -27,7 +27,10 @@ export class MeleeUseAbilityState extends UseAbilityState {
 
     protected handleCannotUseAbilityOnTarget(){
         if(!this.target) return
-        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
+        // Drawn off by this target, the unit goes back to the one it was sent at; when that is gone, it finds another.
+        if(this.unit.resumeOrder()) return
+        const isFindNewTarget = this.isFindNewTarget || this.unit.hasOrderedTarget()
+        if(!isFindNewTarget) return this.unit.changeToIdleState()
         let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
         if(this.target instanceof Unit) 
             targetType = Unit
@@ -37,7 +40,7 @@ export class MeleeUseAbilityState extends UseAbilityState {
             targetType = Unit
         const target = this.unit.findTarget(targetType, this.target)
 
-        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
+        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, isFindNewTarget)
         else return this.unit.changeToIdleState()
     }
 

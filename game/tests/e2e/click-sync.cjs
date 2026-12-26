@@ -78,10 +78,24 @@ async function main() {
             await page.evaluate(() => {
                 const online = window.__gameScene.online, begin = online.beginTurn.bind(online)
                 window.digests = {}
-                const animals = () => [...online.entities.values()].filter(entity => entity.active && /(Sheep|Pig)$/.test(entity.constructor.name))
+                const resources = () => [...online.entities.values()].filter(entity => entity.active && /(Sheep|Pig|Tree|Gold)$/.test(entity.constructor.name))
                     .map(entity => `${entity.constructor.name.replace(/^_/, '')}@${entity.x},${entity.y}`)
-                window.known = animals().length
-                online.beginTurn = n => { if (n % 5 === 0) { window.digests[n] = `${online.digest()} ${animals()}`; window.newest = animals().length } return begin(n) }
+                const known = new Set(resources())
+                // The ones that came to the map since, by kind.
+                window.fresh = {}
+                online.beginTurn = n => {
+                    if (n % 5 === 0) {
+                        const all = resources()
+                        window.digests[n] = `${online.digest()} ${all}`
+                        for (const one of all) {
+                            if (known.has(one)) continue
+                            known.add(one)
+                            const kind = one.split('@')[0]
+                            window.fresh[kind] = (window.fresh[kind] ?? 0) + 1
+                        }
+                    }
+                    return begin(n)
+                }
             })
         }
         const given = {}
@@ -107,13 +121,13 @@ async function main() {
         check('units got on a boat', aboard > 0, `(${aboard})`)
         check('every kind of order was given', Object.values(given).every(count => count > 0), JSON.stringify(given))
         const [a, b] = await Promise.all(pages.map(page => page.evaluate(() => ({
-            digests: window.digests, animals: [window.known, window.newest], desync: window.__gameScene.online.desync,
+            digests: window.digests, fresh: window.fresh, desync: window.__gameScene.online.desync,
             castles: [...window.__gameScene.online.entities.values()].filter(entity => entity.active && entity.constructor.name.endsWith('Castle')).length
         }))))
         const turns = Object.keys(a.digests).filter(turn => turn in b.digests)
         const different = turns.filter(turn => a.digests[turn] !== b.digests[turn])
         check('both pages play the same match', turns.length > 50 && different.length === 0, `(${turns.length} turns, ${different.length} differ, first ${different[0] ?? '-'})`)
-        check('new animals came to the map', a.animals[1] > a.animals[0], JSON.stringify([a.animals, b.animals]))
+        check('new animals, trees and golds came to the map', (a.fresh.Sheep || a.fresh.Pig) > 0 && a.fresh.Tree > 0 && a.fresh.Gold > 0, JSON.stringify([a.fresh, b.fresh]))
         check('the server saw no desync', a.desync === undefined && b.desync === undefined, `(${a.desync}, ${b.desync})`)
         console.log('castles', a.castles, b.castles)
     } finally { await browser.close() }

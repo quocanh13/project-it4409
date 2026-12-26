@@ -86,6 +86,11 @@ export abstract class RangedUnit extends Unit{
         const enemy = this.findNearby()
         return enemy && this.isTargetInRange(enemy) ? enemy : undefined
     }
+    /** On a tower it stays there: it only goes back to a target that it hits from there. */
+    resumeOrder(): boolean {
+        if(this.isOnRangedBuilding() && !this.isTargetInRange(this.orderedTarget)) return false
+        return super.resumeOrder()
+    }
     getRangedBuilding(): RangedBuilding | undefined{
         const unitState = this.unitState
         if(

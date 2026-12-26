@@ -217,27 +217,28 @@ const tests = {
         return { ok: built === 'OK' && !afterFirst && delivered < 250 && screen() === 'Thất bại' && T.stateOf(pawn) === 'IdleState',
             built, afterFirst, delivered: Math.round(delivered), afterSecond: screen(), pawn: T.stateOf(pawn) }
     },
-    'a tree does not grow back into a building, only once it is gone': async () => {
-        const { scene } = T
-        scene.gamePhysics.getAllUnits().forEach(unit => unit.destroy())
-        const trees = scene.gamePhysics.resources.getChildren().filter(resource => resource.constructor.name.endsWith('Tree'))
-        for (const tree of trees) {
-            const x = tree.x, y = tree.y + tree.getHeight() / 2 + 20
-            tree.active = false
-            const fits = !scene.gameController.siteProblem('HOUSE1', x, y, 1)
-            tree.active = true
-            if (!fits) continue
-            const free = trees.find(other => other !== tree && Math.hypot(other.x - x, other.y - y) > 600)
-            tree.destroy(); free.destroy()
-            const built = scene.gameController.placeBuilding('HOUSE1', x, y, 1)
-            const house = T.buildings(1).at(-1)
-            T.run(310)
-            const under = tree.active, other = free.active
-            house.destroy()
-            T.run(310)
-            return { ok: built === 'OK' && !under && other && tree.active, built, under, other, afterHouse: tree.active }
-        }
-        return { ok: false, reason: 'no tree to build on' }
+    'a felled tree is gone for good, and its place is free': async () => {
+        const { scene, map } = T, castle = T.castle(1)
+        T.clear()
+        const trees = () => scene.gamePhysics.resources.getChildren().filter(resource => resource.constructor.name.endsWith('Tree'))
+        const before = trees().length
+        const tree = trees().filter(tree => map.canReach(castle.x, castle.y + castle.getHeight() / 2, tree.x, tree.y + tree.getHeight() / 2 - 1, 'land'))
+            .sort((a, b) => Math.hypot(a.x - castle.x, a.y - castle.y) - Math.hypot(b.x - castle.x, b.y - castle.y))[0]
+        const foot = { x: tree.x, y: tree.y + tree.getHeight() / 2 - 8 }, start = map.nearestStand(foot.x - 60, foot.y + 60, 'land', 300)
+        const isOpen = () => map.layers.land.grid.walkable[map.cellAt(foot.x, foot.y)] === 1
+        const blocked = !isOpen(), wood = scene.gameState.wood
+        const pawn = new T.classes.PAWN(scene, start.x, start.y, 0, 1, 'BLUE')
+        tree.hp = 1
+        pawn.orderTarget(tree)
+        for (let i = 0; i < 60 && tree.active; i++) T.run(0.5)
+        T.run(0.5)
+        const felled = !tree.active && !tree.scene, free = isOpen()
+        T.run(20)
+        const paid = scene.gameState.wood > wood
+        pawn.destroy()
+        // Longer than a tree took to grow back.
+        T.run(301)
+        return { ok: blocked && felled && free && paid && trees().length === before - 1, blocked, felled, free, paid, before, after: trees().length }
     },
     'units count from their first moment to their last': async () => {
         const { state } = T, house = () => state.getTrainingAvailability('PAWN').capacity
@@ -606,6 +607,72 @@ const tests = {
             unit.takeDamage(attacker)
             results[`${type}: ${first}, then ${second}`] = { ok: attacked && unit.unitState.getTarget() === (turns ? attacker : target), attacked, turns }
         }
+        return { ok: Object.values(results).every(({ ok }) => ok), ...results }
+    },
+    'a unit drawn off by another enemy goes back to the one it was sent at, or finds another when that is gone': async () => {
+        const { scene } = T, castle = T.castle(2), results = {}
+        const at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 6), byCastle = T.open({ x: castle.x, y: castle.y + castle.getHeight() / 2 + 150 }, 3)
+        castle.takeDamage = () => false
+        const enemy = (type, x, y, hp = 1e6) => {
+            const one = new T.classes[type](scene, x, y, 0, 2, 'RED')
+            one.hp = hp; one.update = () => {}; one.canHelp = () => false
+            return one
+        }
+        const targetOf = unit => unit.unitState.getTarget?.()
+        const until = (seconds, done) => { for (let i = 0; i < seconds * 4 && !done(); i++) T.run(0.25); return !!done() }
+        for (const type of ['WARRIOR', 'ARCHER', 'BAT']) for (const what of ['unit', 'castle']) {
+            T.clear()
+            const place = what === 'castle' ? byCastle : at
+            const unit = T.make(type, place.x, place.y)
+            unit.hp = 1e6
+            const ordered = what === 'castle' ? castle : enemy('ARCHER', at.x + 130, at.y)
+            T.run(0.1)
+            unit.orderTarget(ordered)
+            const began = until(10, () => T.stateOf(unit).endsWith('UseAbilityState') && targetOf(unit) === ordered)
+            const other = enemy('WARRIOR', unit.x - 80, unit.y + 10, 20)
+            // Nearer to the unit than the one it was sent at: it must not stay for this one.
+            const near = enemy('ARCHER', unit.x - 90, unit.y + 30)
+            T.run(0.05)
+            unit.takeDamage(other)
+            const isDrawnOff = targetOf(unit) === other
+            const isKilled = until(20, () => !other.active)
+            // An arrow kills while the archer waits for its next shot: it turns then.
+            const isBack = until(4, () => targetOf(unit) === ordered)
+            // Drawn off again, and the one it was sent at falls meanwhile.
+            const second = enemy('WARRIOR', unit.x - 60, unit.y + 10, 20)
+            T.run(0.05)
+            unit.takeDamage(second)
+            let finds = true
+            if (what === 'unit') {
+                ordered.destroy()
+                finds = until(20, () => !second.active)
+                finds &&= until(4, () => targetOf(unit) === near)
+            }
+            // A new order to walk: the old one is forgotten.
+            near.destroy()
+            if (second.active) second.destroy()
+            unit.orderMove(unit.x + 30, unit.y + 40)
+            T.run(4)
+            const isForgotten = T.stateOf(unit) === 'IdleState' && !unit.hasOrderedTarget()
+            results[`${type} ${what}`] = { ok: began && isDrawnOff && isKilled && isBack && finds && isForgotten, began, isDrawnOff, isKilled, isBack, finds, isForgotten }
+        }
+        delete castle.takeDamage
+        // On a tower: back to it while it is in range, never down to go after it.
+        T.clear()
+        const own = T.castle(1), archer = new T.classes.ARCHER(scene, own.x, own.y, 0, 1, 'BLUE')
+        archer.hp = 1e6
+        archer.orderTarget(own); T.run(1)
+        const below = enemy('ARCHER', archer.x + 60, own.y + own.getHeight() / 2 + 40)
+        archer.orderTarget(below); T.run(1)
+        const began = targetOf(archer) === below, other = enemy('WARRIOR', archer.x - 40, own.y + own.getHeight() / 2 + 40, 20)
+        archer.takeDamage(other)
+        const isDrawnOff = targetOf(archer) === other, isKilled = until(20, () => !other.active)
+        T.run(0.3)
+        const isBack = targetOf(archer) === below
+        below.setPosition(own.x + 1500, own.y)
+        T.run(4)
+        const stays = archer.isOnRangedBuilding()
+        results.tower = { ok: began && isDrawnOff && isKilled && isBack && stays, began, isDrawnOff, isKilled, isBack, stays }
         return { ok: Object.values(results).every(({ ok }) => ok), ...results }
     },
     'an order to attack keeps the selection, a click on an own building gives none': async () => {

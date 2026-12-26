@@ -387,24 +387,30 @@ export class GameMap {
         return true
     }
 
-    /** True if an animal can be put on a cell: it and the cells around it are open land of one height level, without
-     * water, stair, building, gold, tree or other animal, so that there stays a way past it, and no unit stands on it. */
-    canPlaceAnimal(column: number, row: number): boolean {
-        if (column < 1 || row < 1 || column > this.width - 2 || row > this.height - 2) return false
+    /**
+     * True if a resource can be put on the map with (column, row) as its base cell (the bottom middle one, or the left
+     * of the two middle ones, see GameScene.createMapResources). Its cells (`width` x `height`) and those around them
+     * (`side` on its left and right) are open land of one height level, without water, stair, building or resource, so
+     * that there stays a way past it, and no unit stands on them. `crownRows`, for a tree: the rows above its cells
+     * that it covers too, where nothing but other trees may be; anything else is not put behind a tree.
+     */
+    canPlaceResource(column: number, row: number, [width, height]: readonly [number, number], side = 1, crownRows?: number): boolean {
+        const left = column - Math.floor((width - 1) / 2), top = row - height + 1
+        if (left < side || top < 1 || left + width + side > this.width || row > this.height - 2) return false
         const { grid } = this.layers.land
-        for (let y = row - 1; y <= row + 1; y++)
-            for (let x = column - 1; x <= column + 1; x++) if (grid.walkable[y * this.width + x] !== 1) return false
-        const { x, y } = this.cellToWorld(column, row)
-        return this.isGroundFree({ left: x - this.cellSize * 1.5, right: x + this.cellSize * 1.5,
-            top: y - this.cellSize * 1.5, bottom: y + this.cellSize * 1.5 })
-            && this.canPlaceObject(x, y, this.cellSize, this.cellSize)
-    }
-
-    /** True when the place that a resource takes up is taken by a building. */
-    isUnderBuilding(resource: Resource): boolean {
-        const area = this.getFootprint(resource)
-        return this.scene.gamePhysics.factions.some(faction => faction?.buildings.getChildren()
-            .some(building => building.active && this.overlaps(area, this.getFootprint(building as Building))))
+        for (let y = top - 1; y <= row + 1; y++)
+            for (let x = left - side; x < left + width + side; x++) if (grid.walkable[y * this.width + x] !== 1) return false
+        const size = this.cellSize
+        const area = { left: left * size, right: (left + width) * size, top: top * size, bottom: (row + 1) * size }
+        if (!this.isGroundFree({ left: area.left - side * size, right: area.right + side * size, top: area.top - size, bottom: area.bottom + size })
+            || !this.canPlaceObject((area.left + area.right) / 2, (area.top + area.bottom) / 2, width * size, height * size)) return false
+        const { factions, resources } = this.scene.gamePhysics
+        if (crownRows === undefined) return !resources.getChildren().some(object => object instanceof Tree && object.active
+            && this.overlaps(area, { left: object.x - size, right: object.x + size, top: object.y - object.getHeight() / 2, bottom: object.y + object.getHeight() / 2 }))
+        const crown = { ...area, top: area.top - crownRows * size }
+        const hides = (entity: Entity) => entity.active && this.overlaps(crown, this.getFootprint(entity))
+        return !resources.getChildren().some(object => !(object instanceof Tree) && hides(object as Resource))
+            && !factions.some(faction => faction?.buildings.getChildren().some(object => hides(object as Building)))
     }
 
     /** True if every cell under the area is plain land (no stair) of the same height level. */

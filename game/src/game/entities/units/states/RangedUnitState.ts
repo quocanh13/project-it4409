@@ -87,7 +87,10 @@ export class RangedUseAbilityState extends UseAbilityState{
 
     protected handleCannotUseAbilityOnTarget(){
         if(!this.target) return
-        if(!this.isFindNewTarget) return this.unit.changeToIdleState()
+        // Drawn off by this target, the unit goes back to the one it was sent at; when that is gone, it finds another.
+        if(this.unit.resumeOrder()) return
+        const isFindNewTarget = this.isFindNewTarget || this.unit.hasOrderedTarget()
+        if(!isFindNewTarget) return this.unit.changeToIdleState()
         let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource
         if(this.target instanceof Unit) 
             targetType = Unit
@@ -97,7 +100,7 @@ export class RangedUseAbilityState extends UseAbilityState{
             targetType = Unit
         const target = this.unit.findTarget(targetType, this.target)
 
-        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, this.isFindNewTarget)
+        if(target) return this.unit.changeToUseAbilityState(target, this.isChaseTarget, isFindNewTarget)
         else return this.unit.changeToIdleState()
     }
 
@@ -236,6 +239,7 @@ export class OnRangedBuildingState implements UnitState{
     update(): void {
         this.lookout ??= new Lookout(this.rangedUnit)
         if(this.rangedUnit.isHealer() || !this.rangedUnit.onRangedBuildingPostion || !this.lookout.isDue()) return
+        if(this.rangedUnit.resumeOrder()) return
         const target = this.rangedUnit.findEnemyInRange()
         if(target) this.rangedUnit.changeToOnRangedBuildingUseAbility(target, this.rangedBuilding, true)
     }
@@ -330,7 +334,8 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
 
     // Keeps the unit on the tower: either shoot another target in range, or go back to the on-building state
     private findNewTargetOrReturnToRangedBuilding(){
-        if(!this.target || !this.isFindNewTarget)
+        if(this.unit.resumeOrder()) return
+        if(!this.target || !(this.isFindNewTarget || this.unit.hasOrderedTarget()))
             return this.unit.changeToOnRangedBuildingState(this.rangedBuilding)
 
         const target = this.findTargetInRange()

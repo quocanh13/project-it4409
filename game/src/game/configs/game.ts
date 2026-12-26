@@ -22,8 +22,11 @@ export const ENEMY_BUILD_DISTANCE = 500
  * maps the shore is farther away than BUILD_RANGE. */
 export const SHORE_BUILD_RANGE = 2400
 export const SHORE_DISTANCE = 200
-/** A new sheep or pig comes to the map this often (ms), while there are fewer than its most (see getMaxAnimals). */
+/** A new sheep or pig, a new tree and a new gold come to the map this often (ms), while there are fewer of them than its
+ * most (see getMostResources). */
 export const ANIMAL_INTERVAL = 5000
+export const TREE_INTERVAL = 5000
+export const GOLD_INTERVAL = 20000
 /** How many units a building takes orders for at a time. */
 export const TRAINING_QUEUE_LIMIT = 5
 /** What every player starts a match with. */

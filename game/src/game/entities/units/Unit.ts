@@ -22,6 +22,8 @@ export abstract class Unit extends CombatEntity{
     private abilityReadyAt = 0
     /** Where the unit stood when it left its place on its own (to attack, to help): it comes back here. */
     private guardPost?: { x: number, y: number }
+    /** The enemy the player sent the unit at. When something else draws the unit off, it comes back to it. */
+    protected orderedTarget?: Entity
 
     protected useAbilityCompleCallback?: (
         animation: Phaser.Animations.Animation,
@@ -218,14 +220,38 @@ export abstract class Unit extends CombatEntity{
      * unit on a boat goes where the boat goes. */
     orderMove(x: number, y: number): void {
         if(this.getBoat()) return
+        this.orderedTarget = undefined
         this.changeToMoveSate(x, y)
         this.guardPost = undefined
     }
     orderTarget(target: Entity): void {
         if(this.getBoat()) return
+        this.orderedTarget = target instanceof CombatEntity && !this.isAlly(target) && !this.isHealer() ? target : undefined
         if(this.canBoard(target)) this.changeState(new BoardState(this, target as Boat))
         else this.onClick(target)
         this.guardPost = undefined
+    }
+    /** Whether the unit was sent at an enemy and has not given up on it (the enemy may be dead by now). */
+    hasOrderedTarget(): boolean {
+        return this.orderedTarget !== undefined
+    }
+    /** The unit is done with what drew it off: it goes back to the enemy it was sent at, if it is still there and the
+     * unit can get to it. Returns whether it does. */
+    resumeOrder(): boolean {
+        const target = this.orderedTarget
+        if(!target || this.currentTarget() === this.resolveAttackTarget(target)) return false
+        if(!this.isValidTarget(target) || !this.canGetTo(target)) return false
+        this.onClick(target)
+        this.guardPost = undefined
+        return true
+    }
+    private currentTarget(): Entity | undefined {
+        const state = this.unitState
+        return state instanceof UseAbilityState || state instanceof ApproachingTargetState ? state.getTarget() : undefined
+    }
+    /** What the unit attacks to hit the target. */
+    protected resolveAttackTarget(target: Entity): Entity {
+        return target
     }
     /** Whether the target is a boat that the unit may get on. Flying units cross the water on their own. */
     canBoard(target: Entity): boolean {
@@ -242,10 +268,10 @@ export abstract class Unit extends CombatEntity{
     protected isGuard(): boolean {
         return true
     }
-    /** Called now and then while the unit is idle: it attacks an enemy that has come near (healers: heals an ally),
+    /** Called now and then while the unit is idle: it goes back to the enemy it was sent at, attacks an enemy that has come near (healers: heals an ally),
      * or goes back to where it stood before it did. */
     lookAround(): void {
-        if(!this.isGuard()) return
+        if(!this.isGuard() || this.resumeOrder()) return
         const target = this.findNearby()
         if(target) return this.changeToUseAbilityState(target, true, this.isHealer())
         this.returnToPost()
@@ -309,6 +335,9 @@ export abstract class Unit extends CombatEntity{
         this.unitState.enter()
     }
     changeToIdleState(){
+        // It stops although it was going for the enemy it was sent at (or that one is dead): it has given up on it.
+        const ordered = this.orderedTarget
+        if(ordered && (!ordered.active || this.currentTarget() === this.resolveAttackTarget(ordered))) this.orderedTarget = undefined
         this.changeState(new IdleState(this))
     }
     changeToMoveSate(x: number, y: number, onMoveComplete: (()=> void) | undefined = undefined){

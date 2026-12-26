@@ -1,3 +1,4 @@
+import * as Phaser from "phaser"
 import { FlyingUnit } from "../entities/units/FlyingUnit"
 import { Unit } from "../entities/units/Unit"
 import { Tree } from "../entities/resources/Tree"
@@ -13,7 +14,7 @@ const BUCKET = 128
 /**
  * Trees turn see-through while a unit stands behind them, so that it can still be seen. "Behind" goes by
  * the depths (GameScene gives units and resources theirs by where their feet are). Trees do not move: they
- * are put into buckets once, and a unit is only compared with the trees around it.
+ * are put into buckets, and a unit is only compared with the trees around it.
  */
 export class TreeFade {
     private buckets = new Map<string, Tree[]>()
@@ -22,15 +23,21 @@ export class TreeFade {
     private reach = { x: 0, y: 0 }
 
     constructor(private scene: GameScene) {
-        for (const object of scene.gamePhysics.resources.getChildren()) {
-            if (!(object instanceof Tree)) continue
-            const key = `${Math.floor(object.x / BUCKET)},${Math.floor(object.y / BUCKET)}`
-            const bucket = this.buckets.get(key)
-            if (bucket) bucket.push(object)
-            else this.buckets.set(key, [object])
-            this.reach.x = Math.max(this.reach.x, object.getWidth())
-            this.reach.y = Math.max(this.reach.y, object.getHeight())
-        }
+        for (const object of scene.gamePhysics.resources.getChildren()) if (object instanceof Tree) this.add(object)
+    }
+
+    /** A tree that is there from now on, until it is felled. */
+    add(tree: Tree) {
+        const key = `${Math.floor(tree.x / BUCKET)},${Math.floor(tree.y / BUCKET)}`
+        const bucket = this.buckets.get(key) ?? []
+        bucket.push(tree)
+        this.buckets.set(key, bucket)
+        this.reach.x = Math.max(this.reach.x, tree.getWidth())
+        this.reach.y = Math.max(this.reach.y, tree.getHeight())
+        tree.once(Phaser.GameObjects.Events.DESTROY, () => {
+            bucket.splice(bucket.indexOf(tree), 1)
+            this.faded.delete(tree)
+        })
     }
 
     update(delta: number) {
@@ -45,8 +52,7 @@ export class TreeFade {
 
         const step = (1 - FADED) * delta / FADE_TIME
         for (const tree of this.faded) {
-            // A felled tree is a stump (not active): it hides nobody.
-            const target = hiding.has(tree) && tree.active ? FADED : 1
+            const target = hiding.has(tree) ? FADED : 1
             const alpha = target < tree.alpha ? Math.max(target, tree.alpha - step) : Math.min(target, tree.alpha + step)
             tree.setAlpha(alpha)
             if (alpha === 1) this.faded.delete(tree)

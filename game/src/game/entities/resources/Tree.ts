@@ -1,11 +1,10 @@
 import * as Phaser from "phaser"
 import { Resource } from "./Resource";
 import { TREE_PROPERTY } from "../../configs/properties/resource";
-import { STUMP_SPRITESHEETS, TREE_SPRITESHEETS } from "../../configs/spritesheets/resources/tree";
-import { STUMP_ANIMATIONS, TREE_ANIMATIONS } from "../../configs/animations/resources/tree";
+import { TREE_SPRITESHEETS } from "../../configs/spritesheets/resources/tree";
+import { TREE_ANIMATIONS } from "../../configs/animations/resources/tree";
 import { GameScene } from "../../scenes/GameScene";
 import { TREE_HP_BAR } from "../../ui/hp_bar/config/resources";
-import { deterministicInt } from "../../utils/random";
 import { Unit } from "../units/Unit";
 
 export class Tree extends Resource{
@@ -73,30 +72,6 @@ export class Tree extends Resource{
     idle(){
         this.play(TREE_ANIMATIONS[this.variant])
     }
-    stump(){
-        const spritesheet = STUMP_SPRITESHEETS[this.variant]
-        this.setTexture(spritesheet.key)
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        this.play(STUMP_ANIMATIONS[this.variant])
-    }
-    restore(){
-        const spritesheet = TREE_SPRITESHEETS[this.variant]
-        this.setTexture(spritesheet.key)
-        this.setSize(spritesheet.size.width, spritesheet.size.height)
-        this.setScale(spritesheet.scale)
-        // Something was built here meanwhile: it stays a stump until that is gone.
-        if((this.scene as GameScene).gameMap.isUnderBuilding(this)){
-            this.stump()
-            this.restoreLater()
-            return
-        }
-        this.idle()
-        this.active = true
-        this.hp = this.checkpoint = TREE_PROPERTY[this.variant].MAX_HP
-        this.createHpBar()
-        this.updateHpBar()
-    }
     takeDamage(attacker: Unit): boolean {
         this.hp -= attacker.getDamage()
         this.updateHpBar()
@@ -110,14 +85,5 @@ export class Tree extends Resource{
             }
         }
         return false
-    }
-    destroy(_fromScene?: boolean): void {
-        this.stump()
-        this.active = false
-        this.hpBar.destroy()
-        this.restoreLater()
-    }
-    private restoreLater(): void {
-        setTimeout(()=>{this.restore()}, deterministicInt(3*60*1000, 5*60*1000, `tree:${this.x}:${this.y}`))
     }
 }

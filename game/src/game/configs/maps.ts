@@ -1,16 +1,31 @@
 import { MapConfig } from "../types/maps"
 
+/** The most sheep and pigs together, trees and golds on a map: no more come while there are that many. */
+export interface MostResources { animals: number, trees: number, golds: number }
+
 /** The kinds of maps built by tools/mapgen (4 players): file name prefix, label, and how many there are of
- * 144x144 cells and of 400x400 cells. `animals`: the most sheep and pigs together on a small and a large one, by how
- * much land it has (a match starts with 78 and 123). */
-export const MAP_STYLES = [
-    { prefix: "ngaunhien", label: "Đất liền", small: 8, large: 2, animals: { small: 100, large: 250 } },
-    { prefix: "songngoi", label: "Sông ngòi", small: 4, large: 1, animals: { small: 95, large: 230 } },
-    { prefix: "quandao", label: "Quần đảo", small: 4, large: 1, animals: { small: 85, large: 160 } },
-    { prefix: "biengiua", label: "Biển giữa", small: 4, large: 1, animals: { small: 95, large: 230 } },
-    { prefix: "daorieng", label: "Đảo riêng", small: 4, large: 1, animals: { small: 85, large: 160 } },
-    { prefix: "haiphe", label: "Hai bờ", small: 4, large: 1, animals: { small: 95, large: 230 } }
+ * 144x144 cells (`small`) and of 400x400 cells (`large`), and the most resources on one of each, by how much land it
+ * has: somewhat more than any of them starts with. */
+export const MAP_STYLES: { prefix: string, label: string, small: number, large: number, most: { small: MostResources, large: MostResources } }[] = [
+    { prefix: "ngaunhien", label: "Đất liền", small: 8, large: 2,
+        most: { small: { animals: 100, trees: 900, golds: 85 }, large: { animals: 250, trees: 6400, golds: 250 } } },
+    { prefix: "songngoi", label: "Sông ngòi", small: 4, large: 1,
+        most: { small: { animals: 95, trees: 700, golds: 85 }, large: { animals: 230, trees: 5600, golds: 240 } } },
+    { prefix: "quandao", label: "Quần đảo", small: 4, large: 1,
+        most: { small: { animals: 85, trees: 320, golds: 65 }, large: { animals: 160, trees: 2000, golds: 240 } } },
+    { prefix: "biengiua", label: "Biển giữa", small: 4, large: 1,
+        most: { small: { animals: 95, trees: 700, golds: 85 }, large: { animals: 230, trees: 5400, golds: 230 } } },
+    { prefix: "daorieng", label: "Đảo riêng", small: 4, large: 1,
+        most: { small: { animals: 85, trees: 320, golds: 60 }, large: { animals: 160, trees: 2100, golds: 250 } } },
+    { prefix: "haiphe", label: "Hai bờ", small: 4, large: 1,
+        most: { small: { animals: 95, trees: 700, golds: 85 }, large: { animals: 230, trees: 5200, golds: 220 } } }
 ]
+
+/** The cells under a resource on a map (width, depth), and the rows above them that a tree of each variant still covers:
+ * the same as GOLD_SIZE, TREE_SIZE and CROWN_ROWS of the generator (tools/mapgen/random_map.py). */
+export const GOLD_CELLS = [[1, 1], [1, 1], [2, 1], [3, 2], [4, 4], [6, 5]] as const
+export const TREE_CELLS = [2, 2] as const
+export const TREE_CROWN_ROWS = [1, 2, 1, 0]
 
 /** The teams of a map (the players of each): 2 against 2, west against east. */
 export const MAP_TEAMS = [[1, 2], [3, 4]]
@@ -32,10 +47,9 @@ export function getMapSize(name: string): MapSize {
     return name.endsWith("_400") ? 400 : 144
 }
 
-/** The most sheep and pigs together on a map: no more come while there are that many. */
-export function getMaxAnimals(name: string): number {
+export function getMostResources(name: string): MostResources {
     const style = MAP_STYLES.find(({ prefix }) => name.startsWith(prefix))
-    return style?.animals[getMapSize(name) === 144 ? "small" : "large"] ?? 0
+    return style?.most[getMapSize(name) === 144 ? "small" : "large"] ?? { animals: 0, trees: 0, golds: 0 }
 }
 
 /** Value of ?map= for the old test field without a map. */
