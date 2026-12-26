@@ -43,6 +43,8 @@ const ACK_MIN_MS = 50
 /** The server says "go" at most 2 turns before a turn's time: a page with more turns ready than this is behind,
  * and plays faster; with more than CATCHING_UP_TURNS it is far behind (it came in late) and plays all it can. */
 const ON_TIME_TURNS = 3, CATCHING_UP_TURNS = 20
+/** A page that was behind plays faster until it has no more turns ready than a page on time. */
+const CAUGHT_UP_TURNS = 2
 /** At most this many steps in a frame to catch up with the clock; more, and the clock waits instead. */
 const MAX_STEPS_PER_FRAME = 3
 /** Behind the clock by more than this many steps, the clock waits for the match. */
@@ -81,6 +83,8 @@ export class OnlineGame {
     private tick = 0
     /** The page's clock (performance.now) when step 0 would have been played, moved on while the match waits. */
     private clockStart = 0
+    /** Behind the server's time, and playing faster until it is back on it (see CAUGHT_UP_TURNS). */
+    private late = false
     private bundles = new Map<number, Bundle>()
     /** The last turn whose bundle came, and the last one every player has. */
     private lastBundle = -1
@@ -372,7 +376,11 @@ export class OnlineGame {
         // The server has closed the turns up to lastBundle: a page that catches up after it was frozen does not
         // send for each of them (a flood), its queued commands go with the first turn still open.
         if (this.nextSend !== undefined && this.nextSend <= this.lastBundle) this.nextSend = this.lastBundle + 1
-        while (this.nextSend !== undefined && this.nextSend <= target)
+        // The turn this page would send for is closed already (it is a little late): what its player ordered goes
+        // with the first turn still open, or it would wait until the page is on time.
+        const open = this.lastBundle + 1
+        const until = this.queue.length && this.nextSend === open ? Math.max(target, open) : target
+        while (this.nextSend !== undefined && this.nextSend <= until)
         {
             this.sentAt.set(this.nextSend, performance.now())
             this.send({ t: "s", n: this.nextSend++, c: this.queue.splice(0, MAX_COMMANDS_PER_TURN) })
@@ -486,7 +494,10 @@ export class OnlineGame {
             const maxSteps = Math.max(MAX_STEPS_PER_FRAME, Math.ceil(2 * frameMs / TICK_MS))
             let due = Math.floor((now - this.clockStart) / TICK_MS) - this.tick
             // Behind the server's time (it says "go" at most 2 turns early): play a little faster.
-            if (behind > ON_TIME_TURNS) due = Math.max(due, maxSteps)
+            if (behind > ON_TIME_TURNS) this.late = true
+            else if (behind <= CAUGHT_UP_TURNS) this.late = false
+            const hurry = this.late
+            if (hurry) due = Math.max(due, maxSteps)
             let steps = 0
             while (this.canStep()) {
                 if (catchingUp ? performance.now() - begin > CATCH_UP_MS : due <= 0 || steps >= maxSteps) break
@@ -497,8 +508,11 @@ export class OnlineGame {
             if (steps) this.stepMs = this.stepMs * 0.9 + (performance.now() - begin) / steps * 0.1
             // After a short wait the match goes a little faster until it is back on time; after a long one (or
             // while it catches up) the clock waits instead.
-            if (catchingUp || due > MAX_LAG_STEPS)
-                this.clockStart = now - this.tick * TICK_MS
+            const clockStart = now - this.tick * TICK_MS
+            if (catchingUp || due > MAX_LAG_STEPS) this.clockStart = clockStart
+            // The faster steps were ahead of the clock, which was late: it goes on from them. Otherwise the page would
+            // wait for it until it is behind again, and so stay late, in jerks, for the rest of the match.
+            else if (hurry) this.clockStart = Math.min(this.clockStart, clockStart)
         }
         else {
             // Before the match only the map is there: the scene runs on the page's own clock.
