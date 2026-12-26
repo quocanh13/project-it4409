@@ -100,20 +100,6 @@ export const GOBLIN_HUT_SPRITESHEET: SpritesheetConfig = {
     scale: SCALE * 1.5
 }
 
-export const WOODEN_FENCE_SPRITESHEET: SpritesheetConfig = {
-    key: "wooden-fence",
-    path: "/assets/enemy/enemies/goblin raiders/wooden fence/wooden_fence_64x64_tile.png",
-    spriteSize: {
-        frameHeight: 64,
-        frameWidth: 64
-    },
-    size: {
-        height: 64,
-        width: 64
-    },
-    scale: 1*SCALE
-}
-
 export const FISH_HUT_SPRITESHEET: SpritesheetConfig = {
     key: "fish-hut",
     path: "/assets/enemy/enemies/pirate fish/fish hut/fish_hut.png",

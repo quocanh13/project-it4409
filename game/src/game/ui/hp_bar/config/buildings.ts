@@ -3,8 +3,7 @@ import {
     CAVE_SPRITESHEET,
     FISH_HUT_SPRITESHEET,
     GOBLIN_HUT_SPRITESHEET,
-    PIRATE_TOWER_GROUND_SPRITESHEET,
-    WOODEN_FENCE_SPRITESHEET
+    PIRATE_TOWER_GROUND_SPRITESHEET
 } from "../../../configs/spritesheets/buildings"
 import { HpBarConfig } from "../../../types/hp_bar"
 
@@ -66,12 +65,6 @@ export const GOBLIN_HUT_HP_BAR: HpBarConfig = {
     scaleX: 3*GOBLIN_HUT_SPRITESHEET.scale,
     scaleY: 1.4*GOBLIN_HUT_SPRITESHEET.scale,
     topDistanceRatio: 0.45
-}
-
-export const WOODEN_FENCE_HP_BAR: HpBarConfig = {
-    scaleX: 1.2*WOODEN_FENCE_SPRITESHEET.scale,
-    scaleY: 1*WOODEN_FENCE_SPRITESHEET.scale,
-    topDistanceRatio: 0.5
 }
 
 export const FISH_HUT_HP_BAR: HpBarConfig = {

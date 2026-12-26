@@ -92,16 +92,6 @@ export const GOBLIN_HUT_PROPERTIES: BuildingProperty = {
     BUILD_TIME: 15
 }
 
-export const WOODEN_FENCE_PROPERTIES: BuildingProperty = {
-    MAX_HP: 1500,
-    CAPACITY: 0,
-    CAN_SPAWN: [],
-    GOLD: 0,
-    MEAT: 0,
-    WOOD: 5,
-    BUILD_TIME: 3
-}
-
 export const FISH_HUT_PROPERTIES: BuildingProperty = {
     MAX_HP: 4000,
     CAPACITY: 6,

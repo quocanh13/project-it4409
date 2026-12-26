@@ -5,8 +5,7 @@ import {
     CAVE_SPRITESHEET,
     FISH_HUT_SPRITESHEET,
     GOBLIN_HUT_SPRITESHEET,
-    PIRATE_TOWER_GROUND_SPRITESHEET,
-    WOODEN_FENCE_SPRITESHEET
+    PIRATE_TOWER_GROUND_SPRITESHEET
 } from "./spritesheets/buildings"
 import {
     ARCHERY_PROPERTIES,
@@ -18,8 +17,7 @@ import {
     HOUSE1_PROPERTIES,
     MONASTERY_PROPERTIES,
     PIRATE_TOWER_PROPERTIES,
-    TOWER_PROPERTIES,
-    WOODEN_FENCE_PROPERTIES
+    TOWER_PROPERTIES
 } from "./properties/building"
 
 /** The buildings the player can place from the build menu, in the order they are shown. */
@@ -33,8 +31,7 @@ export const PLACEABLE_BUILDING_TYPES = [
     "GOBLIN_HUT",
     "CAVE",
     "FISH_HUT",
-    "PIRATE_TOWER",
-    "WOODEN_FENCE"
+    "PIRATE_TOWER"
 ] as const
 export type PlaceableBuildingType = typeof PLACEABLE_BUILDING_TYPES[number]
 
@@ -69,6 +66,5 @@ export const PLACEABLE_BUILDINGS: Record<PlaceableBuildingType, PlaceableBuildin
     GOBLIN_HUT: { label: "Lều Goblin", properties: GOBLIN_HUT_PROPERTIES, size: sheetSize(GOBLIN_HUT_SPRITESHEET) },
     CAVE: { label: "Hang quái", properties: CAVE_PROPERTIES, size: sheetSize(CAVE_SPRITESHEET) },
     FISH_HUT: { label: "Lều cá", properties: FISH_HUT_PROPERTIES, size: sheetSize(FISH_HUT_SPRITESHEET) },
-    PIRATE_TOWER: { label: "Tháp hải tặc", properties: PIRATE_TOWER_PROPERTIES, size: sheetSize(PIRATE_TOWER_GROUND_SPRITESHEET) },
-    WOODEN_FENCE: { label: "Hàng rào", properties: WOODEN_FENCE_PROPERTIES, size: sheetSize(WOODEN_FENCE_SPRITESHEET) }
+    PIRATE_TOWER: { label: "Tháp hải tặc", properties: PIRATE_TOWER_PROPERTIES, size: sheetSize(PIRATE_TOWER_GROUND_SPRITESHEET) }
 }

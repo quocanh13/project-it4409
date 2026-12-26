@@ -12,7 +12,6 @@ import { GoblinHut } from "../entities/buildings/GoblinHut"
 import { Cave } from "../entities/buildings/Cave"
 import { FishHut } from "../entities/buildings/FishHut"
 import { GroundPirateTower } from "../entities/buildings/GroundPirateTower"
-import { WoodenFence } from "../entities/buildings/WoodenFence"
 
 /** The colour of a faction's buildings, by faction id (player 1 is blue). */
 const FACTION_COLORS: BuildingColor[] = ["BLUE", "RED", "YELLOW", "PURPLE", "BLACK"]
@@ -43,7 +42,6 @@ export function createPlaceableBuilding(
         case "CAVE": building = new Cave(scene, x, y, altitudeLevel, factionId); break
         case "FISH_HUT": building = new FishHut(scene, x, y, altitudeLevel, factionId); break
         case "PIRATE_TOWER": building = new GroundPirateTower(scene, x, y, altitudeLevel, factionId); break
-        case "WOODEN_FENCE": building = new WoodenFence(scene, x, y, altitudeLevel, factionId); break
     }
     building.networkType = type
     return building

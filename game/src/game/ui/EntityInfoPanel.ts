@@ -13,7 +13,6 @@ import { House3 } from "../entities/buildings/House3"
 import { Monastery } from "../entities/buildings/Monastery"
 import { Tower } from "../entities/buildings/Tower"
 import { WaterPirateTower } from "../entities/buildings/WaterPirateTower"
-import { WoodenFence } from "../entities/buildings/WoodenFence"
 import { Entity } from "../entities/Entity"
 import { Gold } from "../entities/resources/Gold"
 import { Pig } from "../entities/resources/Pig"
@@ -86,7 +85,6 @@ const BUILDING_META: Array<[new (...args: never[]) => Building, { name: string, 
     [Cave, { name: "Hang quái", description: "Sinh ra các quái thú hoang dã." }],
     [GoblinHut, { name: "Lều Goblin", description: "Huấn luyện các chiến binh Goblin." }],
     [FishHut, { name: "Lều cá", description: "Huấn luyện thủy quái chiến đấu." }],
-    [WoodenFence, { name: "Hàng rào gỗ", description: "Chướng ngại vật phòng thủ." }],
     [GroundPirateTower, { name: "Tháp hải tặc", description: "Tháp phòng thủ của hải tặc." }],
     [WaterPirateTower, { name: "Tháp hải tặc", description: "Tháp phòng thủ trên mặt nước." }]
 ]

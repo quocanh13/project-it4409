@@ -92,7 +92,7 @@ src/
         Building.ts         Base building: HP, spawn unit, nhận sát thương, gọi cứu viện
         RangedBuilding.ts   Building có slot cho ranged unit leo lên
         Castle, Barracks, Archery, Monastery, House1/2/3, Tower,
-        Cave, GoblinHut, WoodenFence, FishHut,
+        Cave, GoblinHut, FishHut,
         WaterPirateTower, GroundPirateTower
       resources/            Tree, Sheep, Pig, Gold
       projectiles/          Projectile + ArcherArrow, Bomb, GnollBone, Harpoon,

@@ -65,7 +65,6 @@ import { ProjectileHexShaman } from '../entities/units/elves/ProjectileHexShaman
 import { SpellHexShaman } from '../entities/units/elves/SpellHexShaman';
 import { Troll } from '../entities/units/enemies/Troll';
 import { GoblinHut } from '../entities/buildings/GoblinHut';
-import { WoodenFence } from '../entities/buildings/WoodenFence';
 import { FishHut } from '../entities/buildings/FishHut';
 import { GroundPirateTower } from '../entities/buildings/GroundPirateTower';
 import { WaterPirateTower } from '../entities/buildings/WaterPirateTower';
@@ -515,7 +514,6 @@ export class GameScene extends Scene {
         new Spider(this, 1300, 700, 0, 2)
         new Turtle(this, 1150, 800, 0, 1)
         const goblinHut = new GoblinHut(this, 1450, 550, 0, 2)
-        new WoodenFence(this, 1380, 550, 0, 2)
         new FishHut(this, 1450, 750, 0, 1)
         new WaterPirateTower(this, 1550, 750, 0, 1)
         new GroundPirateTower(this, 1650, 750, 0, 1)
