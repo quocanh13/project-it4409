@@ -161,6 +161,7 @@
 
 .entity-info-training-details { display: grid; gap: .75rem; }
 .entity-info-training-details > .entity-info-body { padding: 0; gap: .625rem; }
+.entity-info-unit-panel .entity-info-header { min-height: 0; padding-block: .5rem; }
 
 .entity-info-costs {
     display: grid;
@@ -228,10 +229,35 @@
     position: fixed;
     right: 1rem;
     bottom: 1rem;
-    width: min(24rem, calc(100vw - 2rem));
+    max-width: calc(100vw - 2rem);
+    z-index: 20;
+    /* Beside a panel lower than the other one the map can be clicked. */
+    pointer-events: none;
+}
+
+.entity-info-overlay .entity-info {
+    width: 24rem;
+    max-width: 100%;
     max-height: calc(100dvh - 2rem);
     overflow-y: auto;
-    z-index: 20;
+    pointer-events: auto;
+}
+
+/* A building's panel and, on its left, that of the unit chosen to train. */
+.entity-info-group {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    gap: .5rem;
+}
+.entity-info-group > .entity-info { flex: 1 1 24rem; }
+.entity-info-group > .entity-info-unit-panel { flex: 0 1 20rem; }
+
+/* No room for both side by side: the unit's panel goes above. */
+@media (max-width: 46rem) {
+    .entity-info-overlay { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+    .entity-info-group { flex-direction: column-reverse; }
+    .entity-info-group > .entity-info, .entity-info-group > .entity-info-unit-panel { flex: none; max-height: none; }
 }
 
 .entity-info-overlay[hidden] {

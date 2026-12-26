@@ -6,7 +6,9 @@
 .game-hud-resources { display: flex; justify-content: center; gap: .9rem; }
 .game-hud-resource { display: inline-flex; align-items: center; gap: .25rem; }
 .game-hud-resource img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
-.game-hud-buildings { left: 10px; top: 50%; transform: translateY(-50%); width: 15rem; max-height: 54vh; padding: 3px 4px; overflow-y: auto; }
+.game-hud-buildings { left: 10px; top: 50%; transform: translateY(-50%); width: 15rem; max-height: 54vh; padding: 3px 4px; overflow-y: auto; scrollbar-width: none; }
+/* No scrollbar (older Safari), it still scrolls. */
+.game-hud-buildings::-webkit-scrollbar { display: none; }
 .game-hud-build-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
 .game-hud-buildings h2 { font-size: 14px; margin: 0; }
 .game-hud-buildings.is-collapsed { width: auto; }

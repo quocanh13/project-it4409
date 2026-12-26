@@ -19,10 +19,13 @@ export interface HealthData {
     max: number
 }
 
+type FrameSize = number | { width: number, height: number }
+
 interface EntityInfoData {
     name: string
     icon?: string
-    iconFrameSize?: number
+    /** The icon is a spritesheet: the size of its frames (one number: square). Its first frame is shown. */
+    iconFrameSize?: FrameSize
     health: HealthData
 }
 
@@ -81,17 +84,24 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, classes?: string, t
     return element
 }
 
-function portrait(source: string, frameSize?: number): HTMLElement {
+function portrait(source: string, frameSize?: FrameSize): HTMLElement {
     const art = node('span', 'entity-info-portrait')
     const image = node('img')
     image.src = source
     image.alt = ''
     if (frameSize) {
         art.classList.add('entity-info-sprite-portrait')
+        const { width, height } = typeof frameSize === 'number' ? { width: frameSize, height: frameSize } : frameSize
+        const longest = Math.max(width, height)
+        const percent = (part: number, whole: number) => `${part / whole * 100}%`
         image.addEventListener('load', () => {
-            const scale = art.clientWidth / frameSize
-            image.style.width = `${image.naturalWidth * scale}px`
-            image.style.height = `${image.naturalHeight * scale}px`
+            // In parts of the portrait, not pixels: it may not be on screen yet (a tab not opened).
+            image.style.width = percent(image.naturalWidth, longest)
+            image.style.height = percent(image.naturalHeight, longest)
+            image.style.left = percent((longest - width) / 2, longest)
+            image.style.top = percent((longest - height) / 2, longest)
+            // Not the frames beside it.
+            image.style.clipPath = `inset(0 ${percent(image.naturalWidth - width, image.naturalWidth)} ${percent(image.naturalHeight - height, image.naturalHeight)} 0)`
         })
     }
     art.append(image)
@@ -211,11 +221,16 @@ function trainingShortages(unit: SpawnUnitData, state: TrainingAvailability): st
     return missing
 }
 
+/** The training tab (the units to choose from, the capacity and the queue) and, beside the building's panel, a panel of
+ * its own for the chosen unit: its values, its price and the button that trains it. Hidden until a unit is chosen;
+ * a click on the chosen unit closes it again. */
 function createTrainingPane(data: BuildingTrainingData) {
     const pane = node('div', 'entity-info-body entity-info-training')
     const choices = node('div', 'entity-info-unit-choices')
     choices.setAttribute('role', 'group')
     choices.setAttribute('aria-label', 'Chọn đơn vị')
+    const unitPanel = node('section', 'entity-info entity-info-unit-panel')
+    unitPanel.hidden = true
     const details = node('div', 'entity-info-training-details')
     const capacity = node('p', 'entity-info-capacity')
     const status = node('div', 'entity-info-training-status')
@@ -231,9 +246,10 @@ function createTrainingPane(data: BuildingTrainingData) {
     const queueBar = node('progress')
     queueBar.max = 100
     queue.append(queueText, queueBar)
-    pane.append(choices, details, capacity, queue, action)
+    pane.append(choices, capacity, queue)
 
-    let selected = data.units[0]
+    let selected: SpawnUnitData | undefined
+    let isOpen = false
     let availability = data.availability
     let notice: string | undefined
     const unitButtons = data.units.map(unit => {
@@ -241,7 +257,7 @@ function createTrainingPane(data: BuildingTrainingData) {
         choice.type = 'button'
         if (unit.icon) choice.prepend(portrait(unit.icon, unit.iconFrameSize))
         choice.addEventListener('click', () => {
-            selected = unit
+            selected = selected === unit ? undefined : unit
             showSelection()
         })
         choices.append(choice)
@@ -269,6 +285,7 @@ function createTrainingPane(data: BuildingTrainingData) {
     function renderAvailability(state: TrainingAvailability): void {
         availability = state
         capacity.textContent = `Sức chứa đang dùng ${numeric.format(state.capacity.used)} / ${numeric.format(state.capacity.max)}`
+        if (!selected) return
         const missing = trainingShortages(selected, state)
         button.disabled = missing.length > 0
         status.classList.toggle('is-blocked', missing.length > 0)
@@ -283,20 +300,39 @@ function createTrainingPane(data: BuildingTrainingData) {
 
     function showSelection(): void {
         for (const { unit, choice } of unitButtons) choice.setAttribute('aria-pressed', String(unit === selected))
+        showPanel()
+        if (!selected) return
+        const body = node('div', 'entity-info-body')
         details.replaceChildren(unitStats(selected, selected), trainingCosts(selected.cost))
-        button.setAttribute('aria-label', `Huấn luyện ${selected.name}`)
+        body.append(details, action)
+        const { name, icon, iconFrameSize, health } = selected
+        const unitShell = shell('Huấn luyện', { name, icon, iconFrameSize, health })
+        unitPanel.setAttribute('aria-label', `Huấn luyện ${name}`)
+        unitPanel.replaceChildren(...unitShell.children, body)
+        button.setAttribute('aria-label', `Huấn luyện ${name}`)
         updateAvailability(availability)
     }
 
+    function showPanel(): void {
+        unitPanel.hidden = !isOpen || !selected
+    }
+
+    /** The training tab is shown, or not: the unit's panel goes with it. */
+    function setOpen(open: boolean): void {
+        isOpen = open
+        showPanel()
+    }
+
     button.addEventListener('click', () => {
-        if (trainingShortages(selected, availability).length) return
+        if (!selected || trainingShortages(selected, availability).length) return
         const result = data.onSpawn(selected.id)
         updateAvailability(result.availability, result.success
             ? `Đã xếp ${selected.name} vào hàng huấn luyện.`
             : `Chưa thể huấn luyện ${selected.name}.`)
     })
     showSelection()
-    return { pane, updateAvailability, refreshAvailability, showProgress }
+    renderAvailability(availability)
+    return { pane, unitPanel, setOpen, updateAvailability, refreshAvailability, showProgress }
 }
 
 export function createBuildingInfo(data: BuildingInfoData): {
@@ -329,6 +365,7 @@ export function createBuildingInfo(data: BuildingInfoData): {
             trigger.tabIndex = index === active ? 0 : -1
             pane.hidden = index !== active
         })
+        training.setOpen(tabs[active].pane === training.pane)
     }
     tabs.forEach(({ trigger, pane }, index) => {
         trigger.id = `${id}-tab-${index}`
@@ -353,8 +390,10 @@ export function createBuildingInfo(data: BuildingInfoData): {
     })
     selectTab(0)
     element.append(tabList, details, training.pane)
+    const group = node('div', 'entity-info-group')
+    group.append(element, training.unitPanel)
     return {
-        element,
+        element: group,
         updateTrainingAvailability: training.updateAvailability,
         refreshTrainingAvailability: training.refreshAvailability,
         showTrainingProgress: training.showProgress

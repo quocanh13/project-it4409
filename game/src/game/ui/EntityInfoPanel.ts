@@ -286,9 +286,11 @@ export class EntityInfoPanel {
         if (entity instanceof Building) {
             const meta = getBuildingMeta(entity)
             const training = this.buildTrainingData(entity, gameState)
+            const { path, spriteSize } = entity.getDefaultSpritesheet()
             const info = createBuildingInfo({
                 name: meta.name,
-                icon: toAssetUrl(entity.getDefaultSpritesheet().path),
+                icon: toAssetUrl(path),
+                iconFrameSize: { width: spriteSize.frameWidth, height: spriteSize.frameHeight },
                 health,
                 description: meta.description,
                 training
