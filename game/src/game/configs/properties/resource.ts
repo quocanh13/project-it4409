@@ -25,12 +25,12 @@ export const TREE_PROPERTY =[
 
 export const SHEEP_PROPERTY = {
     MAX_HP: 8*PAWN_PROPERTIES.DAMAGE,
-    MEAT: 30
+    MEAT: 60
 }
 
 export const PIG_PROPERTY = {
     MAX_HP: 16*PAWN_PROPERTIES.DAMAGE,
-    MEAT: 70
+    MEAT: 140
 }
 
 export const GOLD_PROPERTY = [

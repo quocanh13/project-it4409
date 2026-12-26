@@ -1,7 +1,8 @@
 import * as Phaser from 'phaser';
 import { Scene } from 'phaser';
 import { MapLoader } from '../loaders/map';
-import { getLayoutIndex, getSelectedMap, NO_MAP } from '../configs/maps';
+import { getLayoutIndex, getMaxAnimals, getSelectedMap, NO_MAP } from '../configs/maps';
+import { AnimalSpawner } from './AnimalSpawner';
 import { MapEntity, MapLayout, MapLogicData } from '../types/maps';
 import { createMapMenu } from '../ui/map_controls';
 import { Minimap } from '../ui/Minimap';
@@ -114,6 +115,7 @@ export class GameScene extends Scene {
     private buildingFade?: BuildingFade
     /** The win or loss screen was shown (see checkMatchResult). */
     private resultShown = false
+    animalSpawner?: AnimalSpawner
     /** Which resource layout of the map is played, and how many it has (see getLayoutIndex). */
     layout = { index: 0, count: 1 }
     /** Camera controls and the minimap, on a map. */
@@ -401,6 +403,9 @@ export class GameScene extends Scene {
         this.layout = { index: online ? Math.min(online.layout, layouts.length - 1) : getLayoutIndex(layouts.length), count: layouts.length }
         this.createMapResources(layouts[this.layout.index].entities, size)
         this.treeFade = new TreeFade(this)
+        // The test match keeps the animals it starts with, as it has no computer players.
+        if(online || !isTestMatch()) this.animalSpawner = new AnimalSpawner(this, getMaxAnimals(getSelectedMap()?.key ?? NO_MAP),
+            (type, x, y) => this.createMapResources([{ type, x, y }], size))
         for(const [x, y, player, kind] of logic.fish ?? []){
             const point = centre(x, y)
             new FISH[kind](this, point.x, point.y, 0, player)

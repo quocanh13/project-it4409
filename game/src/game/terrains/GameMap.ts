@@ -387,6 +387,19 @@ export class GameMap {
         return true
     }
 
+    /** True if an animal can be put on a cell: it and the cells around it are open land of one height level, without
+     * water, stair, building, gold, tree or other animal, so that there stays a way past it, and no unit stands on it. */
+    canPlaceAnimal(column: number, row: number): boolean {
+        if (column < 1 || row < 1 || column > this.width - 2 || row > this.height - 2) return false
+        const { grid } = this.layers.land
+        for (let y = row - 1; y <= row + 1; y++)
+            for (let x = column - 1; x <= column + 1; x++) if (grid.walkable[y * this.width + x] !== 1) return false
+        const { x, y } = this.cellToWorld(column, row)
+        return this.isGroundFree({ left: x - this.cellSize * 1.5, right: x + this.cellSize * 1.5,
+            top: y - this.cellSize * 1.5, bottom: y + this.cellSize * 1.5 })
+            && this.canPlaceObject(x, y, this.cellSize, this.cellSize)
+    }
+
     /** True when the place that a resource takes up is taken by a building. */
     isUnderBuilding(resource: Resource): boolean {
         const area = this.getFootprint(resource)

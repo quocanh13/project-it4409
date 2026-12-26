@@ -11,8 +11,6 @@ export const LOOK_INTERVAL = 500
 export const NEUTRAL_AGGRO_RANGE = 160
 /** A unit that left its place without an order goes back when it is this far (px) from it. */
 export const LEASH = 700
-/** How far (px) a pawn looks for the next resource once one is used up. */
-export const GATHER_RANGE = 800
 /** A pawn that is hit runs to its castle, unless it is already this near (px) to it. */
 export const SAFE_DISTANCE = 300
 /** At most this much room (px) may be between the ground of a new building and one of its owner's buildings, whichever
@@ -24,6 +22,8 @@ export const ENEMY_BUILD_DISTANCE = 500
  * maps the shore is farther away than BUILD_RANGE. */
 export const SHORE_BUILD_RANGE = 2400
 export const SHORE_DISTANCE = 200
+/** A new sheep or pig comes to the map this often (ms), while there are fewer than its most (see getMaxAnimals). */
+export const ANIMAL_INTERVAL = 5000
 /** How many units a building takes orders for at a time. */
 export const TRAINING_QUEUE_LIMIT = 5
 /** What every player starts a match with. */

@@ -427,13 +427,17 @@ const tests = {
         }
         return { ok: failed.length === 0 && results.Castle.beside > 0, failed, ...results }
     },
-    'a pawn works near by, and runs home when it is hit': async () => {
+    'a pawn finds the nearest resource on the whole map, and runs home when it is hit': async () => {
         const { scene } = T, pawn = T.units(1).find(unit => unit.getUnitType() === 'PAWN'), castle = T.castle(1)
         const resources = scene.gamePhysics.resources.getChildren(), away = resource => Math.hypot(resource.x - pawn.x, resource.y - pawn.y)
         const golds = resources.filter(resource => resource.constructor.name.endsWith('Gold')), Gold = golds[0].constructor
         const near = pawn.findResource(Gold), distance = near && Math.round(away(near))
         for (const gold of golds) if (away(gold) <= 800) gold.destroy()
         const next = pawn.findResource(Gold)
+        // Once the gold it works on is gone, it goes to the next one, however far that is.
+        const last = near && next && (() => { pawn.changeToUseAbilityState(near); return pawn.unitState.getTarget?.() })()
+        const isNearest = !!next && golds.every(gold => !gold.active || away(gold) >= away(next) || !scene.gameMap.canReach(pawn.x, pawn.y, gold.x, gold.y + gold.getHeight() / 2 - 1, 'land'))
+        const beyond = next && Math.round(away(next))
         const tree = resources.filter(resource => resource.active && resource.constructor.name.endsWith('Tree') && pawn.findResource(resource.constructor, 1600))
             .filter(resource => Math.hypot(resource.x - castle.x, resource.y - castle.y) > 600)
             .sort((a, b) => Math.hypot(a.x - castle.x, a.y - castle.y) - Math.hypot(b.x - castle.x, b.y - castle.y))[0]
@@ -446,8 +450,8 @@ const tests = {
         let closest = Infinity
         T.run(15, () => { closest = Math.min(closest, Math.hypot(pawn.x - castle.x, pawn.y - castle.y)) })
         T.run(15)
-        return { ok: !next && /^Pawn/.test(working) && from > 450 && closest < 250 && /^Pawn/.test(T.stateOf(pawn)),
-            distance, next: !!next, working, from: Math.round(from), closest: Math.round(closest), after: T.stateOf(pawn) }
+        return { ok: isNearest && beyond > 800 && last === next && /^Pawn/.test(working) && from > 450 && closest < 250 && /^Pawn/.test(T.stateOf(pawn)),
+            distance, beyond, isNearest, goesOn: last === next, working, from: Math.round(from), closest: Math.round(closest), after: T.stateOf(pawn) }
     },
     'a melee unit attacks another unit from beside it, at the same height': async () => {
         const at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 5), results = {}

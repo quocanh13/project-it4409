@@ -1,14 +1,15 @@
 import { MapConfig } from "../types/maps"
 
 /** The kinds of maps built by tools/mapgen (4 players): file name prefix, label, and how many there are of
- * 144x144 cells and of 400x400 cells. */
+ * 144x144 cells and of 400x400 cells. `animals`: the most sheep and pigs together on a small and a large one, by how
+ * much land it has (a match starts with 78 and 123). */
 export const MAP_STYLES = [
-    { prefix: "ngaunhien", label: "Đất liền", small: 8, large: 2 },
-    { prefix: "songngoi", label: "Sông ngòi", small: 4, large: 1 },
-    { prefix: "quandao", label: "Quần đảo", small: 4, large: 1 },
-    { prefix: "biengiua", label: "Biển giữa", small: 4, large: 1 },
-    { prefix: "daorieng", label: "Đảo riêng", small: 4, large: 1 },
-    { prefix: "haiphe", label: "Hai bờ", small: 4, large: 1 }
+    { prefix: "ngaunhien", label: "Đất liền", small: 8, large: 2, animals: { small: 100, large: 250 } },
+    { prefix: "songngoi", label: "Sông ngòi", small: 4, large: 1, animals: { small: 95, large: 230 } },
+    { prefix: "quandao", label: "Quần đảo", small: 4, large: 1, animals: { small: 85, large: 160 } },
+    { prefix: "biengiua", label: "Biển giữa", small: 4, large: 1, animals: { small: 95, large: 230 } },
+    { prefix: "daorieng", label: "Đảo riêng", small: 4, large: 1, animals: { small: 85, large: 160 } },
+    { prefix: "haiphe", label: "Hai bờ", small: 4, large: 1, animals: { small: 95, large: 230 } }
 ]
 
 /** The teams of a map (the players of each): 2 against 2, west against east. */
@@ -29,6 +30,12 @@ export const MAP_NAMES: string[] = MAP_SIZES.flatMap(size => getMapNames(size))
 /** Size of a map by its name. */
 export function getMapSize(name: string): MapSize {
     return name.endsWith("_400") ? 400 : 144
+}
+
+/** The most sheep and pigs together on a map: no more come while there are that many. */
+export function getMaxAnimals(name: string): number {
+    const style = MAP_STYLES.find(({ prefix }) => name.startsWith(prefix))
+    return style?.animals[getMapSize(name) === 144 ? "small" : "large"] ?? 0
 }
 
 /** Value of ?map= for the old test field without a map. */

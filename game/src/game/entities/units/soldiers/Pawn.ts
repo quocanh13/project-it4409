@@ -10,7 +10,7 @@ import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { PawnApproachingTargetState, PawnCarryingResourceState, PawnUseAbilityState } from '../states/PawnState';
 import { IdleState } from '../states/UnitState';
-import { GATHER_RANGE, SAFE_DISTANCE } from '../../../configs/game';
+import { SAFE_DISTANCE } from '../../../configs/game';
 import { GameScene } from '../../../scenes/GameScene';
 import { Gold } from '../../resources/Gold';
 import { Tree } from '../../resources/Tree';
@@ -149,10 +149,14 @@ export class Pawn extends MeleeUnit {
     protected isGuard(): boolean {
         return false
     }
+    /** A pawn looks for its next resource on the whole map. */
+    getFindTargetRange(): number {
+        return Infinity
+    }
     /** The nearest resource of a kind that the pawn can walk to, not further away than `range`. */
     findResource(
         ResourceClass: typeof Gold | typeof Sheep | typeof Pig | typeof Tree,
-        range = GATHER_RANGE
+        range = this.getFindTargetRange()
     ): Resource | undefined{
         const { gamePhysics, gameMap } = this.scene as GameScene
         const resources = gamePhysics.resources.getChildren()
