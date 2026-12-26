@@ -285,6 +285,34 @@ const tests = {
             && house.getHp() === house.getMaxHp() && during === before && after > before && house.trainUnit('PAWN') === 'OK',
             atEnemy, middle, near, paid, early, hp: [hp, half, house.getHp()], capacity: [before, during, after] }
     },
+    'a building may stand up to 200 px from any finished building of its owner': async () => {
+        const { PLACEABLE_BUILDINGS } = await import('/src/game/configs/buildable.ts')
+        const { scene } = T, controller = scene.gameController, own = T.castle(1), { size } = PLACEABLE_BUILDINGS.HOUSE1
+        T.rich()
+        // From the ground of a new house to the picture of a building.
+        const room = (x, y, to) => Math.hypot(Math.max(0, Math.abs(x - to.x) - (size.width * 0.9 + to.getWidth()) / 2),
+            Math.max(0, Math.abs(y - size.height * 0.225 - to.y) - (size.height * 0.45 + to.getHeight()) / 2))
+        const survey = () => {
+            const seen = { near: 0, far: 0, wrong: 0, best: undefined, most: 0 }
+            const finished = T.buildings(1).filter(one => one.isBuilt())
+            for (let dx = -1200; dx <= 1200; dx += 24) for (let dy = -1200; dy <= 1200; dy += 24) {
+                const x = own.x + dx, y = own.y + dy, problem = controller.siteProblem('HOUSE1', x, y, 1)
+                if (problem && problem !== 'FAR') continue
+                const least = Math.min(...finished.map(one => room(x, y, one)))
+                if (least <= 200) seen.near++
+                else seen.far++
+                if ((least <= 200) !== !problem) seen.wrong++
+                const away = room(x, y, own)
+                if (!problem && away > seen.most) { seen.most = Math.round(away); seen.best = { x, y } }
+            }
+            return seen
+        }
+        const first = survey(), built = controller.placeBuilding('HOUSE1', first.best.x, first.best.y, 1), during = survey()
+        T.run(PLACEABLE_BUILDINGS.HOUSE1.properties.BUILD_TIME + 1)
+        const after = survey()
+        return { ok: built === 'OK' && [first, during, after].every(one => one.wrong === 0 && one.near > 0 && one.far > 0)
+            && first.most <= 200 && during.most <= 200 && after.most > 200, built, first, during, after }
+    },
     'units are trained one after the other, for their price and time': async () => {
         const { UNIT_PROPERTIES } = await import('/src/game/configs/properties/units.ts')
         const { state } = T, barracks = T.find(T.buildings(1), 'Barracks'), { WARRIOR } = UNIT_PROPERTIES
@@ -574,7 +602,10 @@ const tests = {
 async function main() {
     const browser = await launch()
     try {
-        for (const [name, test] of Object.entries(tests)) {
+        // PART=1/3 runs every third test, from the first one, so that the parts can run side by side.
+        const [part, parts] = (process.env.PART || '1/1').split('/').map(Number)
+        for (const [index, [name, test]] of Object.entries(tests).entries()) {
+            if (index % parts !== part - 1) continue
             if (process.env.ONLY && !name.includes(process.env.ONLY)) continue
             const page = await newPage(browser)
             await page.goto(`${BASE}?map=ngaunhien3&test=1`)

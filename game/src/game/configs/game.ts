@@ -15,8 +15,10 @@ export const LEASH = 700
 export const GATHER_RANGE = 800
 /** A pawn that is hit runs to its castle, unless it is already this near (px) to it. */
 export const SAFE_DISTANCE = 300
-/** A building has to stand this near (px) to one of its owner's, and this far from those of the others. */
-export const BUILD_RANGE = 700
+/** At most this much room (px) may be between the ground of a new building and one of its owner's buildings, whichever
+ * kind it is. */
+export const BUILD_RANGE = 200
+/** A building has to stand this far (px) from those of the other players. */
 export const ENEMY_BUILD_DISTANCE = 500
 /** A fish hut may also stand this far (px) from a castle of its owner, at most SHORE_DISTANCE from the water: on the big
  * maps the shore is farther away than BUILD_RANGE. */

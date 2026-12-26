@@ -376,13 +376,21 @@ export class GameController{
         )
     }
 
+    /** The room (px) between the ground of a new building and a standing one as it is drawn; 0 when they touch. */
+    private roomBetween(area: { left: number, top: number, width: number, height: number }, building: Building): number {
+        const x = Math.abs(area.left + area.width / 2 - building.x) - (area.width + building.getWidth()) / 2
+        const y = Math.abs(area.top + area.height / 2 - building.y) - (area.height + building.getHeight()) / 2
+        return Math.hypot(Math.max(0, x), Math.max(0, y))
+    }
+
     /** Why a faction cannot have a building with its feet on (x, y), whatever it costs: the ground is taken, none of its
-     * finished buildings is near, or one of another player is too near. A fish hut may stand on the
+     * finished buildings is within BUILD_RANGE, or one of another player is too near. A fish hut may stand on the
      * shore farther away, where one can walk from a castle of its owner. */
     private siteProblem(type: PlaceableBuildingType, x: number, y: number, factionId: number): "PLACE" | "FAR" | "SHORE" | "ENEMY_NEAR" | undefined {
         if (!this.canPlace(PLACEABLE_BUILDINGS[type], x, y)) return "PLACE"
         const { gameMap } = this.scene as GameScene
         const onShore = type === "FISH_HUT" && gameMap.nearestStand(x, y, "water", SHORE_DISTANCE) !== undefined
+        const area = this.buildingGround(PLACEABLE_BUILDINGS[type], x, y)
         let nearOwn = false
         for (const faction of (this.scene as GameScene).gamePhysics.factions) {
             if (!faction) continue
@@ -392,7 +400,7 @@ export class GameController{
                 const distance = Phaser.Math.Distance.Between(x, y, building.x, building.y)
                 if (faction.factionId !== factionId) {
                     if (distance < ENEMY_BUILD_DISTANCE) return "ENEMY_NEAR"
-                } else if (distance <= BUILD_RANGE && building.isBuilt()) nearOwn = true
+                } else if (building.isBuilt() && this.roomBetween(area, building) <= BUILD_RANGE) nearOwn = true
                 else if (onShore && distance <= SHORE_BUILD_RANGE && building.isBuilt() && building instanceof Castle
                     && gameMap.canReach(building.x, building.y + building.getHeight() / 2, x, y, "land")) nearOwn = true
             }
