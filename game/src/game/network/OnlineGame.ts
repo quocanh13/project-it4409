@@ -14,6 +14,7 @@ import {
     TurnSource
 } from "./NetClient"
 import * as deterministic from "./deterministic"
+import { addOrder } from "./orders"
 
 export { getOnlineRoom }
 
@@ -213,7 +214,7 @@ export class OnlineGame {
     }
 
     private order(command: Command) {
-        if (this.started) this.queue.push(command)
+        if (this.started) addOrder(this.queue, command)
     }
 
     private idsOf(units: Unit[]): number[] {
