@@ -375,7 +375,7 @@ export class GameScene extends Scene {
         showLock = createMapMenu(getSelectedMap()?.key ?? NO_MAP, controller, this.effects, this.layout).showLock
     }
 
-    /** A castle, villagers and a few soldiers at every base of the map, plus its bears and fish. The units
+    /** A castle, villagers and a few soldiers at every base of the map, plus its resources and fish. The units
      * stand where their base is cleared, below the castle. Online (`online` gives the layout and the time
      * of the match) the camera is already there; offline the computer plays the other bases. */
     private createMapEntities(logic: MapLogicData, world: { widthInPixels: number, heightInPixels: number },
@@ -397,15 +397,10 @@ export class GameScene extends Scene {
             for(const dx of [-2, 2]) new Warrior(this, base.x + dx * size, base.y + 9 * size, 0, spawn.player, colour)
             new Archer(this, base.x, base.y + 9 * size, 0, spawn.player, colour)
         }))
-        const layouts: MapLayout[] = [{ entities: logic.entities ?? [], bears: logic.bears ?? [] }, ...logic.layouts ?? []]
+        const layouts: MapLayout[] = [{ entities: logic.entities ?? [] }, ...logic.layouts ?? []]
         this.layout = { index: online ? Math.min(online.layout, layouts.length - 1) : getLayoutIndex(layouts.length), count: layouts.length }
-        const layout = layouts[this.layout.index]
-        this.createMapResources(layout.entities, size)
+        this.createMapResources(layouts[this.layout.index].entities, size)
         this.treeFade = new TreeFade(this)
-        // Bears belong to nobody (faction 0).
-        // A bear takes 3x3 cells: its base cell is the bottom middle one.
-        for(const [x, y] of layout.bears)
-            new Bear(this, (x + 0.5) * size, (y - 0.5) * size, 0, 0)
         for(const [x, y, player, kind] of logic.fish ?? []){
             const point = centre(x, y)
             new FISH[kind](this, point.x, point.y, 0, player)

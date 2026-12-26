@@ -5,7 +5,7 @@
     python3 tools/mapgen/random_map.py --size 400 1 2     # 400x400: ngaunhien1_400.json ...
 
 Every player gets the same amount of starting resources (7 berry bushes, 7 gold, 5 stone, two herds of
-6 sheep, 4 pigs, 2 bears, a wood next to the base) at random places.
+6 sheep, 4 pigs, a wood next to the base) at random places.
 
 The map file holds terrain and decorations only. Trees, gold, sheep and pigs are listed in the "entities" of
 the .logic.json file: the game creates the real Tree, Gold, Sheep and Pig objects from it. Decorations
@@ -167,7 +167,6 @@ GOLD_SPREAD = 7
 TREE_SIZE = (2, 2)
 # Rows above its two cells that a tree of each variant still covers (the pines are taller than the oaks).
 CROWN_ROWS = {0: 1, 1: 2, 2: 1, 3: 0}
-BEAR_SIZE = (3, 3)
 BUSH_SIZE = (2, 1)
 # The ground of every base (castle, villagers, soldiers), around its spawn cell: nothing else is put there.
 BASE_ZONE = (-7, 7, -7, 12)
@@ -182,20 +181,20 @@ def rect(c, size):
 
 def objects(rng, seed, grid, stairs, spawns, reach, scale=1.0, wooded=1.0, keep_clear=(), region=None, starts=None,
             reserved=()):
-    """Trees, gold, sheep, pigs (entities), bushes and rocks (decorations) and bears.
+    """Trees, gold, sheep, pigs (entities), bushes and rocks (decorations).
 
     scale shrinks the distances of the starting resources, wooded the tree density; nothing is placed within 3
     cells of a stair or 7 cells of a point of keep_clear (river crossings). On maps with separate land masses,
     region maps each cell to its land mass (a player's resources stay on the own one). Nothing is put on the
     cells of reserved.
-    Returns the entities, the decorations, the bears (cells) and an empty set.
+    Returns the entities, the decorations and an empty set.
     """
     stair_cells = T._stair_cell_set(stairs)
     near_stairs = {(x + a, y + b) for x, y in stair_cells for a in range(-3, 4) for b in range(-3, 4)}
     near_stairs |= {(x + a, y + b) for x, y in keep_clear for a in range(-7, 8) for b in range(-7, 8)}
     zone = {(x + dx, y + dy) for x, y in spawns
             for dx in range(BASE_ZONE[0], BASE_ZONE[1] + 1) for dy in range(BASE_ZONE[2], BASE_ZONE[3] + 1)}
-    resources, decor, bears = [], [], []
+    resources, decor = [], []
     taken = set(reserved)  # cells under something
     crown = set()       # the cells above every tree: only trees may share them
     under_trees = set() # the cells under trees (a tree's crown may reach over other trees, not over the rest)
@@ -252,7 +251,7 @@ def objects(rng, seed, grid, stairs, spawns, reach, scale=1.0, wooded=1.0, keep_
             above = [(x, y) for x, _ in cells[:size[0]] for y in range(top - CROWN_ROWS[extra["variant"]], top) if (x, y) not in crown]
             crown.update(above)
             under_trees.update(cells)
-        record = {"type": kind, "x": c[0], "y": c[1], **extra} if target is not bears else [c[0], c[1]]
+        record = {"type": kind, "x": c[0], "y": c[1], **extra}
         target.append(record)
         area_of_gold = (cells[0][0], cells[-1][0], cells[0][1], c[1])
         if kind == "gold":
@@ -305,8 +304,7 @@ def objects(rng, seed, grid, stairs, spawns, reach, scale=1.0, wooded=1.0, keep_
                   ("gold", lambda: gold([rng.choice((3, 3, 4)), rng.choice((2, 3)), 2, 1, 1, 0, 0]), GOLD_SPREAD, 12, 17),
                   ("stone", lambda: rocks(5), 2, 13, 19),
                   ("sheep", lambda: animals("sheep", 6), 4, 15, 23), ("sheep", lambda: animals("sheep", 6), 4, 18, 27),
-                  ("pig", lambda: animals("pig", 4), 3, 14, 22),
-                  ("bear", lambda: [(bears, "bear", BEAR_SIZE, {}) for _ in range(2)], 3, 20, 28)]
+                  ("pig", lambda: animals("pig", 4), 3, 14, 22)]
         angles = []
         for kind, pieces, spread, near, far in groups:
             for attempt in range(900):
@@ -385,7 +383,7 @@ def objects(rng, seed, grid, stairs, spawns, reach, scale=1.0, wooded=1.0, keep_
     for c in rng.sample(water, min(len(water), round(150 * area() ** 0.6))):
         kind = "duck" if rng.random() < 0.06 else f"water_rock{rng.randint(1, 4)}"
         decor.append({"type": kind, "x": c[0], "y": c[1], "dx": rng.randint(-8, 8), "dy": rng.randint(-8, 8)})
-    return resources, decor, bears, set()
+    return resources, decor, set()
 
 
 # Resource layouts of every map: the game picks one per match (see other_layouts).
@@ -393,7 +391,7 @@ LAYOUTS = 4
 
 
 def other_layouts(seed, decor, grid, stairs, spawns, reach, *more):
-    """Layouts 1 .. LAYOUTS - 1 of the resources of a map: {"entities", "bears"} each, made by objects() with
+    """Layouts 1 .. LAYOUTS - 1 of the resources of a map: {"entities"} each, made by objects() with
     other random numbers and the same rules. Layout 0 is the one objects() made with the decorations; these keep
     off its bushes and rocks, which are drawn into the map. None if one cannot be made."""
     reserved = set()
@@ -408,7 +406,7 @@ def other_layouts(seed, decor, grid, stairs, spawns, reach, *more):
             rng = random.Random(f"{seed}:layout{i}:{attempt}")
             result = objects(rng, seed + 7919 * i + 104729 * attempt, grid, stairs, spawns, reach, *more, reserved=reserved)
             if result:
-                layouts.append({"entities": result[0], "bears": result[2]})
+                layouts.append({"entities": result[0]})
                 break
         else:
             return None
@@ -454,7 +452,7 @@ def generate(seed):
         result = objects(rng, seed * 1000 + attempt, grid, stairs, spawns, reach)
         if not result:
             continue
-        resources, decor, bears, blocked = result
+        resources, decor, blocked = result
         layouts = other_layouts(seed * 1000 + attempt, decor, grid, stairs, spawns, reach)
         if not layouts:
             continue
@@ -475,7 +473,6 @@ def generate(seed):
         with open(path) as f:
             logic = json.load(f)
         logic["entities"] = resources
-        logic["bears"] = bears
         logic["layouts"] = layouts
         with open(path, "w") as f:
             json.dump(logic, f, separators=(",", ":"))

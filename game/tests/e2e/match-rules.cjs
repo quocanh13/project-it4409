@@ -311,7 +311,7 @@ const tests = {
         T.run(PLACEABLE_BUILDINGS.HOUSE1.properties.BUILD_TIME + 1)
         const after = survey()
         return { ok: built === 'OK' && [first, during, after].every(one => one.wrong === 0 && one.near > 0 && one.far > 0)
-            && first.most <= 200 && during.most <= 200 && after.most > 200, built, first, during, after }
+            && during.most <= first.most && after.most > first.most, built, first, during, after }
     },
     'units are trained one after the other, for their price and time': async () => {
         const { UNIT_PROPERTIES } = await import('/src/game/configs/properties/units.ts')

@@ -42,10 +42,9 @@ export interface MapEntity {
     dy?: number
 }
 
-/** The resources and bears of one layout of a map. */
+/** The resources of one layout of a map. */
 export interface MapLayout {
-    entities: MapEntity[],
-    bears: [number, number][]
+    entities: MapEntity[]
 }
 
 /** Content of a <map>.logic.json file written by tools/mapgen. */
@@ -55,9 +54,7 @@ export interface MapLogicData extends MapGridData {
     spawns: { player: number, x: number, y: number }[],
     /** The resources of the map. Decorations are only drawn and are not listed here. */
     entities: MapEntity[],
-    /** Cells where bears start. */
-    bears: [number, number][],
-    /** The other layouts of resources and bears on the same terrain: layout 0 is entities and bears, layout i
+    /** The other layouts of resources on the same terrain: layout 0 is entities, layout i
      * (from 1) is layouts[i - 1]. A match plays one of them (see getLayoutIndex). */
     layouts?: MapLayout[],
     /** Starting fleets of the water maps: cell x, cell y, player, kind of fish. */

@@ -400,7 +400,7 @@ def generate(style, number):
         result = R.objects(rng, seed, grid, stairs, spawns, reach, scale, wooded, crossings, mass, starts)
         if not result:
             continue
-        resources, decor, bears, _ = result
+        resources, decor, _ = result
         layouts = R.other_layouts(seed, decor, grid, stairs, spawns, reach, scale, wooded, crossings, mass, starts)
         if not layouts:
             continue
@@ -419,7 +419,7 @@ def generate(style, number):
         path = os.path.join(C.MAPS_DIR, f"{name}.logic.json")
         with open(path) as f:
             logic = json.load(f)
-        logic["entities"], logic["bears"], logic["fish"] = resources, bears, fish
+        logic["entities"], logic["fish"] = resources, fish
         logic["layouts"] = layouts
         seen = flood(grid, stairs, starts, logic["walkable"])
         walkable = sum(map(sum, logic["walkable"]))

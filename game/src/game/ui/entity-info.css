@@ -165,7 +165,8 @@
 
 .entity-info-costs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* As wide as their content needs, the room left shared out: the name and the price stay on one line. */
+    grid-template-columns: repeat(3, auto);
     gap: .35rem;
     padding: 0;
     list-style: none;
@@ -173,7 +174,7 @@
 
 .entity-info-costs li {
     display: flex;
-    flex-wrap: wrap;
+    white-space: nowrap;
     align-items: center;
     gap: .3rem;
     border: 1px solid var(--panel-line);
@@ -182,7 +183,7 @@
     background: #17110d60;
 }
 
-.entity-info-costs img { width: 1rem; height: 1rem; image-rendering: pixelated; }
+.entity-info-costs img { flex: none; width: 1rem; height: 1rem; image-rendering: pixelated; }
 .entity-info-costs span { color: var(--panel-muted); font-size: .75rem; }
 .entity-info-costs strong { margin-inline-start: auto; }
 
@@ -251,10 +252,10 @@
     gap: .5rem;
 }
 .entity-info-group > .entity-info { flex: 1 1 24rem; }
-.entity-info-group > .entity-info-unit-panel { flex: 0 1 20rem; }
+.entity-info-group > .entity-info-unit-panel { flex: 0 1 22rem; }
 
 /* No room for both side by side: the unit's panel goes above. */
-@media (max-width: 46rem) {
+@media (max-width: 48rem) {
     .entity-info-overlay { max-height: calc(100dvh - 2rem); overflow-y: auto; }
     .entity-info-group { flex-direction: column-reverse; }
     .entity-info-group > .entity-info, .entity-info-group > .entity-info-unit-panel { flex: none; max-height: none; }
