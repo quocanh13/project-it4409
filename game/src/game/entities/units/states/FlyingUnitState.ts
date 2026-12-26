@@ -1,6 +1,7 @@
 import type { GameScene } from "../../../scenes/GameScene"
 import * as Phaser from "phaser"
 import { ApproachingTargetState } from "./UnitState";
+import { FlyingUnit } from "../FlyingUnit";
 
 export class FlyingApproachingTargetState extends ApproachingTargetState{
     private destinationX = 0
@@ -27,7 +28,8 @@ export class FlyingApproachingTargetState extends ApproachingTargetState{
             ? unitBody.center.x >= this.cornerX - tolerance
             : unitBody.center.x <= this.cornerX + tolerance
         const isAboveTarget = unitBody.center.y <= this.cornerY + tolerance
-        if (hasReachedCorner && isAboveTarget && this.unit.isTargetInRange(this.target))
+        const isInPlace = this.target instanceof FlyingUnit || (hasReachedCorner && isAboveTarget)
+        if (isInPlace && this.unit.isTargetInRange(this.target))
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
         if (Phaser.Math.Distance.Between(this.unit.x, this.unit.y,
             this.destinationX, this.destinationY) <= tolerance)
@@ -47,6 +49,11 @@ export class FlyingApproachingTargetState extends ApproachingTargetState{
             ? targetBody.x
             : targetBody.right
         this.cornerY = targetBody.y - unitBody.height / 2
+        if (this.target instanceof FlyingUnit) {
+            // Beside it, not above: two that fight each other would both climb without end.
+            this.cornerX += (this.isApproachingFromLeft ? -1 : 1) * unitBody.width / 2
+            this.cornerY = targetBody.center.y
+        }
         this.destinationX = this.cornerX - (unitBody.center.x - this.unit.x)
         this.destinationY = this.cornerY - (unitBody.center.y - this.unit.y)
     }

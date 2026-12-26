@@ -8,6 +8,11 @@ export abstract class CombatEntity extends Entity{
     public factionId: number
     public formationTier: number
 
+    /** How urgent it is to attack this now: lower goes first. */
+    getPriorityTier(): number {
+        return this.formationTier
+    }
+
     callForHelp(ally: CombatEntity, enemy: Unit, range?: number){
         if(!range) range = CALL_FOR_HELP_RANGE
         const gameScene = this.scene as GameScene

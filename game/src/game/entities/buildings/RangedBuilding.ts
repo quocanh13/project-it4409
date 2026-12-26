@@ -15,6 +15,11 @@ export abstract class RangedBuilding extends Building{
         this.unitsOnBuilding = this.unitsOnBuilding.filter(occupant => occupant !== unit)
     }
 
+    /** Units that attack the units on it attack the building instead, so it counts as the most urgent of them. */
+    getPriorityTier(): number {
+        return Math.min(this.formationTier, ...this.unitsOnBuilding.map(unit => unit.formationTier))
+    }
+
     canGetOnTower(): boolean{
         return this.availablePositions.length > 0
     }
