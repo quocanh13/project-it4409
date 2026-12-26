@@ -40,10 +40,12 @@ export abstract class RangedUnit extends Unit{
             this.destroy()
             return true
         }
-        if(
-            this.unitState instanceof OnRangedBuildingState ||
-            this.unitState instanceof OnRangedBuildingUseAbilityState
-        ){
+        if(this.unitState instanceof OnRangedBuildingState || this.unitState instanceof OnRangedBuildingUseAbilityState){
+            // It stays on the tower: it only answers who it can hit from there, and like on the ground it only
+            // leaves its target for a more important attacker.
+            const target = this.unitState instanceof OnRangedBuildingUseAbilityState ? this.unitState.getTarget() : undefined
+            if(!this.canCounter(attacker) || !this.isTargetInRange(attacker)) return false
+            if(target instanceof CombatEntity && attacker.formationTier >= target.formationTier) return false
             this.changeToOnRangedBuildingUseAbility(attacker, this.unitState.rangedBuilding)
             return false
         }

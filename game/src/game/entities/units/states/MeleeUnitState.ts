@@ -117,7 +117,12 @@ export class MeleeUseAbilityState extends UseAbilityState {
     }
 }
 
+/** How often a unit looks for a new way when its way ended before the target was in range, until it gives up. */
+const MAX_RETRIES = 5
+
 export class MeleeApproachingTargetState extends ApproachingTargetState {
+    private retries = 0
+
     enter(): void {
         this.targetX = this.target.x
         this.targetY = this.target.y
@@ -146,8 +151,13 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
             this.path = this.findNewPath()
             this.pathIndex = this.path.length > 1 ? 1 : 0
             if (this.path.length === 0) this.unit.changeToIdleState()
-        } else if (this.pathIndex === -1)
-            this.unit.changeToIdleState()
+        } else if (this.pathIndex === -1) {
+            // Others in the crowd shoved it off its way, a few px short of the target.
+            if (++this.retries > MAX_RETRIES) return this.unit.changeToIdleState()
+            this.path = this.findNewPath()
+            this.pathIndex = this.path.length > 1 ? 1 : 0
+            if (this.path.length === 0) this.unit.changeToIdleState()
+        }
     }
 
     private findNewPath(){

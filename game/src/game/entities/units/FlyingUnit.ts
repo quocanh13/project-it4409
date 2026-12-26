@@ -3,6 +3,7 @@ import { Entity } from "../Entity";
 import { MeleeUnit } from "./MeleeUnit";
 import type { Unit } from "./Unit";
 import { FlyingApproachingTargetState } from "./states/FlyingUnitState";
+import { MoveState } from "./states/UnitState";
 
 export abstract class FlyingUnit extends MeleeUnit{
     constructor(scene: Phaser.Scene, x: number, y: number, altitudeLevel: number, factionId: number, texture = ""){
@@ -12,6 +13,10 @@ export abstract class FlyingUnit extends MeleeUnit{
     /** Flying units ignore the terrain: they fly straight to their destination. */
     getMovementLayer(): undefined {
         return undefined
+    }
+
+    protected canHit(_target: Entity): boolean {
+        return true
     }
 
     /** It attacks at any height: its own altitudeLevel is that of the ground below it (GameMap.syncAltitudes), often
@@ -26,9 +31,8 @@ export abstract class FlyingUnit extends MeleeUnit{
     }
 
     canCounter(attacker: Unit): boolean {
-        if(!super.canCounter(attacker)) return false
-        if(!this.canAttackAtAltitude(attacker)) return false
-        return true
+        // Unlike a unit on the ground it also answers attackers that stand higher.
+        return attacker.active && !(this.unitState instanceof MoveState) && this.canAttackAtAltitude(attacker)
     }
 
     isTargetInRange(

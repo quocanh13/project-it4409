@@ -302,6 +302,10 @@ export class OnRangedBuildingUseAbilityState implements UnitState{
         }
     }
 
+    getTarget(): Entity | undefined{
+        return this.target
+    }
+
     private findTargetInRange(): Entity | undefined{
         if(!this.target) return undefined
         let targetType: typeof Entity | typeof Unit | typeof Building | typeof Resource

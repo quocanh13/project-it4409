@@ -401,7 +401,7 @@ const tests = {
         const same = units.map(T.stateOf).join() === states.join()
         return { ok: kept && same && states.every(state => state !== 'IdleState'), kept, same, states }
     },
-    'bats, bees and imps are trained in the cave, fly, fight and are hit': async () => {
+    'bats, bees and imps are trained in the cave, fly, fight and are hit by ranged units only': async () => {
         const { scene } = T, cave = T.find(T.buildings(1), 'Cave'), results = {}
         T.rich()
         const at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 5)
@@ -413,9 +413,12 @@ const tests = {
             unit.setPosition(at.x, at.y)
             const enemy = new T.classes.WARRIOR(scene, at.x + 150, at.y, 0, 2, 'RED'), hp = enemy.getHp(), own = unit.getHp()
             T.run(8)
-            results[type] = { ordered, hits: enemy.getHp() < hp, isHit: unit.getHp() < own || !unit.active }
+            const hits = enemy.getHp() < hp, isHitByMelee = unit.getHp() < own || !unit.active
+            new T.classes.ARCHER(scene, at.x + 250, at.y, 0, 2, 'RED')
+            T.run(8)
+            results[type] = { ordered, hits, isHitByMelee, isHit: unit.getHp() < own || !unit.active }
         }
-        return { ok: Object.values(results).every(({ ordered, hits, isHit }) => ordered === 'OK' && hits && isHit), ...results }
+        return { ok: Object.values(results).every(({ ordered, hits, isHitByMelee, isHit }) => ordered === 'OK' && hits && !isHitByMelee && isHit), ...results }
     },
     'Show Unit draws units over the buildings': async () => {
         const { scene } = T, castle = T.castle(1), unit = T.units(1)[0], button = document.querySelector('.game-hud-show-unit')
