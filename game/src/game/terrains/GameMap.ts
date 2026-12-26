@@ -207,35 +207,6 @@ export class GameMap {
         }
     }
 
-    /**
-     * `count` places around (x, y) for units that were sent there together, so that they do not end up on one
-     * spot: a square grid `spacing` apart, nearest first. Only places a unit can walk straight to from (x, y)
-     * are used (same height level, nothing in between). A blocked click is moved to the nearest open cell
-     * before formation slots are calculated. Without a layer (flying units) all of the map is open.
-     */
-    formationAround(x: number, y: number, count: number, spacing: number, layer?: MovementLayer): { x: number, y: number }[] {
-        const grid = layer ? this.layers[layer].grid : undefined
-        const cell = this.cellAt(x, y)
-        const anchor = grid ? grid.nearestOpen(cell) : cell
-        if (anchor === NONE) return Array.from({ length: count }, () => ({ x, y }))
-        if (grid && anchor !== cell) ({ x, y } = this.cellToWorld(anchor % this.width, Math.floor(anchor / this.width)))
-        const level = grid ? grid.level[anchor] : 0
-        const open = (px: number, py: number) => {
-            if (px < 0 || py < 0 || px >= this.widthInPixels || py >= this.heightInPixels) return false
-            return !grid || segmentIsClear(grid, x / this.cellSize, y / this.cellSize, px / this.cellSize, py / this.cellSize, level)
-        }
-        const rings = Math.ceil(Math.sqrt(count)) + 3
-        const places: { x: number, y: number, distance: number }[] = []
-        for (let row = -rings; row <= rings; row++) {
-            for (let column = -rings; column <= rings; column++) {
-                const px = x + column * spacing, py = y + row * spacing
-                if (open(px, py)) places.push({ x: px, y: py, distance: Math.hypot(column, row) })
-            }
-        }
-        places.sort((a, b) => a.distance - b.distance || a.y - b.y || a.x - b.x)
-        return Array.from({ length: count }, (_, i) => places[i] ? { x: places[i].x, y: places[i].y } : { x, y })
-    }
-
     /** Whether a moving unit stays on its terrain layer and outside solid objects. */
     canMoveSegment(x0: number, y0: number, x1: number, y1: number, layer: MovementLayer): boolean {
         if (x1 < 0 || y1 < 0 || x1 >= this.widthInPixels || y1 >= this.heightInPixels) return false
@@ -254,16 +225,6 @@ export class GameMap {
         }
         return segmentIsClear(grid, x0 / this.cellSize, y0 / this.cellSize,
             x1 / this.cellSize, y1 / this.cellSize, grid.level[from])
-    }
-
-    /** Whether a short crowd-separation move stays on valid terrain and avoids registered obstacles. */
-    canShove(x0: number, y0: number, x1: number, y1: number, layer?: MovementLayer): boolean {
-        if (!layer) return x1 >= 0 && y1 >= 0 && x1 < this.widthInPixels && y1 < this.heightInPixels
-        if (x1 < 0 || y1 < 0 || x1 >= this.widthInPixels || y1 >= this.heightInPixels) return false
-        const grid = this.layers[layer].grid
-        const destination = this.cellAt(x1, y1)
-        if (!grid.isOpen(destination, grid.level[destination])) return false
-        return segmentIsClear(grid, x0 / this.cellSize, y0 / this.cellSize, x1 / this.cellSize, y1 / this.cellSize, grid.level[destination])
     }
 
     /** True when a movement segment enters a registered building or solid resource. */

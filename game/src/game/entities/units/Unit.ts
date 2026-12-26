@@ -30,17 +30,6 @@ export abstract class Unit extends CombatEntity{
     abstract getUseAbilityDelay(): number
     abstract getUnitType(): UnitType
 
-    /** Radius used by the crowd-separation pass. Keep it smaller than the sprite
-     * width so units can pass one another without visibly drifting too far apart. */
-    getCollisionRadius(): number {
-        return Math.max(8, Math.min(this.getWidth(), this.getHeight()) * 0.35)
-    }
-
-    /** Heavier units yield less when two units overlap. */
-    getCollisionWeight(): number {
-        return Math.max(1, this.getWidth() * this.getHeight())
-    }
-    
     abstract playIdle(): void
     abstract playMove(): void
     abstract playUseAbility(): void

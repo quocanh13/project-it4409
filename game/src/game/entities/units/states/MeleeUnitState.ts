@@ -88,8 +88,7 @@ export class MeleeUseAbilityState extends UseAbilityState {
             return this.unit.changeToIdleState()
 
         if(this.unit.canUseAbility(this.target)) {
-            // Clear the velocity left by the approach state. Otherwise crowd separation
-            // still treats an attacking unit as moving and shoves it away every frame.
+            // Clear the velocity left by the approach state, so the unit attacks standing still.
             this.unit.setVelocity(0, 0)
             this.unit.faceToward(this.target!.x)
             this.unit.playUseAbility()
@@ -125,7 +124,7 @@ export class MeleeApproachingTargetState extends ApproachingTargetState {
             return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
 
         // The path ends beside the target, not at its centre. Compare with the
-        // target position saved when the path was made, and ignore tiny shoves.
+        // target position saved when the path was made, and ignore tiny moves.
         if(Phaser.Math.Distance.Between(this.targetX, this.targetY, this.target.x, this.target.y) > 12){
             this.targetX = this.target.x
             this.targetY = this.target.y

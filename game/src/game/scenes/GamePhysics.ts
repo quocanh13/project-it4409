@@ -5,14 +5,14 @@ import { Unit } from "../entities/units/Unit"
 import { Resource } from "../entities/resources/Resource"
 import { Building } from "../entities/buildings/Building"
 import { Faction } from "./Faction"
-import { UnitCollision } from "../physics/UnitCollision"
+import { UnitObstacleGuard } from "../physics/UnitObstacleGuard"
 import type { GameScene } from "./GameScene"
 
 export class GamePhysics{
     public factions: Faction[] = []
     public resources: Phaser.Physics.Arcade.Group
-    /** Pushes overlapping units apart every frame. */
-    public unitCollision: UnitCollision
+    /** Keeps units out of terrain and objects. Units may overlap each other. */
+    public unitObstacleGuard: UnitObstacleGuard
 
     constructor(
         private scene: Phaser.Scene,
@@ -25,10 +25,7 @@ export class GamePhysics{
         for(let factionId = 1; factionId <= this.numFaction; factionId++)
             this.createFaction(factionId)
 
-        // GameScene exposes the collision/pathfinding map as `gameMap`. Passing the old
-        // `map` property made UnitCollision silently skip every frame, so units and
-        // neutral animals could remain stacked on the same position.
-        this.unitCollision = new UnitCollision(
+        this.unitObstacleGuard = new UnitObstacleGuard(
             this.scene,
             () => this.getAllUnits(),
             () => (this.scene as GameScene).gameMap

@@ -219,12 +219,6 @@ export class NavGrid {
         return this.nearestCell(i, cell => this.walkable[cell] === 1)
     }
 
-    /** Closest ordinary open cell, excluding blocked tiles and stair tops. */
-    nearestOpen(i: number): number {
-        if (this.isOpen(i, this.level[i])) return i
-        return this.nearestCell(i, cell => this.isOpen(cell, this.level[cell]))
-    }
-
     /** Closest cell to `target` (straight-line distance) that satisfies `accept`; NONE if there is none. */
     private nearestCell(target: number, accept: (i: number) => boolean): number {
         const w = this.width
