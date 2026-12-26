@@ -55,10 +55,11 @@ export class CameraController {
         this.listen(window, "mousedown", this.onMouseDown)
         this.listen(window, "mouseup", (event: MouseEvent) => { if (event.button === 1) this.drag = null })
         this.listen(window, "blur", () => this.drag = null)
-        this.listen(window, "resize", () => {
-            scene.scale.resize(window.innerWidth, window.innerHeight)
-            this.setZoom(this.camera.zoom)
-        })
+        // Phaser fits the canvas to the window itself (Scale.RESIZE); the camera then has its new size. Resizing it here
+        // as well would give it the size of the window before.
+        const onResize = () => this.setZoom(this.camera.zoom)
+        scene.scale.on(Phaser.Scale.Events.RESIZE, onResize)
+        this.removers.push(() => scene.scale.off(Phaser.Scale.Events.RESIZE, onResize))
 
         scene.input.on("wheel", (_pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number) => {
             if (dy !== 0) this.setZoom(dy > 0 ? this.camera.zoom / CAMERA_ZOOM.STEP : this.camera.zoom * CAMERA_ZOOM.STEP)
