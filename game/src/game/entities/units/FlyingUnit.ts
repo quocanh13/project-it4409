@@ -46,6 +46,11 @@ export abstract class FlyingUnit extends MeleeUnit{
         return this.gapTo(target) <= (range || this.getUseAbilityRange())
     }
 
+    /** It comes from above and has places of its own (FlyingApproachingTargetState). */
+    isInAttackPlace(target: Entity): boolean {
+        return this.isTargetInRange(target)
+    }
+
     changeToApproachingTarget(target: Entity, isFindNewTarget = false){
         this.changeState(new FlyingApproachingTargetState(this, target, isFindNewTarget))
     }

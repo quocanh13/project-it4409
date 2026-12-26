@@ -49,7 +49,7 @@ export abstract class RangedUnit extends Unit{
             this.changeToOnRangedBuildingUseAbility(attacker, this.unitState.rangedBuilding)
             return false
         }
-        if(!this.canCounter(attacker) || this.isFollowingAttackOrder()) return false
+        if(!this.canCounter(attacker)) return false
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
@@ -64,7 +64,6 @@ export abstract class RangedUnit extends Unit{
         if(this.unitState instanceof OnRangedBuildingState)
             return this.isTargetInRange(enemy)
         if(this.unitState instanceof OnRangedBuildingUseAbilityState) return false
-        if(this.isFollowingAttackOrder()) return false
         // A unit already fighting only switches target for a more important (lower tier) enemy
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()

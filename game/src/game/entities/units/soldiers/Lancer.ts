@@ -105,8 +105,8 @@ export class Lancer extends MeleeUnit {
         return LANCER_HP_BAR.topDistanceRatio
     }
 
-    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false){
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false, isInPlace = false){
         this.attackDirection = this.getDirectionTo(target)
-        super.changeToUseAbilityState(target, isChaseTarget, isFindNewTarget)
+        super.changeToUseAbilityState(target, isChaseTarget, isFindNewTarget, isInPlace)
     }
 }

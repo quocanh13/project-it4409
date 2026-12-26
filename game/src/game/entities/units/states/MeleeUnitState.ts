@@ -7,6 +7,8 @@ import { Building } from "../../buildings/Building"
 import { Resource } from "../../resources/Resource"
 import { CombatEntity } from "../../CombatEntity"
 import { GameScene } from "../../../scenes/GameScene"
+import type { PathPoint } from "../../../terrains/GameMap"
+import type { MeleeUnit } from "../MeleeUnit"
 
 export class MeleeUseAbilityState extends UseAbilityState {
     protected useAbilityCompleCallback?: () => void
@@ -118,66 +120,107 @@ export class MeleeUseAbilityState extends UseAbilityState {
 
 /** How often a unit looks for a new way when its way ended before the target was in range, until it gives up. */
 const MAX_RETRIES = 5
+/** How far (px) the target may move before the unit looks for a new way to it. */
+const TARGET_MOVED = 12
 
+/**
+ * The way to a target. It is attacked from beside it: from the left or the right, whichever side the unit is on, at
+ * MeleeUnit.getPlaceY and with half the attack range between their edges. When something stands on that place, the unit
+ * takes the other side; when both are taken, it attacks from wherever the target comes into range.
+ */
 export class MeleeApproachingTargetState extends ApproachingTargetState {
     private retries = 0
+    /** Whether the way leads to a place beside the target. */
+    private hasPlace = false
+
+    constructor(protected unit: MeleeUnit, target: Entity, isFindNewTarget = false){
+        super(unit, target, isFindNewTarget)
+    }
 
     enter(): void {
-        this.targetX = this.target.x
-        this.targetY = this.target.y
-        this.path = this.findNewPath()
-        this.pathIndex = this.path.length > 1 ? 1 : 0
-        if (this.path.length === 0) return this.unit.changeToIdleState()
+        this.lookForWay()
+        if (this.path.length === 0) return this.stopShort()
         this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
     }
 
     update(): void {
-        if(!this.target.active)
-            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-        if(this.unit.isTargetInRange(this.target))
-            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
+        if(!this.target.active) return this.attack()
+        if(this.hasPlace ? this.unit.isInAttackPlace(this.target) : this.unit.isTargetInRange(this.target))
+            return this.attack()
 
-        // The path ends beside the target, not at its centre. Compare with the
-        // target position saved when the path was made, and ignore tiny moves.
-        if(Phaser.Math.Distance.Between(this.targetX, this.targetY, this.target.x, this.target.y) > 12){
-            this.targetX = this.target.x
-            this.targetY = this.target.y
-            this.path = this.findNewPath()
-            this.pathIndex = this.path.length > 1 ? 1 : 0
-        }
+        const moved = Phaser.Math.Distance.Between(this.targetX, this.targetY, this.target.x, this.target.y)
+        if(moved > TARGET_MOVED) this.lookForWay()
         this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
         if (this.pathIndex === -2) {
-            this.path = this.findNewPath()
-            this.pathIndex = this.path.length > 1 ? 1 : 0
-            if (this.path.length === 0) this.unit.changeToIdleState()
+            this.lookForWay()
+            if (this.path.length === 0) this.stopShort()
         } else if (this.pathIndex === -1) {
-            // Its way ended a few px short of the target.
-            if (++this.retries > MAX_RETRIES) return this.unit.changeToIdleState()
-            this.path = this.findNewPath()
-            this.pathIndex = this.path.length > 1 ? 1 : 0
-            if (this.path.length === 0) this.unit.changeToIdleState()
+            const { velocity } = this.target.body as Phaser.Physics.Arcade.Body
+            const isTargetMoving = velocity.x !== 0 || velocity.y !== 0
+            // Behind a target that walks on, the unit never gets level with it: near enough will do.
+            if (this.unit.isTargetInRange(this.target) && (isTargetMoving || moved < 1)) return this.attack()
+            // Only ways that lead nowhere count, not those that the target walked away from.
+            if (moved < 1 && ++this.retries > MAX_RETRIES) return this.unit.changeToIdleState()
+            this.lookForWay()
+            if (this.path.length === 0) this.stopShort()
         }
     }
 
-    private findNewPath(){
-        const gameScene = this.unit.scene as GameScene
+    private attack(){
+        this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget, true)
+    }
 
-        let destinationX = this.target.x > this.unit.x ? 
-            this.target.x - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
-            this.target.x + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
-        
-        let destinationY
-        if(this.target instanceof Building)
-            destinationY = this.target.y + deterministicInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9, `approach:${this.unit.networkId}:${this.target.networkId}`)
-        else 
-            destinationY = this.target.y + deterministicInt(-this.target.body!.halfHeight*0.7, this.target.body!.halfHeight*0.7, `approach:${this.unit.networkId}:${this.target.networkId}`)
+    /** There is no way: the unit attacks if it can from here. */
+    private stopShort(){
+        if(this.unit.isTargetInRange(this.target)) this.attack()
+        else this.unit.changeToIdleState()
+    }
 
+    private lookForWay(){
+        this.targetX = this.target.x
+        this.targetY = this.target.y
+        this.path = this.findWayBeside(this.target)
+        this.pathIndex = this.path.length > 1 ? 1 : 0
+    }
 
-        const path = gameScene.gameMap.findPath(
-            this.unit.x,
-            this.unit.y,
-            destinationX, destinationY, this.unit.getMovementLayer(), false
+    private findWayBeside(target: Entity): PathPoint[] {
+        const map = (this.unit.scene as GameScene).gameMap
+        // Two units on the very same x take different sides, or they would run after each other.
+        const isOnLeft = this.unit.x === target.x ? this.unit.networkId < target.networkId : this.unit.x < target.x
+        const y = this.unit.getPlaceY(target)
+        const distance = target.body!.halfWidth + this.unit.body!.halfWidth + this.unit.getUseAbilityRange() / 2
+        for(const side of isOnLeft ? [-1, 1] : [1, -1]){
+            const x = target.x + side * distance
+            // Over water (level -1) a unit keeps the level it has.
+            const level = map.getAltitudeLevelAt(x, y)
+            if(level >= 0 && level !== target.altitudeLevel) continue
+            const path = this.findPath(x, y)
+            const end = path[path.length - 1]
+            if(end && end.x === x && end.y === y){
+                this.hasPlace = true
+                return path
+            }
+        }
+        this.hasPlace = false
+        if(target instanceof Unit) return this.findPath(target.x, target.y)
+        // The way leads to where the building or resource stands on the ground: to its side, and when that ended too far from it,
+        // to its foot, then to its other side.
+        const attempt = this.retries % 3
+        if(attempt === 1) return this.findPath(target.x, target.y + target.body!.halfHeight)
+        return this.findWayNear(attempt === 2)
+    }
+
+    /** To the lower part of the side of the target. */
+    private findWayNear(isOtherSide = false): PathPoint[] {
+        const { x, y, body } = this.target
+        const gap = body!.halfWidth + this.unit.body!.halfWidth + 1
+        return this.findPath(
+            (x > this.unit.x) !== isOtherSide ? x - gap : x + gap,
+            y + deterministicInt(body!.halfHeight*0.3, body!.halfHeight*0.9, `approach:${this.unit.networkId}:${this.target.networkId}`)
         )
-        return path
+    }
+
+    private findPath(x: number, y: number): PathPoint[] {
+        return (this.unit.scene as GameScene).gameMap.findPath(this.unit.x, this.unit.y, x, y, this.unit.getMovementLayer(), false)
     }
 }

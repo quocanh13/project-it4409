@@ -371,6 +371,34 @@ const tests = {
         }
         return { ok: Object.values(results).every(count => count >= 10), ...results }
     },
+    'a melee unit attacks a building from beside it, below its centre': async () => {
+        const { scene } = T, results = {}, failed = []
+        for (const building of [...T.buildings(1)]) {
+            const name = building.constructor.name.replace(/^_/, ''), tally = results[name] = { beside: 0, otherwise: 0 }
+            building.takeDamage = () => false
+            for (const type of ['WARRIOR', 'LANCER']) for (const [dx, dy] of [[-1, 0.3], [1, 0.3], [-0.2, 1], [0.2, -1]]) {
+                T.clear()
+                const start = scene.gameMap.nearestStand(building.x + dx * (building.getWidth() / 2 + 100), building.y + dy * (building.getHeight() / 2 + 100), 'land', 200)
+                if (!start) continue
+                const unit = T.make(type, start.x, start.y, 2)
+                T.run(0.1)
+                if (!scene.gameMap.canReach(unit.x, unit.y, building.x, building.y + building.getHeight() * 0.4, 'land')) continue
+                unit.orderTarget(building)
+                let hasPlace, found
+                T.run(15, () => {
+                    if (found) return
+                    if (T.stateOf(unit) === 'MeleeApproachingTargetState') hasPlace = unit.unitState.hasPlace
+                    else found = { state: T.stateOf(unit), x: Math.round(unit.x - building.x), off: Math.round(unit.y - building.y - 0.2 * building.getHeight()) }
+                })
+                const attacks = found?.state === 'MeleeUseAbilityState' && unit.isTargetInRange(building)
+                const beside = attacks && unit.isInAttackPlace(building) && Math.abs(found.off) <= 4 && Math.abs(found.x) > building.getWidth() / 2
+                if (beside) tally.beside++
+                else if (attacks && !hasPlace) tally.otherwise++
+                else failed.push([name, type, dx, dy, hasPlace, found ?? T.stateOf(unit)])
+            }
+        }
+        return { ok: failed.length === 0 && results.Castle.beside > 0, failed, ...results }
+    },
     'a pawn works near by, and runs home when it is hit': async () => {
         const { scene } = T, pawn = T.units(1).find(unit => unit.getUnitType() === 'PAWN'), castle = T.castle(1)
         const resources = scene.gamePhysics.resources.getChildren(), away = resource => Math.hypot(resource.x - pawn.x, resource.y - pawn.y)
@@ -382,7 +410,8 @@ const tests = {
             .filter(resource => Math.hypot(resource.x - castle.x, resource.y - castle.y) > 600)
             .sort((a, b) => Math.hypot(a.x - castle.x, a.y - castle.y) - Math.hypot(b.x - castle.x, b.y - castle.y))[0]
         pawn.orderTarget(tree)
-        T.run(30)
+        // Sampled at the tree: on its trips to the castle it is somewhere between.
+        for (let i = 0; i < 60 && T.stateOf(pawn) !== 'PawnUseAbilityState'; i++) T.run(1)
         const working = T.stateOf(pawn), from = Math.hypot(pawn.x - castle.x, pawn.y - castle.y)
         const enemy = new T.classes.WARRIOR(scene, pawn.x + 40, pawn.y, 0, 2, 'RED')
         pawn.takeDamage(enemy); enemy.destroy()
@@ -391,6 +420,118 @@ const tests = {
         T.run(15)
         return { ok: !next && /^Pawn/.test(working) && from > 450 && closest < 250 && /^Pawn/.test(T.stateOf(pawn)),
             distance, next: !!next, working, from: Math.round(from), closest: Math.round(closest), after: T.stateOf(pawn) }
+    },
+    'a melee unit attacks another unit from beside it, at the same height': async () => {
+        const at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 5), results = {}
+        const place = (unit, target) => {
+            const a = unit.body, b = target.body
+            return { side: unit.x < target.x ? 'left' : 'right', dy: Math.round(Math.abs(unit.y - target.y) * 10) / 10,
+                gap: Math.round((unit.x < target.x ? b.x - (a.x + a.width) : a.x - (b.x + b.width)) * 10) / 10 }
+        }
+        const isBeside = (unit, { gap, dy }) => gap >= 0 && gap < unit.getUseAbilityRange() && dy <= 4
+        /** Until the unit attacks: where it stands then. `still`: the target neither moves nor hits back. */
+        const attackFrom = (type, dx, dy, still = true) => {
+            T.clear()
+            const target = new T.classes.WARRIOR(T.scene, at.x, at.y, 0, 2, 'RED'), unit = T.make(type, at.x + dx, at.y + dy)
+            target.hp = 1e6
+            if (still) target.update = () => {}
+            T.run(0.1)
+            unit.orderTarget(target)
+            let found
+            T.run(10, () => { if (!found && T.stateOf(unit) === 'MeleeUseAbilityState') found = place(unit, target) })
+            T.run(5)
+            return { ...found, ok: !!found && isBeside(unit, found) && target.hp < 1e6, hit: target.hp < 1e6, unit, target }
+        }
+        const show = ({ ok, side, gap, dy, hit }) => ({ ok, side, gap, dy, hit })
+        for (const type of ['WARRIOR', 'LANCER', 'BEAR', 'TROLL', 'THIEF'])
+            for (const [name, dx, dy, side] of [['left', -150, 60, 'left'], ['right', 150, -60, 'right'], ['above', -10, -150, 'left'], ['below', 10, 150, 'right'], ['on top', 5, 5, 'right']]) {
+                const result = show(attackFrom(type, dx, dy))
+                results[`${type} ${name}`] = { ...result, ok: result.ok && result.side === side }
+            }
+        // Both go for each other; from the very same spot they take different sides.
+        for (const [name, dx, dy] of [['apart', 120, 100], ['same x', 0, 120], ['same spot', 0, 0]]) results[`duel ${name}`] = show(attackFrom('WARRIOR', dx, dy, false))
+        // It keeps up with a slower target that walks by.
+        T.clear()
+        const walker = new T.classes.WARRIOR(T.scene, at.x - 100, at.y + 60, 0, 2, 'RED'), thief = T.make('THIEF', at.x + 100, at.y - 60)
+        walker.hp = 1e6
+        walker.changeToMoveSate(at.x + 100, at.y + 60)
+        thief.orderTarget(walker)
+        T.run(6)
+        results.walker = { ok: walker.hp < 1e6, hit: walker.hp < 1e6 }
+        const failed = Object.entries(results).filter(([, result]) => !result.ok)
+        return { ok: failed.length === 0, tried: Object.keys(results).length, failed, sample: results['WARRIOR above'], duel: results['duel same x'] }
+    },
+    'a melee unit takes the other side when something stands on its own': async () => {
+        const { scene, map } = T, grid = map.layers.land.grid, size = map.cellSize, results = []
+        // Open cells with a closed one on the left and open ground on the right.
+        for (let y = 5; y < map.height - 5 && results.length < 5; y += 3) for (let x = 5; x < map.width - 8 && results.length < 5; x++) {
+            const open = (dx, dy = 0) => grid.isOpenAt(x + dx, y + dy, 0)
+            if (!open(0) || !open(1) || !open(2) || !open(3) || !open(4) || open(-1) || open(-2) || open(-3) || open(-4) || !open(0, 1) || !open(0, 2) || !open(0, 3)) continue
+            T.clear()
+            const at = map.cellToWorld(x, y), target = new T.classes.WARRIOR(scene, at.x, at.y, 0, 2, 'RED')
+            target.hp = 1e6
+            target.update = () => {}
+            const unit = T.make('WARRIOR', at.x - 5, at.y + 3 * size)
+            T.run(0.1)
+            unit.orderTarget(target)
+            T.run(12)
+            results.push({ ok: target.hp < 1e6 && unit.x > target.x && Math.abs(unit.y - target.y) <= 4, x: Math.round(unit.x - target.x), y: Math.round(unit.y - target.y), hit: target.hp < 1e6 })
+        }
+        return { ok: results.length > 0 && results.every(result => result.ok), results }
+    },
+    'a pawn works on a resource from beside it, below the centre of trees and gold': async () => {
+        const { scene } = T, castle = T.castle(1), kinds = {}, results = {}
+        T.clear()
+        for (const resource of scene.gamePhysics.resources.getChildren()) {
+            const kind = /(Tree|Gold|Sheep|Pig)$/.exec(resource.constructor.name)?.[1]
+            if (kind && resource.active) (kinds[kind] ??= []).push(resource)
+        }
+        for (const [kind, list] of Object.entries(kinds)) {
+            list.sort((a, b) => Math.hypot(a.x - castle.x, a.y - castle.y) - Math.hypot(b.x - castle.x, b.y - castle.y))
+            const tally = results[kind] = { tried: 0, beside: 0, otherwise: 0, idle: [], far: [] }
+            for (const resource of list.slice(0, 12)) for (const [dx, dy] of [[-120, 90], [120, 90]]) {
+                const start = scene.gameMap.nearestStand(resource.x + dx, resource.y + dy, 'land', 200)
+                if (!start || !resource.active) continue
+                const pawn = new T.classes.PAWN(scene, start.x, start.y, 0, 1, 'BLUE')
+                T.run(0.1)
+                if (!scene.gameMap.canReach(pawn.x, pawn.y, resource.x, resource.y + resource.getHeight() / 2 - 1, 'land')) { pawn.destroy(); continue }
+                pawn.orderTarget(resource)
+                let hasPlace, found
+                T.run(12, () => {
+                    if (found || !pawn.active) return
+                    if (T.stateOf(pawn) === 'PawnApproachingTargetState') hasPlace = pawn.unitState.hasPlace
+                    else found = { state: T.stateOf(pawn), beside: pawn.isInAttackPlace(resource)
+                        && Math.abs(pawn.y - resource.y - (['Tree', 'Gold'].includes(kind) ? 0.2 * resource.getHeight() : 0)) <= 4, inRange: pawn.isTargetInRange(resource) }
+                })
+                tally.tried++
+                if (found?.state !== 'PawnUseAbilityState' || !found.inRange) tally.idle.push([found?.state ?? T.stateOf(pawn), hasPlace, Math.round(start.x - resource.x), Math.round(start.y - resource.y), Math.round(pawn.x - resource.x), Math.round(pawn.y - resource.y), resource.active])
+                else if (found.beside) tally.beside++
+                else if (hasPlace) tally.far.push([Math.round(pawn.x - resource.x), Math.round(pawn.y - resource.y)])
+                else tally.otherwise++
+                pawn.destroy()
+            }
+        }
+        return { ok: ['Tree', 'Gold', 'Sheep'].every(kind => results[kind]?.beside > 0)
+            && Object.values(results).every(({ far, idle }) => far.length === 0 && idle.length === 0), ...results }
+    },
+    'a unit ordered to attack turns to a more important attacker, not to a less important one': async () => {
+        const { scene } = T, at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 5), results = {}
+        // Warriors are tier 1, archers tier 3: [the unit, its target, who hits it, whether it turns to them].
+        for (const [type, first, second, turns] of [['WARRIOR', 'ARCHER', 'WARRIOR', true], ['ARCHER', 'ARCHER', 'WARRIOR', true],
+            ['WARRIOR', 'WARRIOR', 'ARCHER', false], ['ARCHER', 'WARRIOR', 'ARCHER', false]]) {
+            T.clear()
+            const unit = new T.classes[type](scene, at.x, at.y, 0, 1, 'BLUE')
+            const target = new T.classes[first](scene, at.x + 90, at.y, 0, 2, 'RED'), attacker = new T.classes[second](scene, at.x - 90, at.y, 0, 2, 'RED')
+            for (const one of [unit, target, attacker]) one.hp = 1e6
+            for (const one of [target, attacker]) { one.update = () => {}; one.canHelp = () => false }
+            T.run(0.1)
+            unit.orderTarget(target)
+            for (let i = 0; i < 20 && !T.stateOf(unit).endsWith('UseAbilityState'); i++) T.run(0.5)
+            const attacked = T.stateOf(unit).endsWith('UseAbilityState') && unit.unitState.getTarget() === target
+            unit.takeDamage(attacker)
+            results[`${type}: ${first}, then ${second}`] = { ok: attacked && unit.unitState.getTarget() === (turns ? attacker : target), attacked, turns }
+        }
+        return { ok: Object.values(results).every(({ ok }) => ok), ...results }
     },
     'an order to attack keeps the selection, a click on an own building gives none': async () => {
         const { scene } = T, controller = scene.gameController, units = T.units(1).filter(unit => unit.getUnitType() === 'WARRIOR')

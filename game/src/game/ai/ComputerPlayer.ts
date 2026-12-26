@@ -171,8 +171,7 @@ export class ComputerPlayer {
         const home = army.filter(unit => !this.attackers.includes(unit))
         for (const unit of home) {
             if (!(unit.unitState instanceof IdleState)) continue
-            // Its units are not told to hold: nobody watches over them, so they answer who hits them.
-            if (threat && !unit.isHealer() && unit.canGetTo(threat)) unit.orderTarget(threat, false)
+            if (threat && !unit.isHealer() && unit.canGetTo(threat)) unit.orderTarget(threat)
             // Who followed an enemy too far comes back.
             else if (!threat && Phaser.Math.Distance.Between(unit.x, unit.y, castle.x, castle.y) > HOME_RANGE) this.sendHome(unit, castle)
         }
@@ -197,7 +196,7 @@ export class ComputerPlayer {
         }
         for (const unit of this.attackers) {
             if (!(unit.unitState instanceof IdleState)) continue
-            if (!unit.isHealer()) unit.orderTarget(target, false)
+            if (!unit.isHealer()) unit.orderTarget(target)
             else if (Phaser.Math.Distance.Between(unit.x, unit.y, leader.x, leader.y) > ESCORT_RANGE) unit.orderMove(leader.x, leader.y)
         }
     }

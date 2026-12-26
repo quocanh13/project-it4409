@@ -1,10 +1,16 @@
 import { CALL_FOR_HELP_DELAY } from "../../configs/game";
 import { CombatEntity } from "../CombatEntity";
 import { Entity } from "../Entity";
+import { Building } from "../buildings/Building";
 import { RangedUnit } from "./RangedUnit";
 import { MeleeApproachingTargetState, MeleeUseAbilityState } from "./states/MeleeUnitState";
 import { ApproachingTargetState, IdleState, MoveState, UseAbilityState } from "./states/UnitState";
 import { Unit } from "./Unit";
+
+/** How far (px) the unit may be off its place's y (getPlaceY) and still stand beside it. */
+const BESIDE_TOLERANCE = 4
+/** How far below the centre of a building, tree or gold a unit stands beside it, as a share of its height. */
+export const PLACE_BELOW_CENTRE = 0.2
 
 export abstract class MeleeUnit extends Unit{
     /** A melee unit on the ground does not reach flying units: only ranged and other flying units hit them. */
@@ -21,8 +27,8 @@ export abstract class MeleeUnit extends Unit{
     }
 
     /** Sent at a target it cannot hit, it goes on with what it does. */
-    orderTarget(target: Entity, hold = true): void {
-        if(this.canHit(target)) super.orderTarget(target, hold)
+    orderTarget(target: Entity): void {
+        if(this.canHit(target)) super.orderTarget(target)
     }
 
     isTargetInRange(
@@ -34,6 +40,21 @@ export abstract class MeleeUnit extends Unit{
         if(this.altitudeLevel != target.altitudeLevel) return false
 
         return this.gapTo(target) <= (range || this.getUseAbilityRange())
+    }
+
+    /** The y of the unit's place beside a target: that of another unit, or lower than the centre of a building, nearer
+     * to the ground it stands on. */
+    getPlaceY(target: Entity): number {
+        return target instanceof Building ? target.y + target.getHeight() * PLACE_BELOW_CENTRE : target.y
+    }
+
+    /** Whether the unit stands where it attacks the target from: beside it, at getPlaceY() and with less than its
+     * range between their edges (see MeleeApproachingTargetState). */
+    isInAttackPlace(target: Entity): boolean {
+        if(!this.isTargetInRange(target)) return false
+        const a = this.body!, b = target.body!
+        const gap = this.x <= target.x ? b.x - (a.x + a.width) : a.x - (b.x + b.width)
+        return gap >= 0 && gap < this.getUseAbilityRange() && Math.abs(this.y - this.getPlaceY(target)) <= BESIDE_TOLERANCE
     }
 
     protected resolveAttackTarget(target: Entity): Entity{
@@ -48,9 +69,13 @@ export abstract class MeleeUnit extends Unit{
         this.changeState(new MeleeApproachingTargetState(this, this.resolveAttackTarget(target), isFindNewTarget))
     }
 
-    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false): void {
-        const newState = new MeleeUseAbilityState(this, this.resolveAttackTarget(target), isChaseTarget, isFindNewTarget)
-        this.changeState(newState)
+    /** A unit that may chase its target first goes to its place beside it. `isInPlace`: it has done so, or found no way
+     * there, and attacks from where it is. */
+    changeToUseAbilityState(target: Entity, isChaseTarget = false, isFindNewTarget = false, isInPlace = false): void {
+        const goal = this.resolveAttackTarget(target)
+        if(isChaseTarget && !isInPlace && this.isValidTarget(goal) && !this.isAlly(goal as CombatEntity) && !this.isInAttackPlace(goal))
+            return this.changeToApproachingTarget(goal, isFindNewTarget)
+        this.changeState(new MeleeUseAbilityState(this, goal, isChaseTarget, isFindNewTarget))
     }
 
     canCounter(attacker: Unit): boolean {
@@ -71,7 +96,7 @@ export abstract class MeleeUnit extends Unit{
             this.destroy()
             return true
         }
-        if(!this.canCounter(attacker) || this.isFollowingAttackOrder()) return false
+        if(!this.canCounter(attacker)) return false
         // Somebody on a tower is answered by attacking the tower.
         const enemy = this.resolveAttackTarget(attacker) as CombatEntity
         if(this.unitState instanceof UseAbilityState){
@@ -93,7 +118,6 @@ export abstract class MeleeUnit extends Unit{
         const opponent = this.resolveAttackTarget(enemy) as CombatEntity
         if(!this.canGetTo(opponent)) return false
         if(this.unitState instanceof IdleState) return true
-        if(this.isFollowingAttackOrder()) return false
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(!(target instanceof CombatEntity)) return false

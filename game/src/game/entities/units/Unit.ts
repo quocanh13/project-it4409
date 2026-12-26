@@ -22,8 +22,6 @@ export abstract class Unit extends CombatEntity{
     private abilityReadyAt = 0
     /** Where the unit stood when it left its place on its own (to attack, to help): it comes back here. */
     private guardPost?: { x: number, y: number }
-    /** The target the player told the unit to attack: it keeps to it until that is done or a new order comes. */
-    private orderedTarget?: Entity
 
     protected useAbilityCompleCallback?: (
         animation: Phaser.Animations.Animation,
@@ -222,27 +220,12 @@ export abstract class Unit extends CombatEntity{
         if(this.getBoat()) return
         this.changeToMoveSate(x, y)
         this.guardPost = undefined
-        this.orderedTarget = undefined
     }
-    /** `hold`: the unit keeps to the target even when somebody else hits it (see isFollowingAttackOrder). */
-    orderTarget(target: Entity, hold = true): void {
+    orderTarget(target: Entity): void {
         if(this.getBoat()) return
         if(this.canBoard(target)) this.changeState(new BoardState(this, target as Boat))
         else this.onClick(target)
         this.guardPost = undefined
-        // Not `target` itself: a melee unit sent at someone on a tower attacks the tower.
-        this.orderedTarget = hold ? this.getAttackTarget() : undefined
-    }
-    /** What the unit attacks, or is on its way to attack. */
-    private getAttackTarget(): Entity | undefined {
-        const state = this.unitState
-        return state instanceof UseAbilityState || state instanceof ApproachingTargetState ? state.getTarget() : undefined
-    }
-    /** Whether the unit is busy with the target it was ordered to attack. It then does not turn to who hits it, nor to
-     * who hits an ally. Targets it chose on its own do not count, nor does one that it cannot get to. */
-    protected isFollowingAttackOrder(): boolean {
-        const target = this.orderedTarget
-        return target !== undefined && this.getAttackTarget() === target && this.canGetTo(target)
     }
     /** Whether the target is a boat that the unit may get on. Flying units cross the water on their own. */
     canBoard(target: Entity): boolean {
@@ -321,7 +304,6 @@ export abstract class Unit extends CombatEntity{
         if(this.unitState instanceof IdleState && this.isGuard() &&
             (unitState instanceof UseAbilityState || unitState instanceof ApproachingTargetState))
             this.guardPost ??= { x: this.x, y: this.y }
-        if(unitState instanceof IdleState) this.orderedTarget = undefined
         this.unitState.exit()
         this.unitState = unitState
         this.unitState.enter()

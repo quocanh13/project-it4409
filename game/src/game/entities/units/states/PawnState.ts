@@ -1,6 +1,6 @@
 import * as Phaser from "phaser"
-import { ApproachingTargetState, followPath, UnitState, UseAbilityState } from "./UnitState"
-import { deterministicInt } from "../../../utils/random"
+import { followPath, UnitState, UseAbilityState } from "./UnitState"
+import { MeleeApproachingTargetState } from "./MeleeUnitState"
 import { Resource } from "../../resources/Resource"
 import { Pawn } from "../soldiers/Pawn"
 import { Gold } from "../../resources/Gold"
@@ -19,6 +19,8 @@ export class PawnUseAbilityState extends UseAbilityState {
     constructor(
         protected unit: Pawn, 
         protected target: Resource,
+        /** The pawn has gone to its place beside the resource, or found no way there. */
+        private isInPlace = false
     ) {
         super(unit, target, true, true)
     }
@@ -106,7 +108,7 @@ export class PawnUseAbilityState extends UseAbilityState {
         if(!this.unit.isValidTarget(this.target))
             return this.handleCannotUseAbilityOnTarget()
 
-        if(!this.unit.isTargetInRange(this.target))
+        if(!(this.isInPlace ? this.unit.isTargetInRange(this.target) : this.unit.isInAttackPlace(this.target)))
             return this.handleTargetNotInRange()
 
         if(!this.useAbilityCompleCallback) 
@@ -133,56 +135,8 @@ export class PawnUseAbilityState extends UseAbilityState {
     }
 }
 
-export class PawnApproachingTargetState extends ApproachingTargetState {
-    enter(): void {
-        this.targetX = this.target.x
-        this.targetY = this.target.y
-        this.path = this.findNewPath()
-        this.pathIndex = this.path.length > 1 ? 1 : 0
-        if (this.path.length === 0) return this.unit.changeToIdleState()
-        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
-    }
-
-    update(): void {
-        if(!this.target.active){
-            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-        }
-        if (this.unit.isTargetInRange(this.target))
-            return this.unit.changeToUseAbilityState(this.target, true, this.isFindNewTarget)
-
-        if(this.targetX != this.target.x || this.targetY != this.target.y){
-            this.targetX = this.target.x
-            this.targetY = this.target.y
-            this.path = this.findNewPath()
-            this.pathIndex = this.path.length > 1 ? 1 : 0
-        }
-        this.pathIndex = followPath(this.unit, this.path, this.pathIndex)
-        if (this.pathIndex === -2) {
-            this.path = this.findNewPath()
-            this.pathIndex = this.path.length > 1 ? 1 : 0
-            if (this.path.length === 0) this.unit.changeToIdleState()
-        } else if (this.pathIndex === -1)
-            this.unit.changeToIdleState()
-    }
-
-    private findNewPath(){
-        const gameScene = this.unit.scene as GameScene
-
-        let destinationX = this.target.x > this.unit.x ? 
-            this.target.x - this.target.body!.halfWidth - this.unit.body!.halfWidth - 1 : 
-            this.target.x + this.target.body!.halfWidth + this.unit.body!.halfWidth + 1
-        
-        let destinationY
-        destinationY = this.target.y + deterministicInt(this.target.body!.halfHeight*0.3, this.target.body!.halfHeight*0.9, `pawn-approach:${this.unit.networkId}:${this.target.networkId}`)
-
-        const path = gameScene.gameMap.findPath(
-            this.unit.x,
-            this.unit.y,
-            destinationX, destinationY, "land", false
-        )
-        return path
-    }
-}
+/** The way to a place beside the resource. */
+export class PawnApproachingTargetState extends MeleeApproachingTargetState {}
 
 export class PawnCarryingResourceState implements UnitState {
     private castle?: Castle

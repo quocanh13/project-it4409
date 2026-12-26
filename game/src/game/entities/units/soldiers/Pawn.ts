@@ -3,7 +3,7 @@ import { PawnColor } from '../../../types/units';
 import { PAWN_ANIMATIONS } from '../../../configs/animations/units/pawn';
 import { PAWN_SPRITESHEETS, PAWN_BASE_SPRITESHEET } from '../../../configs/spritesheets/units/soldiers/pawn';
 import { PAWN_PROPERTIES } from '../../../configs/properties/units';
-import { MeleeUnit } from '../MeleeUnit';
+import { MeleeUnit, PLACE_BELOW_CENTRE } from '../MeleeUnit';
 import { Entity } from '../../Entity';
 import { Resource } from '../../resources/Resource';
 import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
@@ -213,8 +213,14 @@ export class Pawn extends MeleeUnit {
         if(target instanceof Resource) this.changeToUseAbilityState(target)
     }
 
-    changeToUseAbilityState(target: Resource){
-        const newState = new PawnUseAbilityState(this, target)
+    /** Trees and gold are worked on lower than their centre, nearer to the ground they stand on. */
+    getPlaceY(target: Entity): number {
+        return target instanceof Tree || target instanceof Gold ? target.y + target.getHeight() * PLACE_BELOW_CENTRE : super.getPlaceY(target)
+    }
+
+    /** `isInPlace`: see MeleeUnit. A pawn always goes to its place beside the resource first. */
+    changeToUseAbilityState(target: Resource, _isChaseTarget = true, _isFindNewTarget = true, isInPlace = false){
+        const newState = new PawnUseAbilityState(this, target, isInPlace)
         this.changeState(newState)
     }
     changeToCarryingResourceState(target: Resource, quantity: number){
