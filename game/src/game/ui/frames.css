@@ -17,7 +17,7 @@
     border-image: url("/assets/ui/frames/special_paper_9slides.png") 44 55 43 55 fill / 44px 55px 43px round;
 }
 
-/* The tiles of the building limits look like the buttons, but are not pressed. */
+/* The tiles of the unit limits look like the buttons, but are not pressed. */
 .game-hud button, .game-hud-capacities > span, .game-panel button, .replay-button, .match-result-button {
     --button-sprite: url("/assets/ui/buttons/button_blue_9slides.png");
     appearance: none;

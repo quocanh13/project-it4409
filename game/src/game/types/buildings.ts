@@ -23,7 +23,9 @@ export interface BuildingProperty {
     GOLD: number,
     WOOD: number,
     /** Seconds until it is finished. */
-    BUILD_TIME: number
+    BUILD_TIME: number,
+    /** How many units it takes orders for at a time, the one in training included. */
+    QUEUE_LIMIT: number
 }
 
 export interface OnRangedBuildingPostion{

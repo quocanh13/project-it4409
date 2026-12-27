@@ -39,6 +39,9 @@ export class Cave extends Building {
     getCapacity(): number {
         return CAVE_PROPERTIES.CAPACITY
     }
+    getQueueLimit(): number {
+        return CAVE_PROPERTIES.QUEUE_LIMIT
+    }
     getSpawnableUnitTypes(): readonly UnitType[] {
         return CAVE_PROPERTIES.CAN_SPAWN
     }

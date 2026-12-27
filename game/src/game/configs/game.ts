@@ -15,7 +15,7 @@ export const LEASH = 700
 export const SAFE_DISTANCE = 300
 /** At most this much room (px) may be between the ground of a new building and one of its owner's buildings, whichever
  * kind it is. */
-export const BUILD_RANGE = 200
+export const BUILD_RANGE = 350
 /** A building has to stand this far (px) from those of the other players. */
 export const ENEMY_BUILD_DISTANCE = 500
 /** A fish hut may also stand this far (px) from a castle of its owner, at most SHORE_DISTANCE from the water: on the big
@@ -27,10 +27,8 @@ export const SHORE_DISTANCE = 200
 export const ANIMAL_INTERVAL = 5000
 export const TREE_INTERVAL = 5000
 export const GOLD_INTERVAL = 20000
-/** How many units a building takes orders for at a time. */
-export const TRAINING_QUEUE_LIMIT = 5
 /** What every player starts a match with. */
-export const START_RESOURCES = { WOOD: 200, GOLD: 120, MEAT: 100 }
+export const START_RESOURCES = { WOOD: 10000, GOLD: 10000, MEAT: 10000 }
 /** Units get on a boat from this far (px) and off it to land this near. */
 export const BOARD_RANGE = 90
 export const LANDING_RANGE = 160

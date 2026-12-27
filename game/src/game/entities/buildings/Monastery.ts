@@ -43,6 +43,9 @@ export class Monastery extends Building {
     getCapacity(): number {
         return MONASTERY_PROPERTIES.CAPACITY
     }
+    getQueueLimit(): number {
+        return MONASTERY_PROPERTIES.QUEUE_LIMIT
+    }
     getSpawnableUnitTypes(): readonly UnitType[] {
         return MONASTERY_PROPERTIES.CAN_SPAWN
     }

@@ -7,7 +7,7 @@ import { CombatEntity } from "../CombatEntity"
 import { UnitType } from "../../types/units"
 import { GameScene } from "../../scenes/GameScene"
 import type { Capacity, GameState } from "../../scenes/GameState"
-import { CALL_FOR_HELP_DELAY, DEPTH, TRAINING_QUEUE_LIMIT } from "../../configs/game"
+import { CALL_FOR_HELP_DELAY, DEPTH } from "../../configs/game"
 import { UNIT_PROPERTIES } from "../../configs/properties/units"
 import { Entity } from "../Entity"
 import { deterministicInt } from "../../utils/random"
@@ -48,6 +48,10 @@ export abstract class Building extends CombatEntity{
     abstract update(): void
     abstract spawnUnit(unitType: UnitType): "GOLD" | "MEAT" | "WOOD" | "CAPACITY" | Unit | void
     getCapacity(): number {
+        return 0
+    }
+    /** How many units it takes orders for at a time. */
+    getQueueLimit(): number {
         return 0
     }
     getSpawnableUnitTypes(): readonly UnitType[] {
@@ -156,7 +160,7 @@ export abstract class Building extends CombatEntity{
         const state = scene.gameStateOf(this.factionId)
         if(!state || !this.getSpawnableUnitTypes().includes(unitType)) return "CANT_TRAIN"
         if(!this.built) return "UNBUILT"
-        if(this.training.length >= TRAINING_QUEUE_LIMIT) return "QUEUE"
+        if(this.training.length >= this.getQueueLimit()) return "QUEUE"
         if(unitType === "BOAT" && !this.findWater()) return "WATER"
         const message = state.canSpawn(unitType)
         if(message !== "OK") return message

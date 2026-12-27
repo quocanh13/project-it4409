@@ -46,6 +46,9 @@ export class Barracks extends Building {
     getCapacity(): number {
         return BARRACKS_PROPERTIES.CAPACITY
     }
+    getQueueLimit(): number {
+        return BARRACKS_PROPERTIES.QUEUE_LIMIT
+    }
     getSpawnableUnitTypes(): readonly UnitType[] {
         return BARRACKS_PROPERTIES.CAN_SPAWN
     }

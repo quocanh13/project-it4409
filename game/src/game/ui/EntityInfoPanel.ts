@@ -21,7 +21,6 @@ import { Sheep } from "../entities/resources/Sheep"
 import { Tree } from "../entities/resources/Tree"
 import { Unit } from "../entities/units/Unit"
 import { UNIT_PROPERTIES } from "../configs/properties/units"
-import { TRAINING_QUEUE_LIMIT } from "../configs/game"
 import { REFUSALS } from "../configs/refusals"
 import { BOAT_IDLE_SPRITESHEET } from "../configs/spritesheets/boat"
 import type { GameState } from "../scenes/GameState"
@@ -222,7 +221,7 @@ export class EntityInfoPanel {
     /** What the faction can train with now, and whether the building takes orders. */
     private trainingState(building: Building, unitType: UnitType, gameState: GameState): TrainingAvailability {
         const training = building.getTraining()
-        const isFull = training !== undefined && training.waiting + 1 >= TRAINING_QUEUE_LIMIT
+        const isFull = training !== undefined && training.waiting + 1 >= building.getQueueLimit()
         return {
             ...gameState.getTrainingAvailability(unitType),
             blocked: !building.isBuilt() ? REFUSALS.UNBUILT : isFull ? REFUSALS.QUEUE : undefined

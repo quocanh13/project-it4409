@@ -12,7 +12,7 @@ import { resourceEntries } from './assets'
 import { collapsibleHeader } from './dom'
 import { UnitTypeTabs } from './UnitTypeTabs'
 
-/** The buildings with a limit, as they are named on the panel, and where GameState keeps how many there are. */
+/** The groups of units with a limit, named by the building that trains them, and where GameState keeps how many there are. */
 const CAPACITIES = [
     ['Cung', 'archeryCapacity'], ['Trại', 'barrackCapacity'], ['Tu viện', 'monasteryCapacity'], ['Nhà', 'houseCapacity'],
     ['Hang', 'caveCapacity'], ['Goblin', 'goblinHutCapacity'], ['Cá', 'fishHutCapacity']

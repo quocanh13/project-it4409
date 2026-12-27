@@ -43,6 +43,9 @@ export class Archery extends Building {
     getCapacity(): number {
         return ARCHERY_PROPERTIES.CAPACITY
     }
+    getQueueLimit(): number {
+        return ARCHERY_PROPERTIES.QUEUE_LIMIT
+    }
     getSpawnableUnitTypes(): readonly UnitType[] {
         return ARCHERY_PROPERTIES.CAN_SPAWN
     }

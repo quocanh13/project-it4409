@@ -42,6 +42,9 @@ export class House2 extends Building {
     getCapacity(): number {
         return HOUSE2_PROPERTIES.CAPACITY
     }
+    getQueueLimit(): number {
+        return HOUSE2_PROPERTIES.QUEUE_LIMIT
+    }
     getSpawnableUnitTypes(): readonly UnitType[] {
         return HOUSE2_PROPERTIES.CAN_SPAWN
     }

@@ -352,8 +352,23 @@ const tests = {
         return { ok: built === 'OK' && [first, during, after].every(one => one.wrong === 0 && one.near > 0 && one.far > 0)
             && during.most <= first.most && after.most > first.most, built, first, during, after }
     },
+    'every kind of building has its own limit of units in training': async () => {
+        const properties = await import('/src/game/configs/properties/building.ts'), { scene, state } = T
+        properties.BARRACKS_PROPERTIES.QUEUE_LIMIT = 2
+        properties.ARCHERY_PROPERTIES.QUEUE_LIMIT = 7
+        state.wood = state.gold = state.meat = 5000
+        const order = (name, type) => {
+            const building = T.find(T.buildings(1), name)
+            const taken = () => building.getTraining() ? building.getTraining().waiting + 1 : 0
+            for (let i = 0; i < 9; i++) if (building.trainUnit(type) !== 'OK') break
+            return { taken: taken(), refusal: building.trainUnit(type), panel: scene.gameController.entityInfoPanel.trainingState(building, type, state).blocked }
+        }
+        const barracks = order('Barracks', 'WARRIOR'), archery = order('Archery', 'ARCHER')
+        return { ok: barracks.taken === 2 && archery.taken === 7 && [barracks, archery].every(one => one.refusal === 'QUEUE' && one.panel?.includes('Hàng đợi')), barracks, archery }
+    },
     'units are trained one after the other, for their price and time': async () => {
         const { UNIT_PROPERTIES } = await import('/src/game/configs/properties/units.ts')
+        ;(await import('/src/game/configs/properties/building.ts')).BARRACKS_PROPERTIES.QUEUE_LIMIT = 5
         const { state } = T, barracks = T.find(T.buildings(1), 'Barracks'), { WARRIOR } = UNIT_PROPERTIES
         const count = () => T.units(1).filter(unit => unit.getUnitType() === 'WARRIOR').length
         const start = count(), used = () => state.getTrainingAvailability('WARRIOR').capacity.used

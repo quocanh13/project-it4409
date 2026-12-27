@@ -38,6 +38,9 @@ export class GoblinHut extends Building {
     getCapacity(): number {
         return GOBLIN_HUT_PROPERTIES.CAPACITY
     }
+    getQueueLimit(): number {
+        return GOBLIN_HUT_PROPERTIES.QUEUE_LIMIT
+    }
     getSpawnableUnitTypes(): readonly UnitType[] {
         return GOBLIN_HUT_PROPERTIES.CAN_SPAWN
     }

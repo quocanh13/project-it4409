@@ -7,7 +7,8 @@ export const ARCHERY_PROPERTIES: BuildingProperty = {
     GOLD: 30,
     MEAT: 0,
     WOOD: 100,
-    BUILD_TIME: 15
+    BUILD_TIME: 15,
+    QUEUE_LIMIT: 5
 }
 export const BARRACKS_PROPERTIES: BuildingProperty = {
     MAX_HP: 4000,
@@ -16,7 +17,8 @@ export const BARRACKS_PROPERTIES: BuildingProperty = {
     GOLD: 50,
     MEAT: 0,
     WOOD: 100,
-    BUILD_TIME: 15
+    BUILD_TIME: 15,
+    QUEUE_LIMIT: 5
 }
 export const CASTLE_PROPERTIES: BuildingProperty = {
     MAX_HP: 10000,
@@ -25,7 +27,8 @@ export const CASTLE_PROPERTIES: BuildingProperty = {
     GOLD: 250,
     MEAT: 100,
     WOOD: 300,
-    BUILD_TIME: 45
+    BUILD_TIME: 45,
+    QUEUE_LIMIT: 5
 }
 export const HOUSE1_PROPERTIES: BuildingProperty = {
     MAX_HP: 2000,
@@ -34,7 +37,8 @@ export const HOUSE1_PROPERTIES: BuildingProperty = {
     GOLD: 0,
     MEAT: 0,
     WOOD: 50,
-    BUILD_TIME: 10
+    BUILD_TIME: 10,
+    QUEUE_LIMIT: 5
 }
 export const HOUSE2_PROPERTIES: BuildingProperty = {
     MAX_HP: 2000,
@@ -43,7 +47,8 @@ export const HOUSE2_PROPERTIES: BuildingProperty = {
     GOLD: 0,
     MEAT: 0,
     WOOD: 50,
-    BUILD_TIME: 10
+    BUILD_TIME: 10,
+    QUEUE_LIMIT: 5
 }
 export const HOUSE3_PROPERTIES: BuildingProperty = {
     MAX_HP: 2000,
@@ -52,7 +57,8 @@ export const HOUSE3_PROPERTIES: BuildingProperty = {
     GOLD: 0,
     MEAT: 0,
     WOOD: 50,
-    BUILD_TIME: 10
+    BUILD_TIME: 10,
+    QUEUE_LIMIT: 5
 }
 export const MONASTERY_PROPERTIES: BuildingProperty = {
     MAX_HP: 3000,
@@ -61,7 +67,8 @@ export const MONASTERY_PROPERTIES: BuildingProperty = {
     GOLD: 80,
     MEAT: 0,
     WOOD: 80,
-    BUILD_TIME: 20
+    BUILD_TIME: 20,
+    QUEUE_LIMIT: 5
 }
 export const TOWER_PROPERTIES: BuildingProperty = {
     MAX_HP: 4000,
@@ -70,7 +77,8 @@ export const TOWER_PROPERTIES: BuildingProperty = {
     GOLD: 60,
     MEAT: 0,
     WOOD: 80,
-    BUILD_TIME: 15
+    BUILD_TIME: 15,
+    QUEUE_LIMIT: 5
 }
 export const CAVE_PROPERTIES: BuildingProperty = {
     MAX_HP: 4000,
@@ -79,7 +87,8 @@ export const CAVE_PROPERTIES: BuildingProperty = {
     GOLD: 80,
     MEAT: 30,
     WOOD: 80,
-    BUILD_TIME: 20
+    BUILD_TIME: 20,
+    QUEUE_LIMIT: 5
 }
 
 export const GOBLIN_HUT_PROPERTIES: BuildingProperty = {
@@ -89,7 +98,8 @@ export const GOBLIN_HUT_PROPERTIES: BuildingProperty = {
     GOLD: 60,
     MEAT: 0,
     WOOD: 100,
-    BUILD_TIME: 15
+    BUILD_TIME: 15,
+    QUEUE_LIMIT: 5
 }
 
 export const FISH_HUT_PROPERTIES: BuildingProperty = {
@@ -99,7 +109,8 @@ export const FISH_HUT_PROPERTIES: BuildingProperty = {
     GOLD: 50,
     MEAT: 0,
     WOOD: 90,
-    BUILD_TIME: 15
+    BUILD_TIME: 15,
+    QUEUE_LIMIT: 5
 }
 
 export const PIRATE_TOWER_PROPERTIES: BuildingProperty = {
@@ -109,5 +120,6 @@ export const PIRATE_TOWER_PROPERTIES: BuildingProperty = {
     GOLD: 70,
     MEAT: 0,
     WOOD: 90,
-    BUILD_TIME: 18
+    BUILD_TIME: 18,
+    QUEUE_LIMIT: 5
 }

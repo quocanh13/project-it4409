@@ -34,6 +34,9 @@ export class FishHut extends Building {
     getCapacity(): number {
         return FISH_HUT_PROPERTIES.CAPACITY
     }
+    getQueueLimit(): number {
+        return FISH_HUT_PROPERTIES.QUEUE_LIMIT
+    }
     getSpawnableUnitTypes(): readonly UnitType[] {
         return FISH_HUT_PROPERTIES.CAN_SPAWN
     }

@@ -13,7 +13,7 @@ const IMP_BASE_SPRITESHEET = {
         height: 73,
         width: 75
     },
-    scale: 1*SCALE
+    scale: 1.2*SCALE
 }
 
 function getSpritesheet(action: ImpAction): SpritesheetConfig {
