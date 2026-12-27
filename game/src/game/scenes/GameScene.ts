@@ -84,8 +84,6 @@ const FIELD_SIZE = 5000
 /** A world wider than this (px) is too big to show at once: see CameraControllerOptions.limit. */
 const LARGE_WORLD = 8000
 const LARGE_WORLD_MIN_ZOOM = 0.35
-/** Added to the depth of a unit to draw it over the buildings, still below the flying units. */
-const ABOVE_BUILDINGS = DEPTH.BULDING - DEPTH.UNIT + 0.5
 /** Water units, by the names used in the map files. */
 const FISH = { harpoon: HarpoonShark, paddle: PaddleShark, bomb: BombFish }
 /** How far (px) from the castle of the player the boat of the test buildings may lie. */
@@ -111,6 +109,8 @@ export class GameScene extends Scene {
     private treeFade?: TreeFade
     /** Buildings turn see-through when a unit is behind them. */
     private buildingFade?: BuildingFade
+    /** Trees and buildings turn see-through over a unit (the "Show unit" button of the menu). */
+    private showsUnits = false
     /** The win or loss screen was shown (see checkMatchResult). */
     private resultShown = false
     spawners?: Record<keyof MostResources, ResourceSpawner>
@@ -121,8 +121,6 @@ export class GameScene extends Scene {
     private minimap?: Minimap
     /** Offline: who plays the other bases. */
     private computers: ComputerPlayer[] = []
-    /** Units are drawn over buildings and trees (the "Show Unit" button). */
-    unitsOnTop = false
     /** Online play (?online=<room>): every player's page plays the match, in lockstep (see OnlineGame). */
     online?: OnlineGame
 
@@ -271,8 +269,8 @@ export class GameScene extends Scene {
     /** What is no part of the match: the order things are drawn in, effects, camera, minimap, HUD. */
     frameUpdate(_time: number, delta: number) {
         this.sortUnitsByFeet()
-        this.treeFade?.update(delta)
-        this.buildingFade?.update(delta)
+        this.treeFade?.update(delta, this.showsUnits)
+        this.buildingFade?.update(delta, this.showsUnits)
         this.effects?.update(_time, delta)
         this.cameraController?.update(delta)
         this.minimap?.update(this.time.now)
@@ -330,7 +328,7 @@ export class GameScene extends Scene {
                 // Units aboard stand on the deck: in front of their boat, the lower ones in front of the upper ones.
                 const boat = unit.getBoat()
                 const depth = (boat ? this.feetDepth(boat.y + boat.getHeight() / 2) + (unit.y - boat.y + boat.getHeight()) / 10000
-                    : this.feetDepth(unit.y + unit.getHeight() / 2)) + (this.unitsOnTop ? ABOVE_BUILDINGS : 0)
+                    : this.feetDepth(unit.y + unit.getHeight() / 2))
                 if(unit.depth !== depth) unit.setDepth(depth)
             }
         }
@@ -372,7 +370,8 @@ export class GameScene extends Scene {
                 // The mark stands on the feet of the resource.
                 return kind && resource.active ? [{ x: resource.x, y: resource.y + resource.getHeight() / 2, kind }] : []
             }))
-        showLock = createMapMenu(getSelectedMap()?.key ?? NO_MAP, controller, this.effects, this.layout).showLock
+        showLock = createMapMenu(getSelectedMap()?.key ?? NO_MAP, controller, this.effects, this.layout,
+            shown => { this.showsUnits = shown }).showLock
     }
 
     /** A castle, villagers and a few soldiers at every base of the map, plus its resources and fish. The units

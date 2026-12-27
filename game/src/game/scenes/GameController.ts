@@ -69,7 +69,6 @@ export class GameController{
     }
     private entityInfoPanel = new EntityInfoPanel()
     private hud = new GameHUD(type => this.toggleBuildingSelection(type),
-        onTop => { (this.scene as GameScene).unitsOnTop = onTop },
         type => this.toggleUnitType(type))
     private indicators: WorldIndicators
 

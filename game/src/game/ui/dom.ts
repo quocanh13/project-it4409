@@ -6,18 +6,20 @@ export const element = <K extends keyof HTMLElementTagNameMap>(tag: K, className
     return node
 }
 
-/** The top line of a HUD panel: its title and the button that folds the panel to this line, and opens it again. */
-export function collapsibleHeader(panel: HTMLElement, title: string): HTMLElement {
+/** The top line of a HUD panel: its title (or what else stays in sight) and the button that folds the panel to this line, and opens it again. */
+export function collapsibleHeader(panel: HTMLElement, title: string | HTMLElement): HTMLElement {
     const header = element('div', 'game-hud-panel-header')
     const toggle = element('button', 'game-hud-panel-toggle', 'Thu gọn')
     toggle.type = 'button'
     toggle.setAttribute('aria-expanded', 'true')
+    // Keeping the focus off the button, so that Space does not press it.
+    toggle.addEventListener('mousedown', event => event.preventDefault())
     toggle.addEventListener('click', () => {
         const collapsed = panel.classList.toggle('is-collapsed')
         toggle.textContent = collapsed ? 'Mở' : 'Thu gọn'
         toggle.setAttribute('aria-expanded', String(!collapsed))
     })
-    header.append(element('h2', undefined, title), toggle)
+    header.append(typeof title === 'string' ? element('h2', undefined, title) : title, toggle)
     return header
 }
 

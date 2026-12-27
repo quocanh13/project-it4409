@@ -14,10 +14,11 @@ export class BuildingFade {
 
     constructor(private scene: GameScene) {}
 
-    update(delta: number): void {
+    /** `isOn`: without it no building fades, and those that did turn solid again. */
+    update(delta: number, isOn: boolean): void {
         const units: Unit[] = []
         const buildings: Building[] = []
-        for (const faction of this.scene.gamePhysics.factions) {
+        for (const faction of isOn ? this.scene.gamePhysics.factions : []) {
             if (!faction) continue
             for (const object of faction.units.getChildren()) {
                 const unit = object as Unit

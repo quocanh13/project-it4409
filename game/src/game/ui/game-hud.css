@@ -1,12 +1,20 @@
 .game-hud { position: fixed; inset: 0; z-index: 19; pointer-events: none; font: 13px/1.4 "Segoe UI", Arial, sans-serif; color: #f8eed9; }
 .game-hud > * { position: absolute; pointer-events: auto; }
-.game-hud-state { top: 10px; right: 110px; width: min(28rem, calc(100vw - 36rem)); padding: 0 .3rem; text-align: center; }
-.game-hud-state > :first-child { font-weight: 700; }
-.game-hud-state > :last-child { color: #ffe9c4; font-size: 11px; margin-top: .15rem; }
-.game-hud-resources { display: flex; justify-content: center; gap: .9rem; }
+.game-hud-state { top: 10px; right: 10px; width: min(28rem, calc(100vw - 36rem)); padding: 0 .3rem; text-align: center; }
+.game-hud-state.is-collapsed { width: auto; }
+.game-hud-state.is-collapsed .game-hud-capacities { display: none; }
+.game-hud-resources { font-weight: 700; flex: 1; display: flex; justify-content: center; gap: .9rem; }
 .game-hud-resource { display: inline-flex; align-items: center; gap: .25rem; }
 .game-hud-resource img { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; }
-.game-hud-buildings { left: 10px; top: 50%; transform: translateY(-50%); width: 15rem; max-height: 54vh; padding: 3px 4px; overflow-y: auto; scrollbar-width: none; }
+.game-hud-state .game-hud-panel-header, .game-panel .game-hud-panel-header { margin-bottom: .2rem; }
+/* The rows of the menu in the corner have their display inline (map_controls.ts). */
+.game-panel.is-collapsed > :not(.game-hud-panel-header) { display: none !important; }
+/* Of its first line only the way back to the main menu stays. */
+.game-panel.is-collapsed .game-hud-panel-header > div > :not(:first-child) { display: none; }
+.game-hud-capacities { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem; }
+.game-hud-capacities > span { display: grid; min-width: 2.4rem; padding: 0 2px; font-size: 11px; line-height: 1.2; white-space: nowrap; }
+/* Right below the menu in the corner, folded or not (--map-menu-bottom: see map_controls.ts). */
+.game-hud-buildings { left: 10px; top: calc(var(--map-menu-bottom, 0px) + 10px); width: 15rem; max-height: max(8rem, calc(100vh - var(--map-menu-bottom, 0px) - 20px)); padding: 3px 4px; overflow-y: auto; scrollbar-width: none; }
 /* No scrollbar (older Safari), it still scrolls. */
 .game-hud-buildings::-webkit-scrollbar { display: none; }
 .game-hud-panel-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem; }
@@ -18,7 +26,6 @@
 .game-hud-building-cost { display: flex; flex-wrap: wrap; gap: .2rem .4rem; font-size: 10px; }
 .game-hud-building-cost > span { display: inline-flex; align-items: center; gap: 1px; }
 .game-hud-building-cost img { width: 13px; height: 13px; image-rendering: pixelated; }
-.game-hud-show-unit { right: 10px; top: 10px; }
 /* Between the build menu and the minimap. */
 .game-hud-unit-types { left: 50%; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 36rem); padding: 3px; }
 .game-hud-unit-types.is-collapsed .game-hud-unit-type-list { display: none; }
@@ -34,8 +41,8 @@
 .game-hud-unit-types .entity-info-sprite-portrait img { transform: scale(2); transform-origin: 1.2rem 1.2rem; }
 .game-hud-unit-type-name { font-size: 10px; white-space: nowrap; }
 @media (max-width: 850px) {
-    .game-hud-state { top: 10.5rem; right: 10px; width: min(25rem, calc(100vw - 20px)); }
-    .game-hud-buildings { top: auto; bottom: 10px; transform: none; max-height: 25vh; }
+    .game-hud-state { top: calc(var(--map-menu-bottom, 0px) + 10px); right: 10px; width: min(25rem, calc(100vw - 20px)); }
+    .game-hud-buildings { top: auto; bottom: 10px; max-height: 25vh; }
     /* No room beside the build menu and the minimap: above them. */
     .game-hud-unit-types { bottom: max(calc(25vh + 50px), 250px); max-width: calc(100vw - 20px); }
     .game-hud-unit-type-list { max-height: 18vh; }

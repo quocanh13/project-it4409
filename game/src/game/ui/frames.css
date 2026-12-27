@@ -17,7 +17,8 @@
     border-image: url("/assets/ui/frames/special_paper_9slides.png") 44 55 43 55 fill / 44px 55px 43px round;
 }
 
-.game-hud button, .game-panel button, .replay-button, .match-result-button {
+/* The tiles of the building limits look like the buttons, but are not pressed. */
+.game-hud button, .game-hud-capacities > span, .game-panel button, .replay-button, .match-result-button {
     --button-sprite: url("/assets/ui/buttons/button_blue_9slides.png");
     appearance: none;
     padding: 2px 5px;
@@ -28,8 +29,8 @@
     font: 700 12px/1.25 "Segoe UI", Arial, sans-serif;
     text-shadow: none;
     text-decoration: none;
-    cursor: pointer;
 }
+.game-hud button, .game-panel button, .replay-button, .match-result-button { cursor: pointer; }
 :is(.game-hud button, .game-panel button, .replay-button, .match-result-button):not(:disabled):hover {
     --button-sprite: url("/assets/ui/buttons/button_hover_9slides.png");
 }

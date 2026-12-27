@@ -703,13 +703,41 @@ const tests = {
         }
         return { ok: Object.values(results).every(({ ordered, hits, isHitByMelee, isHit }) => ordered === 'OK' && hits && !isHitByMelee && isHit), ...results }
     },
-    'Show Unit draws units over the buildings': async () => {
-        const { scene } = T, castle = T.castle(1), unit = T.units(1)[0], button = document.querySelector('.game-hud-show-unit')
-        const under = unit.depth < castle.depth
-        button.click(); T.run(0.1)
-        const over = unit.depth > castle.depth
-        button.click(); T.run(0.1)
-        return { ok: under && over && unit.depth < castle.depth, under, over }
+    'the build menu lies right below the menu in the corner, folded or not, and follows it; the menu and the resources fold': async () => {
+        const menu = [...document.querySelectorAll('.game-panel')].find(panel => panel.textContent.includes('Menu chính')), help = menu.querySelector('details')
+        const panel = document.querySelector('.game-hud-buildings'), toggle = panel.querySelector('.game-hud-panel-toggle')
+        const drawn = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+        const gap = async () => { await drawn(); return Math.round(panel.getBoundingClientRect().top - menu.getBoundingClientRect().bottom) }
+        const gaps = [await gap()]
+        toggle.click(); gaps.push(await gap())
+        help.open = true; gaps.push(await gap())
+        toggle.click(); gaps.push(await gap())
+        help.open = false; gaps.push(await gap())
+        // The menu and the resources fold too: what is on their first line stays.
+        const state = document.querySelector('.game-hud-state'), shows = (panel, what) => panel.querySelector(what).offsetParent !== null
+        const folds = async (panel, stays, goes) => {
+            const button = panel.querySelector('.game-hud-panel-toggle'), tall = panel.offsetHeight
+            button.click(); gaps.push(await gap())
+            const folded = shows(panel, stays) && !shows(panel, goes) && button.offsetParent !== null && panel.offsetHeight < tall
+            button.click(); gaps.push(await gap())
+            return folded && shows(panel, goes) && panel.offsetHeight === tall
+        }
+        const menuFolds = await folds(menu, 'button', 'details') && await folds(menu, 'button', '[title^="Làm mờ"]'), stateFolds = await folds(state, '.game-hud-resources', '.game-hud-capacities')
+        return { ok: gaps.every(one => one === 10) && menuFolds && stateFolds, gaps, menuFolds, stateFolds }
+    },
+    'trees and buildings fade over a unit only while Show unit is on': async () => {
+        const { scene } = T, castle = T.castle(1), at = { x: castle.x, y: castle.y - castle.getHeight() * 0.3 }
+        T.clear()
+        const button = [...document.querySelectorAll('.game-panel button')].find(one => one.textContent.startsWith('Show unit'))
+        const tree = scene.gamePhysics.resources.getChildren().find(one => one.constructor.name.endsWith('Tree'))
+        const units = [at, { x: tree.x, y: tree.y - tree.getHeight() * 0.2 }].map(({ x, y }) => new T.classes.WARRIOR(scene, x, y, 0, 1, 'BLUE'))
+        const places = units.map(({ x, y }) => ({ x, y }))
+        // They would be pushed out of there.
+        const look = () => { for (let i = 0; i < 30; i++) { units.forEach((unit, n) => unit.setPosition(places[n].x, places[n].y)); T.run(1 / 60) } return [castle.alpha, tree.alpha] }
+        const before = look()
+        button.click(); const on = look(), label = button.textContent
+        button.click(); const after = look()
+        return { ok: [...before, ...after].every(alpha => alpha === 1) && on.every(alpha => alpha < 0.5) && label.endsWith('BẬT') && button.textContent.endsWith('tắt'), before, on, after }
     },
     'a unit type button adds all units of its type, and takes them all out when some are selected': async () => {
         const { scene, classes } = T, controller = scene.gameController, at = T.open(T.castle(1))

@@ -40,9 +40,10 @@ export class TreeFade {
         })
     }
 
-    update(delta: number) {
+    /** `isOn`: without it no tree fades, and those that did turn solid again. */
+    update(delta: number, isOn: boolean) {
         const hiding = new Set<Tree>()
-        for (const faction of this.scene.gamePhysics.factions) {
+        for (const faction of isOn ? this.scene.gamePhysics.factions : []) {
             for (const object of faction?.units.getChildren() ?? []) {
                 const unit = object as Unit
                 if (!(unit instanceof FlyingUnit)) this.findTreesOver(unit, hiding)

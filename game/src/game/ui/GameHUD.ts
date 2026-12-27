@@ -12,18 +12,23 @@ import { resourceEntries } from './assets'
 import { collapsibleHeader } from './dom'
 import { UnitTypeTabs } from './UnitTypeTabs'
 
+/** The buildings with a limit, as they are named on the panel, and where GameState keeps how many there are. */
+const CAPACITIES = [
+    ['Cung', 'archeryCapacity'], ['Trại', 'barrackCapacity'], ['Tu viện', 'monasteryCapacity'], ['Nhà', 'houseCapacity'],
+    ['Hang', 'caveCapacity'], ['Goblin', 'goblinHutCapacity'], ['Cá', 'fishHutCapacity']
+] as const
+
 /** Screen-space controls: the state of the faction and the buildings that can be placed, and
  * the types of units that can be selected. */
 export class GameHUD {
     private root = document.createElement('div')
     private resources = document.createElement('div')
-    private capacities = document.createElement('div')
+    private capacityValues = new Map<typeof CAPACITIES[number][1], HTMLElement>()
     private buildingButtons = new Map<PlaceableBuildingType, HTMLButtonElement>()
     private resourceValues = new Map<string, HTMLElement>()
     private unitTypes: UnitTypeTabs
 
-    constructor(onSelectBuilding: (type: PlaceableBuildingType) => void, onShowUnits: (onTop: boolean) => void,
-        onToggleUnitType: (type: UnitType) => void) {
+    constructor(onSelectBuilding: (type: PlaceableBuildingType) => void, onToggleUnitType: (type: UnitType) => void) {
         this.root.className = 'game-hud'
         this.root.dataset.gameUi = ''
 
@@ -43,7 +48,17 @@ export class GameHUD {
             this.resources.append(item)
             this.resourceValues.set(resource.key, value)
         }
-        state.append(this.resources, this.capacities)
+        const capacities = document.createElement('div')
+        capacities.className = 'game-hud-capacities'
+        for (const [name, key] of CAPACITIES) {
+            const item = document.createElement('span')
+            const value = document.createElement('strong')
+            item.append(name, value)
+            capacities.append(item)
+            this.capacityValues.set(key, value)
+        }
+        // Folded, it still shows the resources.
+        state.append(collapsibleHeader(state, this.resources), capacities)
 
         const buildingPanel = document.createElement('aside')
         buildingPanel.className = 'game-hud-buildings'
@@ -77,20 +92,8 @@ export class GameHUD {
         }
         buildingPanel.append(collapsibleHeader(buildingPanel, 'Xây công trình'), list)
 
-        const showUnit = document.createElement('button')
-        showUnit.type = 'button'
-        showUnit.className = 'game-hud-show-unit'
-        showUnit.textContent = 'Show Unit'
-        showUnit.title = 'Vẽ lính đè lên nhà và cây để không bị che khuất. Click lần nữa để tắt.'
-        showUnit.setAttribute('aria-pressed', 'false')
-        showUnit.addEventListener('click', () => {
-            const onTop = showUnit.getAttribute('aria-pressed') !== 'true'
-            showUnit.setAttribute('aria-pressed', String(onTop))
-            onShowUnits(onTop)
-        })
-
         this.unitTypes = new UnitTypeTabs(onToggleUnitType)
-        this.root.append(state, buildingPanel, showUnit, this.unitTypes.root)
+        this.root.append(state, buildingPanel, this.unitTypes.root)
         ;(document.getElementById('app') ?? document.body).append(this.root)
     }
 
@@ -111,16 +114,10 @@ export class GameHUD {
         for (const [type, button] of this.buildingButtons)
             button.disabled = gameState.canBuild(PLACEABLE_BUILDINGS[type].properties) !== 'OK'
 
-        const capacity = [
-            ['Cung', gameState.archeryCapacity], ['Trại', gameState.barrackCapacity],
-            ['Tu viện', gameState.monasteryCapacity], ['Nhà', gameState.houseCapacity],
-            ['Hang', gameState.caveCapacity], ['Goblin', gameState.goblinHutCapacity],
-            ['Cá', gameState.fishHutCapacity]
-        ].map(([name, value]) => {
-            const amount = value as { current: number, max: number }
-            return `${name} ${amount.current}/${amount.max}`
-        }).join('  ·  ')
-        if (this.capacities.textContent !== capacity) this.capacities.textContent = capacity
+        for (const [key, element] of this.capacityValues) {
+            const value = `${gameState[key].current}/${gameState[key].max}`
+            if (element.textContent !== value) element.textContent = value
+        }
     }
 
     destroy(): void { this.root.remove() }

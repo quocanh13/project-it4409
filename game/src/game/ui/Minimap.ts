@@ -24,7 +24,8 @@ const RESOURCE_STYLE: Record<ResourceMark["kind"], { colour: string, size: numbe
     tree: { colour: "#1d5a31", size: 1.8, outline: false },
     sheep: { colour: "#ffffff", size: 2.4, outline: true },
     pig: { colour: "#ff8fb3", size: 2.4, outline: true },
-    gold: { colour: "#ffd21f", size: 3.6, outline: true }
+    // Orange: yellow is the colour of a faction.
+    gold: { colour: "#ff8a1a", size: 3.6, outline: true }
 }
 /** How often (ms) the resources are redrawn: they hardly change, and there can be ten thousand. */
 const RESOURCE_INTERVAL = 500

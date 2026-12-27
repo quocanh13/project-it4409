@@ -53,7 +53,6 @@ function act(what) {
         case 'board': return boat ? click(units(['WARRIOR', 'ARCHER']), boat) : 0
         case 'sail': if (boat) controller.moveGroup([boat], boat.x + 250, boat.y + 250); return boat ? 1 : 0
         case 'land': if (boat) controller.moveGroup([boat], shore.x, shore.y); return boat ? 1 : 0
-        case 'showUnit': document.querySelector('.game-hud-show-unit').click(); return 1
     }
     return 0
 }
@@ -113,8 +112,6 @@ async function main() {
                 await host.waitForTimeout(5000)
             }
             for (const page of pages) given[what] = (given[what] ?? 0) + await page.evaluate(act, what)
-            // Only one of the players looks at the units over the buildings.
-            if (what === 'board') await host.evaluate(act, 'showUnit')
             await host.waitForTimeout(6000)
             aboard = Math.max(aboard, await host.evaluate(() => [...window.__gameScene.online.entities.values()].filter(entity => entity.active && entity.getBoat?.()).length))
         }

@@ -1,24 +1,28 @@
 import { CameraController } from "../camera/CameraController"
 import { CAMERA_PAN } from "../configs/game"
 import { getMapNames, getMapSize, MAP_SIZES, MAP_STYLES, MapSize, NO_MAP } from "../configs/maps"
+import { collapsibleHeader } from "./dom"
 import { createPanel } from "./panel"
 import type { MapEffects } from "../effects/MapEffects"
 
 /**
  * The panel in the top left corner: back to the main menu, the camera keys, the lock state and the scroll
- * speed; with ?debug also a button per kind of map (it reloads the page on a random one).
+ * speed. It folds to its first line. With ?debug also a button per kind of map (it reloads the page on a random one).
  */
 export function createMapMenu(
     current: string,
     controller?: CameraController,
     effects?: MapEffects,
-    layout?: { index: number, count: number }
+    layout?: { index: number, count: number },
+    onShowUnits?: (shown: boolean) => void
 ): { showLock: (locked: boolean) => void } {
     const load = (names: string[]) => {
         const others = names.filter(name => name !== current)
         window.location.search = `?map=${others[Math.floor(Math.random() * others.length)] ?? names[0]}`
     }
     const menu = createPanel("left:10px;top:10px;padding:2px 5px;max-width:450px;line-height:1.5")
+    // The build menu lies right below this one, which grows with its rows and the help.
+    new ResizeObserver(() => document.documentElement.style.setProperty("--map-menu-bottom", `${menu.getBoundingClientRect().bottom}px`)).observe(menu, { box: "border-box" })
     const debug = new URLSearchParams(window.location.search).has("debug")
     const row = () => {
         const element = document.createElement("div")
@@ -36,11 +40,23 @@ export function createMapMenu(
         return element
     }
 
-    const home = row()
+    const home = document.createElement("div")
+    home.style.cssText = "display:flex;gap:6px;flex-wrap:wrap"
+    menu.append(collapsibleHeader(menu, home))
     button(home, "← Menu chính", () => {
         const online = new URLSearchParams(window.location.search).has("online")
         if (!online || window.confirm("Rời trận và về menu chính?")) window.location.href = window.location.pathname
     })
+
+    if (onShowUnits) {
+        let shown = false
+        const toggle = button(home, "Show unit: tắt", () => {
+            shown = !shown
+            toggle.textContent = shown ? "Show unit: BẬT" : "Show unit: tắt"
+            onShowUnits(shown)
+        })
+        toggle.title = "Làm mờ công trình và cây che khuất lính"
+    }
 
     // The map buttons are for testing: online they would leave the match.
     if (debug) {
