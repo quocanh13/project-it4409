@@ -4,11 +4,10 @@ export const FRAMERATE_RATIO = 0.8
 export const FINDING_TARGET_RANGE = 500
 /** How far (px) a call for help is heard: about what the screen shows around the fight. */
 export const CALL_FOR_HELP_RANGE = 600
-/** An idle unit attacks enemies that come this near (px), and looks for them this often (ms). */
-export const AGGRO_RANGE = 250
+/** An idle healer heals wounded allies this near (px). Who stands by looks around this often (ms): healers for them, units on
+ * a tower for enemies in their range. */
+export const HEALER_LOOK_RANGE = 250
 export const LOOK_INTERVAL = 500
-/** The same for the animals that belong to nobody: only who comes close to them. */
-export const NEUTRAL_AGGRO_RANGE = 160
 /** A unit that left its place without an order goes back when it is this far (px) from it. */
 export const LEASH = 700
 /** A pawn that is hit runs to its castle, unless it is already this near (px) to it. */

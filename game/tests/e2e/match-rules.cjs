@@ -324,7 +324,8 @@ const tests = {
             && house.getHp() === house.getMaxHp() && during === before && after > before && house.trainUnit('PAWN') === 'OK',
             atEnemy, middle, near, paid, early, hp: [hp, half, house.getHp()], capacity: [before, during, after] }
     },
-    'a building may stand up to 200 px from any finished building of its owner': async () => {
+    'a building may stand up to BUILD_RANGE from any finished building of its owner': async () => {
+        const { BUILD_RANGE } = await import('/src/game/configs/game.ts')
         const { PLACEABLE_BUILDINGS } = await import('/src/game/configs/buildable.ts')
         const { scene } = T, controller = scene.gameController, own = T.castle(1), { size } = PLACEABLE_BUILDINGS.HOUSE1
         T.rich()
@@ -338,9 +339,9 @@ const tests = {
                 const x = own.x + dx, y = own.y + dy, problem = controller.siteProblem('HOUSE1', x, y, 1)
                 if (problem && problem !== 'FAR') continue
                 const least = Math.min(...finished.map(one => room(x, y, one)))
-                if (least <= 200) seen.near++
+                if (least <= BUILD_RANGE) seen.near++
                 else seen.far++
-                if ((least <= 200) !== !problem) seen.wrong++
+                if ((least <= BUILD_RANGE) !== !problem) seen.wrong++
                 const away = room(x, y, own)
                 if (!problem && away > seen.most) { seen.most = Math.round(away); seen.best = { x, y } }
             }
@@ -385,21 +386,38 @@ const tests = {
             && early === 0 && first === 1 && second === 2 && count() - start === 2 && used() - usedBefore === 2,
             answers, paid, reserved, early, first, second, end: count() - start, used: used() - usedBefore }
     },
-    'an idle unit attacks who comes near, and goes back to its place': async () => {
+    'an idle unit lets enemies come near, fights back when it is hit, and goes back to its place': async () => {
         const { scene } = T, results = {}
-        T.scene.gamePhysics.getAllUnits().forEach(unit => unit.destroy())
+        T.clear()
         const at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 5)
-        for (const type of ['WARRIOR', 'ARCHER']) {
-            const guard = new T.classes[type](scene, at.x, at.y, 0, 1, 'BLUE')
-            const far = new T.classes.PAWN(scene, at.x + 130, at.y, 0, 2, 'RED')
-            far.takeDamage = function(attacker) { this.hit = (this.hit ?? 0) + 1; this.hp -= attacker.getDamage() * 5; if (this.hp <= 0) { this.destroy(); return true } return false }
-            T.run(15)
-            const killed = !far.active
-            T.run(8)
-            results[type] = { killed, back: Math.round(Math.hypot(guard.x - at.x, guard.y - at.y)), state: T.stateOf(guard) }
-            guard.destroy()
+        /** An enemy that only stands there. */
+        const stand = (x, y) => {
+            const one = new T.classes.WARRIOR(scene, x, y, 0, 2, 'RED')
+            one.hp = 60; one.update = () => {}; one.canCounter = () => false
+            return one
         }
-        return { ok: Object.values(results).every(({ killed, back, state }) => killed && back < 45 && state === 'IdleState'), ...results }
+        for (const type of ['WARRIOR', 'ARCHER', 'BAT']) {
+            const guard = T.make(type, at.x, at.y), enemy = stand(at.x + 100, at.y)
+            guard.hp = 1e6
+            const states = new Set()
+            for (let i = 0; i < 40; i++) { T.run(0.25); states.add(T.stateOf(guard)) }
+            const leftAlone = [...states].join() === 'IdleState' && enemy.hp === 60 && Math.hypot(guard.x - at.x, guard.y - at.y) < 1
+            guard.takeDamage(enemy)
+            for (let i = 0; i < 80 && enemy.active; i++) T.run(0.25)
+            const killed = !enemy.active
+            T.run(8)
+            const back = Math.round(Math.hypot(guard.x - at.x, guard.y - at.y))
+            results[type] = { ok: leftAlone && killed && back < 45 && T.stateOf(guard) === 'IdleState', leftAlone, killed, back, state: T.stateOf(guard) }
+            guard.destroy()
+            if (enemy.active) enemy.destroy()
+        }
+        // On a tower or castle it stays there, and shoots at who comes into its range.
+        const own = T.castle(1), archer = new T.classes.ARCHER(scene, own.x, own.y, 0, 1, 'BLUE')
+        archer.orderTarget(own); T.run(1)
+        const enemy = stand(archer.x + 60, own.y + own.getHeight() / 2 + 40)
+        for (let i = 0; i < 80 && enemy.active; i++) T.run(0.25)
+        results.castle = { ok: !enemy.active && archer.isOnRangedBuilding(), killed: !enemy.active }
+        return { ok: Object.values(results).every(({ ok }) => ok), ...results }
     },
     'a unit that was sent somewhere goes on when it is hit, then fights': async () => {
         const went = type => {

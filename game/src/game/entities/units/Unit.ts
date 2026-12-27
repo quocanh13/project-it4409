@@ -3,7 +3,7 @@ import { Entity } from "../Entity"
 import { Building } from "../buildings/Building"
 import { SpritesheetConfig } from "../../types/configs"
 import { GameScene } from "../../scenes/GameScene"
-import { AGGRO_RANGE, DEPTH, FINDING_TARGET_RANGE, LEASH, NEUTRAL_AGGRO_RANGE } from "../../configs/game"
+import { DEPTH, FINDING_TARGET_RANGE, HEALER_LOOK_RANGE, LEASH } from "../../configs/game"
 import { BUILDING_GROUND_FOOTPRINT } from "../../configs/buildable"
 import { ApproachingTargetState, BoardState, DeathState, IdleState, MoveState, OnBoatState, UnitState, UseAbilityState } from "./states/UnitState"
 import { Resource } from "../resources/Resource"
@@ -268,18 +268,19 @@ export abstract class Unit extends CombatEntity{
     protected isGuard(): boolean {
         return true
     }
-    /** Called now and then while the unit is idle: it goes back to the enemy it was sent at, attacks an enemy that has come near (healers: heals an ally),
-     * or goes back to where it stood before it did. */
+    /** Called now and then while the unit is idle: it goes back to the enemy it was sent at, or to where it stood
+     * before it fought back or helped an ally; a healer heals an ally that is near. Enemies that only come near are left
+     * alone. */
     lookAround(): void {
         if(!this.isGuard() || this.resumeOrder()) return
-        const target = this.findNearby()
-        if(target) return this.changeToUseAbilityState(target, true, this.isHealer())
+        const ally = this.isHealer() ? this.findNearby() : undefined
+        if(ally) return this.changeToUseAbilityState(ally, true, true)
         this.returnToPost()
     }
     /** The nearest enemy that is near (healers: wounded ally) and that the unit can get to. The animals that belong to
-     * nobody are left alone: they attack who comes close to them. */
+     * nobody are left alone. */
     protected findNearby(): Unit | undefined {
-        const range = Math.max(this.factionId === 0 ? NEUTRAL_AGGRO_RANGE : AGGRO_RANGE, this.getUseAbilityRange())
+        const range = Math.max(this.isHealer() ? HEALER_LOOK_RANGE : 0, this.getUseAbilityRange())
         let best: Unit | undefined
         let least = range
         for(const faction of (this.scene as GameScene).gamePhysics.factions){
