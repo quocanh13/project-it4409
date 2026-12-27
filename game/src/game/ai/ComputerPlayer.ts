@@ -108,7 +108,7 @@ export class ComputerPlayer {
             { action: "SHEEP", share: 1.5, find: (pawn: Pawn): Resource | undefined =>
                 pawn.findResource(Sheep, GATHER_RANGE) ?? pawn.findResource(Pig, GATHER_RANGE) }
         ]
-        const idle = pawns.filter(pawn => pawn.unitState instanceof IdleState && !pawn.isHiding())
+        const idle = pawns.filter(pawn => pawn.unitState instanceof IdleState)
         const busy = pawns.filter(pawn => !idle.includes(pawn))
         const workers = kinds.map(kind => busy.filter(pawn => pawn.actionType === kind.action).length)
         for (const pawn of idle) {

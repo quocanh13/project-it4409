@@ -193,8 +193,9 @@ export abstract class Unit extends CombatEntity{
         return target.takeDamage(this)
     }
 
+    /** Like a unit that fights back, it goes on to the enemies around when this one is dead, and home when there are none. */
     helpAlly(_ally: Entity, enemy: Unit){
-        this.changeToUseAbilityState(enemy, true, false)
+        this.changeToUseAbilityState(enemy, true, true)
     }
 
     isFullHp(){

@@ -6,7 +6,7 @@ import { Tower } from "../buildings/Tower";
 import { CombatEntity } from "../CombatEntity";
 import { Entity } from "../Entity";
 import { RangedUseAbilityState, OnRangedBuildingState, OnRangedBuildingUseAbilityState, RangedUnitApproachTargetState} from "./states/RangedUnitState";
-import { IdleState, MoveState, UseAbilityState } from "./states/UnitState";
+import { ApproachingTargetState, IdleState, MoveState, UseAbilityState } from "./states/UnitState";
 import { Unit } from "./Unit";
 
 export abstract class RangedUnit extends Unit{
@@ -53,9 +53,14 @@ export abstract class RangedUnit extends Unit{
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(target instanceof CombatEntity && attacker.formationTier < target.formationTier){
-                this.changeToUseAbilityState(attacker, true)
+                this.changeToUseAbilityState(attacker, true, true)
             }
-        } else this.changeToUseAbilityState(attacker, true)
+        } else {
+            // On its way too it only turns to somebody more important than who it is going for.
+            const target = this.unitState instanceof ApproachingTargetState ? this.unitState.getTarget() : undefined
+            if(target instanceof CombatEntity && target.active && attacker.formationTier >= target.formationTier) return false
+            this.changeToUseAbilityState(attacker, true, true)
+        }
         return false 
     }
     canHelp(_ally: CombatEntity, enemy: Unit): boolean {

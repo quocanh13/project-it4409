@@ -1,7 +1,8 @@
 export const SCALE = 0.5
 export const GRAVITY = 400
 export const FRAMERATE_RATIO = 0.8
-export const FINDING_TARGET_RANGE = 500
+/** Once its enemy is dead, a unit looks for another one this far (px) beyond its own range. */
+export const FINDING_TARGET_RANGE = 200
 /** How far (px) a call for help is heard: about what the screen shows around the fight. */
 export const CALL_FOR_HELP_RANGE = 600
 /** An idle healer heals wounded allies this near (px). Who stands by looks around this often (ms): healers for them, units on
@@ -10,8 +11,6 @@ export const HEALER_LOOK_RANGE = 250
 export const LOOK_INTERVAL = 500
 /** A unit that left its place without an order goes back when it is this far (px) from it. */
 export const LEASH = 700
-/** A pawn that is hit runs to its castle, unless it is already this near (px) to it. */
-export const SAFE_DISTANCE = 300
 /** At most this much room (px) may be between the ground of a new building and one of its owner's buildings, whichever
  * kind it is. */
 export const BUILD_RANGE = 350

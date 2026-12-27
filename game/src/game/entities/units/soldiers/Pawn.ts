@@ -9,8 +9,6 @@ import { Resource } from '../../resources/Resource';
 import { PAWN_HP_BAR } from '../../../ui/hp_bar/config/units';
 import { SpritesheetConfig } from '../../../types/configs';
 import { PawnApproachingTargetState, PawnCarryingResourceState, PawnUseAbilityState } from '../states/PawnState';
-import { IdleState } from '../states/UnitState';
-import { SAFE_DISTANCE } from '../../../configs/game';
 import { GameScene } from '../../../scenes/GameScene';
 import { Gold } from '../../resources/Gold';
 import { Tree } from '../../resources/Tree';
@@ -20,9 +18,6 @@ import { Unit } from '../Unit';
 import { CombatEntity } from '../../CombatEntity';
 import { randomInt } from '../../../utils/random';
 
-/** How long (ms) a pawn that fled stays at its castle before it goes back to work. */
-const HIDE_TIME = 5000
-
 export class Pawn extends MeleeUnit {
     protected hp = PAWN_PROPERTIES.MAX_HP
     formationTier = PAWN_PROPERTIES.FORMATION_TIER
@@ -30,8 +25,6 @@ export class Pawn extends MeleeUnit {
     private color!: PawnColor
     public actionType: "TREE" | "SHEEP" | "GOLD" | "NONE" = "NONE"
     public isPicking = false
-    /** What the pawn worked on when it fled, and when it goes back to it. */
-    private pausedWork?: { resource: Resource, at: number }
     
     constructor(
         scene: Phaser.Scene,
@@ -176,43 +169,11 @@ export class Pawn extends MeleeUnit {
         return closestResource
     }
 
+    /** A pawn cannot fight: it goes on with what it does when it is hit, and calls for help. */
     canCounter(): boolean {
         return false
     }
 
-    /** A pawn cannot fight: when it is hit, it runs to its castle, and goes back to its work a while later. */
-    takeDamage(attacker: Unit): boolean {
-        if(super.takeDamage(attacker)) return true
-        const state = this.unitState
-        const castle = (this.scene as GameScene).nearestCastle(this)
-        const isBusy = state instanceof PawnUseAbilityState || state instanceof PawnApproachingTargetState
-        if((!isBusy && !(state instanceof IdleState)) || !castle) return false
-        if(Phaser.Math.Distance.Between(this.x, this.y, castle.x, castle.y) <= SAFE_DISTANCE) return false
-        const resource = isBusy ? state.getTarget() : undefined
-        const { x, y } = castle.getNearPosition()
-        this.changeToMoveSate(x, y)
-        if(resource instanceof Resource) this.pausedWork = { resource, at: this.scene.time.now + HIDE_TIME }
-        return false
-    }
-    update(){
-        super.update()
-        if(!this.pausedWork || !(this.unitState instanceof IdleState) || this.scene.time.now < this.pausedWork.at) return
-        const { resource } = this.pausedWork
-        this.pausedWork = undefined
-        this.changeToUseAbilityState(resource)
-    }
-    /** It fled and waits at its castle until it goes back to work. */
-    isHiding(): boolean {
-        return this.pausedWork !== undefined
-    }
-    orderMove(x: number, y: number): void {
-        this.pausedWork = undefined
-        super.orderMove(x, y)
-    }
-    orderTarget(target: Entity): void {
-        this.pausedWork = undefined
-        super.orderTarget(target)
-    }
     public onClick(target: Entity): void {
         if(target instanceof Resource) this.changeToUseAbilityState(target)
     }

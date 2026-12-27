@@ -108,13 +108,12 @@ export abstract class MeleeUnit extends Unit{
         if(this.unitState instanceof UseAbilityState){
             const target = this.unitState.getTarget()
             if(target instanceof CombatEntity && enemy.getPriorityTier() < target.getPriorityTier() && this.canGetTo(enemy))
-                this.changeToUseAbilityState(enemy, true)
+                this.changeToUseAbilityState(enemy, true, true)
         } else {
-            // On its way it turns to who hits it, but not to somebody less important than who it is going for:
-            // else the two would draw it back and forth.
+            // On its way too it only turns to somebody more important than who it is going for.
             const target = this.unitState instanceof ApproachingTargetState ? this.unitState.getTarget() : undefined
-            if(target instanceof CombatEntity && target.active && enemy.getPriorityTier() > target.getPriorityTier()) return false
-            this.changeToUseAbilityState(enemy, true)
+            if(target instanceof CombatEntity && target.active && enemy.getPriorityTier() >= target.getPriorityTier()) return false
+            this.changeToUseAbilityState(enemy, true, true)
         }
 
         return false 

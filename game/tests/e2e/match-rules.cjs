@@ -419,6 +419,33 @@ const tests = {
         results.castle = { ok: !enemy.active && archer.isOnRangedBuilding(), killed: !enemy.active }
         return { ok: Object.values(results).every(({ ok }) => ok), ...results }
     },
+    'a unit that helps or fights back goes on to the enemies around, then back to its place': async () => {
+        const { scene } = T, results = {}
+        const at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 6)
+        const stand = (x, y, faction, hp) => {
+            const one = new T.classes.WARRIOR(scene, x, y, 0, faction, faction === 1 ? 'BLUE' : 'RED')
+            one.hp = hp; one.update = () => {}; one.canCounter = one.canHelp = () => false
+            return one
+        }
+        for (const type of ['WARRIOR', 'ARCHER', 'BAT']) for (const how of ['helps', 'fights back']) {
+            T.clear()
+            const unit = T.make(type, at.x - 80, at.y), post = { x: unit.x, y: unit.y }
+            unit.hp = 1e6
+            const ally = how === 'helps' ? stand(at.x, at.y - 60, 1, 1e6) : unit
+            const first = stand(at.x + 20, at.y, 2, 60), second = stand(at.x + 130, at.y + 80, 2, 60),
+                // Not much further than 200 px and its own range from where it ends.
+                far = stand(at.x + (type === 'ARCHER' ? 680 : 460), at.y, 2, 60)
+            T.run(1)
+            const waits = T.stateOf(unit) === 'IdleState'
+            ally.takeDamage(first)
+            const kills = [], alive = [first, second, far]
+            for (let i = 0; i < 160 && kills.length < 2; i++) { T.run(0.25); alive.forEach((one, n) => { if (!one.active && !kills.includes(n)) kills.push(n) }) }
+            T.run(10)
+            const back = Math.round(Math.hypot(unit.x - post.x, unit.y - post.y))
+            results[`${type} ${how}`] = { ok: waits && kills.join() === '0,1' && far.active && back < 45 && T.stateOf(unit) === 'IdleState', waits, kills, far: far.active, back, state: T.stateOf(unit) }
+        }
+        return { ok: Object.values(results).every(({ ok }) => ok), ...results }
+    },
     'a unit that was sent somewhere goes on when it is hit, then fights': async () => {
         const went = type => {
             T.clear()
@@ -501,7 +528,7 @@ const tests = {
         const isSpread = Math.min(...shares) < 0.04 && Math.max(...shares) > 0.16
         return { ok: failed.length === 0 && results.Castle.beside > 0 && isSpread, isSpread, failed, ...results }
     },
-    'a pawn finds the nearest resource on the whole map, and runs home when it is hit': async () => {
+    'a pawn finds the nearest resource on the whole map, and works on when it is hit': async () => {
         const { scene } = T, pawn = T.units(1).find(unit => unit.getUnitType() === 'PAWN'), castle = T.castle(1)
         const resources = scene.gamePhysics.resources.getChildren(), away = resource => Math.hypot(resource.x - pawn.x, resource.y - pawn.y)
         const golds = resources.filter(resource => resource.constructor.name.endsWith('Gold')), Gold = golds[0].constructor
@@ -520,12 +547,17 @@ const tests = {
         for (let i = 0; i < 60 && T.stateOf(pawn) !== 'PawnUseAbilityState'; i++) T.run(1)
         const working = T.stateOf(pawn), from = Math.hypot(pawn.x - castle.x, pawn.y - castle.y)
         const enemy = new T.classes.WARRIOR(scene, pawn.x + 40, pawn.y, 0, 2, 'RED')
+        const state = pawn.unitState, hp = pawn.getHp()
+        pawn.takeDamage(enemy)
+        const isWorking = pawn.unitState === state && state.getTarget() === tree
+        // Idle, it stays where it is.
+        pawn.changeToIdleState()
+        const at = { x: pawn.x, y: pawn.y }
         pawn.takeDamage(enemy); enemy.destroy()
-        let closest = Infinity
-        T.run(15, () => { closest = Math.min(closest, Math.hypot(pawn.x - castle.x, pawn.y - castle.y)) })
-        T.run(15)
-        return { ok: isNearest && beyond > 800 && last === next && /^Pawn/.test(working) && from > 450 && closest < 250 && /^Pawn/.test(T.stateOf(pawn)),
-            distance, beyond, isNearest, goesOn: last === next, working, from: Math.round(from), closest: Math.round(closest), after: T.stateOf(pawn) }
+        T.run(3)
+        const stays = T.stateOf(pawn) === 'IdleState' && Math.hypot(pawn.x - at.x, pawn.y - at.y) < 1 && pawn.getHp() < hp
+        return { ok: isNearest && beyond > 800 && last === next && /^Pawn/.test(working) && from > 450 && isWorking && stays,
+            distance, beyond, isNearest, goesOn: last === next, working, from: Math.round(from), isWorking, stays }
     },
     'a melee unit attacks another unit from beside it, at random up to 0.2 of its height above or below': async () => {
         const at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 5), results = {}
@@ -623,22 +655,24 @@ const tests = {
         return { ok: ['Tree', 'Gold', 'Sheep'].every(kind => results[kind]?.beside > 0)
             && Object.values(results).every(({ far, idle }) => far.length === 0 && idle.length === 0), ...results }
     },
-    'a unit ordered to attack turns to a more important attacker, not to a less important one': async () => {
+    'a unit ordered to attack turns to a more important attacker only, on its way as well as in the fight': async () => {
         const { scene } = T, at = T.open({ x: T.castle(1).x, y: T.castle(1).y + 700 }, 5), results = {}
         // Warriors are tier 1, archers tier 3: [the unit, its target, who hits it, whether it turns to them].
-        for (const [type, first, second, turns] of [['WARRIOR', 'ARCHER', 'WARRIOR', true], ['ARCHER', 'ARCHER', 'WARRIOR', true],
-            ['WARRIOR', 'WARRIOR', 'ARCHER', false], ['ARCHER', 'WARRIOR', 'ARCHER', false]]) {
+        for (const isOnWay of [false, true]) for (const [type, first, second, turns] of [['WARRIOR', 'ARCHER', 'WARRIOR', true], ['ARCHER', 'ARCHER', 'WARRIOR', true],
+            ['WARRIOR', 'WARRIOR', 'ARCHER', false], ['ARCHER', 'WARRIOR', 'ARCHER', false],
+            ['WARRIOR', 'WARRIOR', 'WARRIOR', false], ['ARCHER', 'ARCHER', 'ARCHER', false]]) {
             T.clear()
             const unit = new T.classes[type](scene, at.x, at.y, 0, 1, 'BLUE')
-            const target = new T.classes[first](scene, at.x + 90, at.y, 0, 2, 'RED'), attacker = new T.classes[second](scene, at.x - 90, at.y, 0, 2, 'RED')
+            const target = new T.classes[first](scene, at.x + (isOnWay ? 600 : 90), at.y, 0, 2, 'RED'), attacker = new T.classes[second](scene, at.x - 90, at.y, 0, 2, 'RED')
             for (const one of [unit, target, attacker]) one.hp = 1e6
             for (const one of [target, attacker]) { one.update = () => {}; one.canHelp = () => false }
             T.run(0.1)
             unit.orderTarget(target)
-            for (let i = 0; i < 20 && !T.stateOf(unit).endsWith('UseAbilityState'); i++) T.run(0.5)
-            const attacked = T.stateOf(unit).endsWith('UseAbilityState') && unit.unitState.getTarget() === target
+            if (isOnWay) T.run(0.3)
+            else for (let i = 0; i < 20 && !T.stateOf(unit).endsWith('UseAbilityState'); i++) T.run(0.5)
+            const attacked = (isOnWay ? /Approach/ : /UseAbilityState$/).test(T.stateOf(unit)) && unit.unitState.getTarget() === target
             unit.takeDamage(attacker)
-            results[`${type}: ${first}, then ${second}`] = { ok: attacked && unit.unitState.getTarget() === (turns ? attacker : target), attacked, turns }
+            results[`${type}${isOnWay ? ' on its way' : ''}: ${first}, then ${second}`] = { ok: attacked && unit.unitState.getTarget() === (turns ? attacker : target), attacked, turns }
         }
         return { ok: Object.values(results).every(({ ok }) => ok), ...results }
     },
@@ -728,9 +762,12 @@ const tests = {
             const unit = T.units(1).find(one => one.getUnitType() === type)
             unit.setPosition(at.x, at.y)
             const enemy = new T.classes.WARRIOR(scene, at.x + 150, at.y, 0, 2, 'RED'), hp = enemy.getHp(), own = unit.getHp()
+            // Their bodies are in place from the next step on.
+            T.run(0.05)
+            unit.orderTarget(enemy)
             T.run(8)
             const hits = enemy.getHp() < hp, isHitByMelee = unit.getHp() < own || !unit.active
-            new T.classes.ARCHER(scene, at.x + 250, at.y, 0, 2, 'RED')
+            new T.classes.ARCHER(scene, at.x + 250, at.y, 0, 2, 'RED').orderTarget(unit)
             T.run(8)
             results[type] = { ordered, hits, isHitByMelee, isHit: unit.getHp() < own || !unit.active }
         }
