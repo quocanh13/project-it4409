@@ -27,8 +27,6 @@ const BOX_SELECT_MIN_DRAG = 12
 const BOX_SELECT_MIN_HOLD_MS = 120
 /** Depth of the selection rectangle, above everything else in the world. */
 const BOX_SELECT_DEPTH = 10000
-/** Distance (px) between the places of units that are sent somewhere together. */
-const FORMATION_SPACING = 48
 
 /** A left press on the world or an entity: a click when it ends without moving, a box selection when it drags. */
 interface LeftGesture {
@@ -247,9 +245,7 @@ export class GameController{
         this.hideEntityDetails()
     }
 
-    /** Sends the units to places of their own around (x, y). Those that stand further up (then further left)
-     * get the places further up, so that their ways cross little. Land, water and flying units each spread
-     * over the ground that is open to them. */
+    /** Sends all the units to (x, y): they may stand on one another there. */
     private moveGroup(units: Unit[], x: number, y: number) {
         // Online the order is played by every page at the same step (see OnlineGame).
         const online = (this.scene as GameScene).online
@@ -267,22 +263,7 @@ export class GameController{
             for (const boat of units) if (boat.getMovementLayer() === "water") boat.orderMove(x, y)
             units = units.filter(unit => unit.getMovementLayer() !== "water")
         }
-        if (units.length === 1) return units[0].orderMove(x, y)
-        // Fish and land units stand on the same ground, so they get places apart from each other.
-        const taken: { x: number, y: number }[] = []
-        for (const layer of new Set(units.map(unit => unit.getMovementLayer()))) {
-            const group = units.filter(unit => unit.getMovementLayer() === layer).sort((a, b) => a.y - b.y)
-            const places = gameMap.formationAround(x, y, group.length, FORMATION_SPACING, layer, layer ? taken : [])
-                .sort((a, b) => a.y - b.y || a.x - b.x)
-            if (layer) taken.push(...places)
-            for (let start = 0; start < places.length;) {
-                let end = start + 1
-                while (end < places.length && places[end].y === places[start].y) end++
-                const row = group.slice(start, end).sort((a, b) => a.x - b.x)
-                row.forEach((unit, i) => unit.orderMove(places[start + i].x, places[start + i].y))
-                start = end
-            }
-        }
+        for (const unit of units) unit.orderMove(x, y)
     }
 
     /** Four inward arrows confirm an order at the clicked point, like an RTS move marker. */

@@ -349,16 +349,6 @@ export class GameMap {
             x1 / this.cellSize, y1 / this.cellSize, grid.level[from])
     }
 
-    /** Whether a short crowd-separation move stays on valid terrain and avoids registered obstacles. */
-    canShove(x0: number, y0: number, x1: number, y1: number, layer?: MovementLayer): boolean {
-        if (!layer) return x1 >= 0 && y1 >= 0 && x1 < this.widthInPixels && y1 < this.heightInPixels
-        if (x1 < 0 || y1 < 0 || x1 >= this.widthInPixels || y1 >= this.heightInPixels) return false
-        const grid = this.layers[layer].grid
-        const destination = this.cellAt(x1, y1)
-        if (!grid.isOpen(destination, grid.level[destination])) return false
-        return segmentIsClear(grid, x0 / this.cellSize, y0 / this.cellSize, x1 / this.cellSize, y1 / this.cellSize, grid.level[destination])
-    }
-
     /** True when a movement segment enters a registered building or solid resource. */
     crossesObject(x0: number, y0: number, x1: number, y1: number): boolean {
         // A unit spawned inside an object must still be able to leave it.

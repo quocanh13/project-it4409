@@ -1,4 +1,4 @@
-// Groups of units sent somewhere all come to rest: in a forest with less room than units, round corners,
+// Groups of units sent somewhere all come to rest there, on top of each other: in a forest, round corners,
 // through each other. Plays the real game offline, stepped by hand (60 steps a second, not drawn) so that it is fast
 // and the same every time. GAME_URL: a page of the game (the dev server is enough, no game server needed).
 const { launch, newPage, check, done, BASE } = require('./lib.cjs')
@@ -59,7 +59,7 @@ function install() {
                 last[i] = { x: u.x, y: u.y }
             })
         }
-        // Units at rest stay where they are, once the last ones have made room for each other.
+        // Units at rest stay where they are.
         for (let i = 0; i < 60; i++) step()
         const rest = units.map(u => ({ x: u.x, y: u.y }))
         let drift = 0
@@ -159,9 +159,9 @@ async function main() {
         check('forest spots to test', f.results.length === 4, `(${f.candidates} candidates)`)
         for (const r of f.results) check(`forest with room for ${r.room} of ${GROUP}: all come to rest`, rests(r), JSON.stringify(r))
         const o = await page.evaluate(forest, [6, true])
-        for (const r of o.results) check('forest, 6 units sent to one point one by one: all come to rest beside it', rests(r, 150), JSON.stringify(r))
+        for (const r of o.results) check('forest, 6 units sent to one point one by one: all come to rest there', rests(r, 150), JSON.stringify(r))
         const s = await page.evaluate(swap, GROUP)
-        check('two groups swap places', rests(s), JSON.stringify(s))
+        check('two groups pass through each other, each stands together on the point it was sent to', rests(s, 6), JSON.stringify(s))
         const m = await page.evaluate(march, GROUP)
         check('marches to test', m.length === 5)
         for (const r of m) check('march round obstacles', rests(r), JSON.stringify(r))
